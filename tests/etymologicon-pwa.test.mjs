@@ -36,7 +36,7 @@ function verifyPng(filename,size){
 }
 test('la PWA Etymologicon declara instalación local y Griego I sin heredar el ámbito del portal',()=>{
   const manifest=JSON.parse(read('manifest.webmanifest'));
-  assert.equal(manifest.id,'./');
+  assert.equal(manifest.id,'/ScholaClassica/apps/etymologicon/');
   assert.equal(manifest.start_url,'./index.html');
   assert.equal(manifest.scope,'./');
   assert.equal(manifest.display,'standalone');

@@ -2,7 +2,7 @@
   "name": "Etymologicon · Etimología griega",
   "short_name": "Etymologicon",
   "description": "Repaso de derivados castellanos a partir de étimos griegos de Griego I, con corrección automática y funcionamiento sin conexión.",
-  "id": "./",
+  "id": "/ScholaClassica/apps/etymologicon/",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

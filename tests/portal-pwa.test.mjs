@@ -1,7 +1,7 @@
 import {correctCastilianSourceWords} from '../scripts/evolutio-castellano-lote100.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,existsSync} from 'node:fs';
+import {readFileSync,existsSync,readdirSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 const root=resolve(import.meta.dirname,'..'),out=join(root,'dist');
 const read=path=>readFileSync(join(out,path),'utf8');
@@ -12,6 +12,7 @@ test('la portada es instalable y tiene iconos válidos para iPhone/Android',()=>
  assert.match(html,/id="portal-update"/);
  assert.equal(manifest.start_url,'./');assert.equal(manifest.scope,'./');
  assert.equal(manifest.display,'standalone');
+ assert.equal(manifest.id,'/ScholaClassica/');
  for(const [name,size] of [['icon-192.png',192],['icon-512.png',512],['icon-maskable-512.png',512],['apple-touch-icon.png',180]]){
    const buffer=readFileSync(join(out,'icons',name));
    assert.equal(buffer.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
@@ -59,4 +60,32 @@ test('Etymologicon mantiene su caché exclusiva y exámenes fuera',()=>{
  assert.match(sw,/CACHE_PREFIX='schola-etymologicon-'/);
  assert.match(sw,/url\.pathname\.startsWith\(SCOPE\.pathname\)/);
  assert.equal(existsSync(join(out,'apps/examenes')),false);
+});
+
+
+// Auditar el artefacto final completo: los módulos generados también cuentan.
+test('todos los manifiestos compilados tienen identidad exclusiva y ámbito propio',()=>{
+ const origin='https://example.test';
+ const walk=(dir='')=>readdirSync(join(out,dir),{withFileTypes:true}).flatMap(entry=>{
+   const path=dir?dir+'/'+entry.name:entry.name;
+   return entry.isDirectory()?walk(path):entry.isFile()&&path.endsWith('.webmanifest')?[path]:[];
+ });
+ const manifests=walk().sort();
+ for(const path of ['manifest.webmanifest','apps/etymologicon/manifest.webmanifest','apps/evolucion-fonetica/manifest.webmanifest','apps/vocabulario/manifest.webmanifest'])
+   assert.ok(manifests.includes(path),'Falta manifiesto publicado: '+path);
+ const ids=new Map();
+ for(const path of manifests){
+   const m=JSON.parse(read(path)),url=new URL('/ScholaClassica/'+path,origin);
+   const start=new URL(m.start_url,url),scope=new URL(m.scope,url);
+   const id=m.id===undefined?new URL(start):new URL(m.id,start.origin);
+   id.hash='';
+   assert.equal(start.origin,origin,path);
+   assert.equal(scope.origin,origin,path);
+   assert.equal(id.origin,origin,path);
+   assert.equal(scope.pathname,new URL('./',url).pathname,path+': ámbito del directorio');
+   assert.ok(start.pathname.startsWith(scope.pathname),path+': inicio fuera del ámbito');
+   assert.ok(id.pathname.startsWith('/ScholaClassica/'),path+': identidad ajena al repositorio');
+   assert.ok(!ids.has(id.href),path+' colisiona con '+ids.get(id.href));
+   ids.set(id.href,path);
+ }
 });

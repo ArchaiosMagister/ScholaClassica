@@ -3,7 +3,7 @@
   "short_name": "ScholaClassica",
   "description": "Acceso a gramática, vocabulario y práctica de lenguas clásicas.",
   "lang": "es",
-  "id": "./",
+  "id": "/ScholaClassica/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
