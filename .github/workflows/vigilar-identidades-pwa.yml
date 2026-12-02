@@ -4,6 +4,9 @@ on:
     paths:
       - 'scripts/audit-pwa-fleet.mjs'
       - 'tests/pwa-fleet.test.mjs'
+      - 'tests/pwa-fleet-browser.mjs'
+      - 'public/manifest.webmanifest'
+      - 'apps/etymologicon/manifest.webmanifest'
       - '.github/workflows/vigilar-identidades-pwa.yml'
   schedule:
     - cron: '17 6 * * 1'
@@ -26,6 +29,35 @@ jobs:
           node-version: '22'
       - name: Probar el auditor sin acceso a los sitios
         run: node --test tests/pwa-fleet.test.mjs
+      - name: Obtener manifiestos de las candidatas fijadas (solo lectura)
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/pwa-fleet"
+          fetch_manifest() {
+            local repo="$1" sha="$2" file="$3"
+            mkdir -p "$root/$repo/$(dirname "$file")"
+            curl --fail --silent --show-error --retry 2 --max-time 25 \
+              "https://raw.githubusercontent.com/ArchaiosMagister/$repo/$sha/$file" \
+              -o "$root/$repo/$file"
+          }
+          fetch_manifest GeneradorExamenes dc84f63dcbd63ad3f3f6edfc132a8375507eac8c manifest.webmanifest
+          fetch_manifest ValentiaEpigraphica be2a4b4c5f17dde5cd72da9af4396c073805de75 manifest.webmanifest
+          fetch_manifest Palabra-del-dia 6d06d9a7e9a9f62bad6e523d2a0329aec8756f49 manifest.webmanifest
+          fetch_manifest Palabra-del-dia 6d06d9a7e9a9f62bad6e523d2a0329aec8756f49 4eso/manifest.webmanifest
+          fetch_manifest ThesaurusScriptorumLatinorum 7340387ec181a4a803e93b7a9ad1b8113f3e6609 app/manifest.webmanifest
+          fetch_manifest examinator2 e0fb558fdadd06b1f1308700ec96bc85416d8e6a manifest.webmanifest
+          mkdir -p "$root/ScholaClassica/public" "$root/ScholaClassica/apps/etymologicon"
+          cp public/manifest.webmanifest "$root/ScholaClassica/public/"
+          cp apps/etymologicon/manifest.webmanifest "$root/ScholaClassica/apps/etymologicon/"
+          node scripts/audit-pwa-fleet.mjs --workspace "$root"
+      - name: Contrastar identidades efectivas en Chromium
+        if: github.event_name == 'pull_request'
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node tests/pwa-fleet-browser.mjs "$RUNNER_TEMP/pwa-fleet"
       - name: Contrastar las identidades publicadas
         if: github.event_name != 'pull_request'
         shell: bash
