@@ -2,7 +2,8 @@
 // Los documentos HTML son sondas locales, no las aplicaciones completas.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 const workspace=process.argv[2];
@@ -36,10 +37,11 @@ const server=createServer((req,res)=>{
 });
 await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
 const origin='http://127.0.0.1:'+server.address().port;
-let browser;
+const profile=await mkdtemp(resolve(tmpdir(),'pwa-fleet-profile-'));
+let context;
 try{
- browser=await chromium.launch({headless:true});
- const context=await browser.newContext();
+ // Full Chromium: headless-shell implements Page.getAppId as an empty stub.
+ context=await chromium.launchPersistentContext(profile,{headless:false,args:['--enable-features=WebAppEnableManifestId']});
  const pages=[];
  const ids=new Set();
  for(const path of manifests.keys()){
@@ -50,6 +52,7 @@ try{
    await cdp.send('Page.enable');
    await cdp.send('Page.getAppManifest');
    const {appId}=await cdp.send('Page.getAppId');
+   assert.ok(appId,'Full Chromium did not expose a computed PWA identity');
    assert.equal(appId,origin+path,'Identidad calculada por Chromium: '+path);
    assert.ok(!ids.has(appId),'Colisión de identidad: '+appId);
    ids.add(appId);
@@ -70,8 +73,8 @@ try{
  }
  assert.deepEqual(legacy,[origin+'/',origin+'/'],'Reproducción del defecto original');
  console.log('Chromium: 8 identidades únicas; colisión histórica reproducida');
- await context.close();
 }finally{
- if(browser)await browser.close();
+ if(context)await context.close();
+ await rm(profile,{recursive:true,force:true});
  await new Promise(ok=>server.close(ok));
 }
