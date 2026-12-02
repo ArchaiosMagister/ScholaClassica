@@ -12,6 +12,11 @@ test('la portada es instalable y tiene iconos válidos para iPhone/Android',()=>
  assert.match(html,/id="portal-update"/);
  assert.equal(manifest.start_url,'./');assert.equal(manifest.scope,'./');
  assert.equal(manifest.display,'standalone');
+ assert.equal(manifest.id,'/ScholaClassica/');
+ const origin='https://example.test';
+ const manifests=['manifest.webmanifest','apps/etymologicon/manifest.webmanifest','apps/evolucion-fonetica/manifest.webmanifest'];
+ const ids=manifests.map(path=>{const m=JSON.parse(read(path));const url=new URL('/ScholaClassica/'+path,origin);const start=new URL(m.start_url,url);return m.id===undefined?start.href:new URL(m.id,start.origin).href;});
+ assert.equal(new Set(ids).size,ids.length,'Las PWA deben coexistir en un mismo origen');
  for(const [name,size] of [['icon-192.png',192],['icon-512.png',512],['icon-maskable-512.png',512],['apple-touch-icon.png',180]]){
    const buffer=readFileSync(join(out,'icons',name));
    assert.equal(buffer.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
