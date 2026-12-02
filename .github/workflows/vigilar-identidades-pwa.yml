@@ -1,0 +1,42 @@
+name: Vigilar aislamiento PWA entre repositorios (sin publicar)
+on:
+  pull_request:
+    paths:
+      - 'scripts/audit-pwa-fleet.mjs'
+      - 'tests/pwa-fleet.test.mjs'
+      - '.github/workflows/vigilar-identidades-pwa.yml'
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: schola-pwa-fleet-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Probar el auditor sin acceso a los sitios
+        run: node --test tests/pwa-fleet.test.mjs
+      - name: Contrastar las identidades publicadas
+        if: github.event_name != 'pull_request'
+        shell: bash
+        run: |
+          set -o pipefail
+          node scripts/audit-pwa-fleet.mjs | tee pwa-fleet-report.json
+      - name: Conservar diagnóstico aunque la auditoría falle
+        if: always() && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: pwa-fleet-report
+          path: pwa-fleet-report.json
+          retention-days: 30
+          if-no-files-found: warn
