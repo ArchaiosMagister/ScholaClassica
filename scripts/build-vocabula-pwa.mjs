@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {join} from 'node:path';
 
 export const VOCABULA_CORE=Object.freeze([
+ './schola-navigation.js','./schola-navigation.css',
  './','./index.html','./app.js','./choice.js','./config.js',
  './data.js','./scope.js','./style.css','./teacher.js','./theme.js',
  './schola-all.js','./schola-bridge.js','./schola-offline.js',

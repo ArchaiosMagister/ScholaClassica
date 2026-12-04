@@ -29,6 +29,8 @@ import {styleSharedAppendix,styleSharedPractice} from './shared-language-colors.
 import {buildGrammarReviewPwa} from './build-repaso-gramatica-pwa.mjs';
 import {verifyVendoredVocabula} from './verify-vendored-vocabula.mjs';
 import {verifyVendoredEvolutio} from './verify-vendored-evolutio.mjs';
+import {buildReviewedGrammar} from './grammar-reviewed-edition.mjs';
+import {buildSharedNavigation} from './build-shared-navigation.mjs';
 const root=resolve(import.meta.dirname,'..');
 const source=join(root,'vendor/appendix');
 const out=join(root,'dist');
@@ -125,6 +127,7 @@ await adaptEvolutioOled(phoneticsDestination);
 // y su banco de palabras no se modifican. Importación y verificación reproducibles.
 const levelReport=await adaptEvolutioDifficulty({root,target:phoneticsDestination});
 await adaptEvolutioStudentCopy(phoneticsDestination);
+await buildSharedNavigation({root,destination:phoneticsDestination,moduleId:'evolucion-fonetica'});
 console.log('ScholaClassica: dificultad de Evolutio según deducibilidad y sin nombres propios en práctica',levelReport);
 // Adaptación local exclusivamente al artefacto integrado: no borrar cachés ajenas del origen.
 const swPath=join(phoneticsDestination,'sw.js');
@@ -182,6 +185,8 @@ await adaptAppendixLatin4UI(destination);
 await adaptAppendixLatin1UI(destination);
 await adaptAppendixGreek1UI(destination);
 await styleSharedAppendix(destination);
+await buildReviewedGrammar({root,destination});
+await buildSharedNavigation({root,destination,moduleId:'gramatica'});
 await buildGrammarPwa(destination);
 
 await cp(join(vocabulaSource,'icons'),join(vocabulaDestination,'icons'),{recursive:true});
@@ -201,6 +206,7 @@ await adaptVocabulaAll(vocabulaDestination,root);
 await cp(join(root,'scripts/vocabula-bridge.js'),join(vocabulaDestination,'schola-bridge.js'));
 await buildVocabulaOffline(vocabulaDestination,root);
 await styleSharedPractice(vocabulaDestination);
+await buildSharedNavigation({root,destination:vocabulaDestination,moduleId:'vocabulario'});
 await buildVocabulaPwa(vocabulaDestination);
 
 // El antiguo generador de sintaxis, conceptos y flexiones ocupa un módulo
@@ -211,6 +217,7 @@ await buildGrammarReview({
  vocabulaDestination,root
 });
 await styleSharedPractice(grammarReviewDestination);
+await buildSharedNavigation({root,destination:grammarReviewDestination,moduleId:'repaso-gramatica'});
 await buildGrammarReviewPwa(grammarReviewDestination);
 
 // Nuevo módulo de práctica propio, separado del Vocabula original.
@@ -219,7 +226,12 @@ const morphologyDestination=join(out,'apps/morfologia');
 await cp(morphologySource,morphologyDestination,{recursive:true});
 await rm(join(out,'morfologia'),{recursive:true,force:true});
 await buildMorphology({out,lock});
+await buildSharedNavigation({root,destination:morphologyDestination,moduleId:'morfologia'});
 await buildMorphologyPwa(out,root);
+for(const moduleId of ['modificacion-preverbial','latinismos'])
+  await buildSharedNavigation({root,destination:join(out,'apps',moduleId),moduleId});
+await buildSharedNavigation({root,destination:join(out,'docente'),moduleId:'docente'});
+await buildSharedNavigation({root,destination:out,moduleId:'portal'});
 await buildPortalPwa(out,root);
 console.log('ScholaClassica: Vocabula conserva su léxico; práctica morfológica independiente compilada desde Appendix');
 

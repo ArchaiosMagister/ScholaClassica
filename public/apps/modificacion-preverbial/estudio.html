@@ -33,17 +33,26 @@
   </div>
   <nav class="preverbial-modes" aria-label="Modalidad">
     <a href="./index.html" id="practice-link">Practicar</a>
-    <a href="./estudio.html" aria-current="page">Estudiar</a>
+    <a href="./estudio.html" id="study-mode-link" aria-current="page">Estudiar</a>
   </nav>
-  <section class="practice-card study-tools" aria-label="Filtros del glosario">
-    <h2>Estudia las familias verbales</h2>
-    <p class="prompt">Consulta los verbos simples, sus compuestos con preverbio y sus derivados en castellano y valenciano. Esta consulta no puntúa.</p>
+  <nav class="study-views" id="study-views" aria-label="Contenido de estudio">
+    <button type="button" id="families-view" aria-pressed="true" aria-controls="family-results">Familias verbales</button>
+    <button type="button" id="pau-view" aria-pressed="false" aria-controls="pau-results">PAU resueltas</button>
+  </nav>
+  <section class="practice-card study-tools" aria-labelledby="study-title">
+    <h2 id="study-title">Estudia las familias verbales</h2>
+    <p class="prompt" id="study-intro">Consulta los verbos simples, sus compuestos con preverbio y sus derivados en castellano y valenciano. Esta consulta no puntúa.</p>
     <div class="study-filters">
-      <label for="study-search">Buscar palabra, preverbio o significado
-        <input id="study-search" type="search" placeholder="Ej.: accipio, recepción, llevar…" autocomplete="off">
+      <label for="study-search">Buscar forma, palabra o significado
+        <input id="study-search" type="search" placeholder="Ej.: proferunt, recepción, llevar…" maxlength="160" autocomplete="off">
       </label>
       <label for="study-family">Familia verbal
         <select id="study-family"><option value="all">Todas las familias</option></select>
+      </label>
+    </div>
+    <div id="study-prefix-wrap" class="study-filters study-extra-filters">
+      <label for="study-prefix">Preverbio
+        <select id="study-prefix"><option value="all">Todos los preverbios</option></select>
       </label>
     </div>
     <div id="study-unit-wrap" class="study-filters" hidden>
@@ -57,17 +66,34 @@
         </select>
       </label>
     </div>
+    <div id="pau-filters" class="study-filters study-extra-filters" hidden>
+      <label for="pau-year">Año
+        <select id="pau-year"><option value="all">Todos los años disponibles</option></select>
+      </label>
+      <label for="pau-session">Convocatoria
+        <select id="pau-session"><option value="all">Todas las convocatorias</option></select>
+      </label>
+      <label for="pau-kind">Documento
+        <select id="pau-kind"><option value="all">Exámenes y modelos</option>
+          <option value="exam">Exámenes PAU</option><option value="model">Modelos PAU</option>
+        </select>
+      </label>
+    </div>
     <div class="actions">
       <button type="button" class="secondary" id="study-expand">Desplegar visibles</button>
       <button type="button" class="secondary" id="study-collapse">Contraer todos</button>
+      <button type="button" class="text-button" id="study-reset">Limpiar filtros</button>
     </div>
     <p id="study-count" class="prompt" role="status"></p>
   </section>
   <noscript><p>Activa JavaScript para consultar el glosario.</p></noscript>
-  <section aria-label="Familias verbales">
+  <section id="family-results" aria-label="Familias verbales">
     <div id="study-entries" class="study-entries"></div>
-    <p id="study-empty" class="prompt" hidden>No se han encontrado familias. Prueba con otra palabra o cambia el filtro.</p>
   </section>
+  <section id="pau-results" aria-label="PAU resueltas" hidden>
+    <div id="pau-entries" class="study-entries"></div>
+  </section>
+  <p id="study-empty" class="prompt" hidden>No se han encontrado resultados. Prueba con otra palabra o cambia los filtros.</p>
 </main>
 </body>
 </html>

@@ -2,6 +2,7 @@
 const CACHE_PREFIX='schola-portal-';
 const VERSION=CACHE_PREFIX+'__SCHOLA_PORTAL_CACHE_VERSION__';
 const CORE=[
+  './schola-navigation.js','./schola-navigation.css',
   './','./index.html','./app.js','./theme.js','./style.css','./manifest.webmanifest',
   './portal/epigrafia.webp',
   './icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png',

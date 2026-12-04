@@ -1,0 +1,25 @@
+/* Mejoras de consulta; conserva la paleta, los paradigmas y los temas de Appendix. */
+.grammar-toc{display:none;margin:18px 0 24px;padding:12px 16px;border:1px solid var(--line);font:14px/1.5 system-ui,sans-serif}
+.grammar-toc-standalone{display:block}
+.grammar-toc>summary{cursor:pointer;min-height:32px;align-content:center;color:var(--green)}
+.grammar-toc nav{display:block;max-height:45vh;overflow:auto;margin-top:8px}
+.grammar-toc ol{margin:0;padding-left:22px}
+.grammar-toc li{padding:4px 0}
+.grammar-toc a{font:inherit}
+.grammar-copy-link{margin-left:12px;padding:5px 8px;border:1px solid var(--line);border-radius:3px;background:var(--paper);color:var(--green);font:12px/1.5 system-ui,sans-serif;vertical-align:middle;cursor:pointer}
+.lesson>summary>.grammar-copy-link{margin:8px 0 0}
+.grammar-copy-link:hover{border-color:var(--green)}
+.grammar-copy-link:focus-visible,.grammar-toc summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.grammar-copy-fallback{display:block;margin:10px 0;font:13px/1.5 system-ui,sans-serif}
+.grammar-copy-fallback input{display:block;width:100%;margin-top:5px;padding:8px;border:1px solid var(--line);font-size:13px}
+.grammar-copy-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.grammar-practice{padding-top:12px;border-top:1px solid var(--line);font:14px/1.6 system-ui,sans-serif}
+.grammar-practice a{display:inline-block;padding:6px 0}
+.grammar-practice small{display:block;color:var(--muted);font-size:12px}
+.grammar-table-hint{margin:18px 0 -18px!important;color:var(--muted);font:12px/1.5 system-ui,sans-serif}
+.grammar-table-hint[hidden]{display:none}
+.grammar-sticky-case tr>th:first-child{position:sticky;left:0;z-index:1;background:var(--paper);box-shadow:1px 0 var(--line);max-width:180px;white-space:normal}
+.grammar-sticky-case thead tr>th:first-child{z-index:2}
+@media(max-width:1100px){.grammar-toc{display:block}}
+@media(pointer:coarse){.grammar-copy-link{min-height:44px;padding:10px}.grammar-toc a{display:block;min-height:40px;align-content:center}}
+@media print{.grammar-toc,.grammar-copy-link,.grammar-copy-fallback,.grammar-table-hint,.grammar-practice,.grammar-copy-status{display:none!important}.grammar-sticky-case tr>th:first-child{position:static;box-shadow:none;background:white}}

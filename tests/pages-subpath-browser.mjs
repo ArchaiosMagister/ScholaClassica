@@ -44,10 +44,8 @@ try{
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),
      'La portada desborda horizontalmente a '+width+' px');
    assert.ok(await page.locator('#study-course').isVisible());
-   const update=await portalUpdate.boundingBox();
-   const hero=await page.locator('.hero').boundingBox();
-   assert.ok(update&&hero&&update.y+update.height<=hero.y,
-     'Actualizar ScholaClassica debe aparecer antes de la cabecera a '+width+' px');
+   assert.equal(await page.locator('#ayuda #portal-update').count(),1,
+     'La actualización debe estar disponible en Instalación y progreso a '+width+' px');
    const shortcut=await quickPreverbial.boundingBox();
    assert.ok(shortcut&&shortcut.y+shortcut.height<=height,
      'El acceso a modificación preverbial queda fuera de la primera pantalla a '+width+' px');
@@ -98,9 +96,9 @@ try{
  await page.context().setOffline(false);
  // Latín I abre una ronda de práctica y conserva su propio último acceso.
  await page.locator('#study-course').selectOption('lat1');
- assert.match(await quickPreverbial.getAttribute('href'),/modificacion-preverbial\/index\.html\?subject=lat1$/);
+ assert.equal(new URL(await quickPreverbial.getAttribute('href'),base+prefix).searchParams.get('subject'),'lat1');
  await page.locator('[data-study-tool="modificacion-preverbial"]').click();
- await page.waitForURL(/\/ScholaClassica\/apps\/modificacion-preverbial\/index\.html\?subject=lat1$/);
+ await page.waitForURL(url=>url.pathname===prefix+'apps/modificacion-preverbial/index.html'&&url.searchParams.get('subject')==='lat1');
  assert.match(await page.locator('#module-context').textContent(),/Latín I · Formación de palabras/);
  assert.match(await page.locator('#round option:checked').textContent(),/^Práctica ·/);
  assert.equal(await page.getByRole('link',{name:/Enunciado PAU/}).isVisible(),false);
@@ -108,10 +106,12 @@ try{
  assert.equal(await page.locator('#round option').count(),4);
  await page.locator('#round').selectOption({label:'Práctica · UD2 · deduxit y emisit'});
  assert.match(await page.locator('#round option:checked').textContent(),/UD2/);
+ const rememberedRound=await page.locator('#round').inputValue();
  await page.getByRole('link',{name:'Estudiar',exact:true}).click();
- await page.waitForURL(/\/modificacion-preverbial\/estudio\.html\?subject=lat1$/);
- await page.waitForFunction(()=>document.querySelector('#study-entries').children.length===27);
- await page.locator('#study-unit').selectOption('2');
+ await page.waitForURL(url=>url.pathname===prefix+'apps/modificacion-preverbial/estudio.html'&&url.searchParams.get('subject')==='lat1');
+ await page.waitForFunction(()=>document.querySelector('#study-entries').children.length===4);
+ assert.equal(await page.locator('#study-unit').inputValue(),'2');
+ assert.equal(new URL(page.url()).searchParams.get('round'),rememberedRound);
  assert.equal(await page.locator('#study-entries details').count(),4);
  await page.locator('#study-search').fill('recepción');
  assert.equal(await page.locator('#study-empty').isVisible(),true);
@@ -126,15 +126,20 @@ try{
  }
  await page.setViewportSize({width:1280,height:900});
  await page.getByRole('link',{name:'Practicar',exact:true}).click();
- await page.waitForURL(/\/modificacion-preverbial\/index\.html\?subject=lat1$/);
- await page.getByRole('link',{name:'ScholaClassica',exact:true}).click();
+ await page.waitForURL(url=>url.pathname===prefix+'apps/modificacion-preverbial/index.html'&&url.searchParams.get('subject')==='lat1');
+ assert.equal(await page.locator('#practice-unit').inputValue(),'3');
+ assert.equal(await page.locator('#round').inputValue(),rememberedRound);
+ await page.getByRole('link',{name:'Volver a ScholaClassica',exact:true}).click();
  assert.equal(await page.locator('#study-course').inputValue(),'lat1');
- assert.match(await page.locator('#study-resume').getAttribute('href'),/subject=lat1$/);
+ assert.equal(new URL(await page.locator('#study-resume').getAttribute('href'),base+prefix).searchParams.get('subject'),'lat1');
  // La práctica de Latín II funciona en la subruta de Pages y queda como último acceso.
  await page.locator('#study-course').selectOption('lat2');
- assert.match(await quickPreverbial.getAttribute('href'),/modificacion-preverbial\/index\.html$/);
+ const latin2Shortcut=new URL(await quickPreverbial.getAttribute('href'),base+prefix);
+ assert.equal(latin2Shortcut.pathname,prefix+'apps/modificacion-preverbial/index.html');
+ assert.ok([null,'lat2'].includes(latin2Shortcut.searchParams.get('subject')));
  await page.locator('[data-study-tool="modificacion-preverbial"]').click();
- await page.waitForURL(/\/ScholaClassica\/apps\/modificacion-preverbial\/index\.html$/);
+ await page.waitForURL(url=>url.pathname===prefix+'apps/modificacion-preverbial/index.html');
+ await page.waitForSelector('#practice:not([hidden])');
  assert.equal(await page.locator('#practice input:visible').count(),2);
  async function checkPreverbialWidths(){
    for(const width of [320,390,768]){
@@ -223,7 +228,7 @@ try{
  await page.getByRole('button',{name:'Siguiente ejercicio',exact:true}).click();
  assert.match(await page.locator('#round option:checked').textContent(),/Junio 2025/);
  await page.setViewportSize({width:1280,height:900});
- await page.getByRole('link',{name:'ScholaClassica',exact:true}).click();
+ await page.getByRole('link',{name:'Volver a ScholaClassica',exact:true}).click();
  assert.match(await page.locator('#study-resume').textContent(),/Modificación preverbial/);
  // El enlace por lengua conduce al glosario, con la misma subruta Pages.
  await page.locator('#tab-herramientas').press('ArrowRight');
@@ -244,7 +249,7 @@ try{
    'apps/etymologicon/index.html');
  await page.locator('#study-course').selectOption('gr1');
  assert.equal(await page.locator('.path-links a').count(),6);
-  assert.ok((await page.locator('.path-links').textContent()).includes('Repaso de sintaxis y conceptos · Griego I'));
+  assert.ok((await page.locator('.path-links').textContent()).includes('Sintaxis y conceptos · Griego I'));
  await page.locator('.path-links a[data-study-tool="etymologicon"]').click();
  await page.waitForURL(/\/ScholaClassica\/apps\/etymologicon\/index\.html$/);
  await page.waitForFunction(async()=>{

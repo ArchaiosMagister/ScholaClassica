@@ -162,7 +162,7 @@
       "integrated": "/ScholaClassica/apps/repaso-gramatica/index.html?subject=lat1",
       "markers": {
         "legacy": "Vocabulario clásico",
-        "integrated": "Repaso gramatical · ScholaClassica"
+        "integrated": "Sintaxis y conceptos · ScholaClassica"
       }
     }
   ],
@@ -320,7 +320,7 @@
     {
       "id": "schola-repaso-gramatica-griego1",
       "integrated": "/ScholaClassica/apps/repaso-gramatica/index.html?subject=gr1",
-      "contains": "Repaso gramatical · ScholaClassica",
+      "contains": "Sintaxis y conceptos · ScholaClassica",
       "note": "Repaso separado de Vocabula"
     }
   ]

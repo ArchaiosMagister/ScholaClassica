@@ -16,7 +16,7 @@ const api=progressApi();
 const nice=obj=>JSON.parse(JSON.stringify(obj));
 test('Mantener separados el módulo de repaso y los motores de vocabulario y morfología',()=>{
  const html=read(dir+'index.html');
- assert.match(html,/<title>Repaso gramatical · ScholaClassica<\/title>/);
+ assert.match(html,/<title>Sintaxis y conceptos · ScholaClassica<\/title>/);
  assert.match(html,/href="\.\.\/vocabulario\/index.html"/);
  assert.match(html,/href="\.\.\/morfologia\/index.html"/);
  assert.match(html,/<option value="Sintaxis" selected>/);

@@ -42,16 +42,28 @@ export async function buildGlobalUpdates(out){
   const workerPath=join(dir,'sw.js');
   let worker;
   try{worker=await readFile(workerPath,'utf8');}catch(error){if(error.code!=='ENOENT')throw error;}
-  if(!worker)worker=fallbackWorker(item.name,files,await fingerprint(dir,files));
+  if(!worker){
+   // El worker hijo atiende también las dependencias de su página: no puede
+   // delegarlas en el worker del portal cuando el navegador está sin conexión.
+   const dependencies=item.name==='modificacion-preverbial'
+    ?['../../style.css','../../theme.js','../../icons/icon.svg']:[];
+   const core=[...files,...dependencies];
+   worker=fallbackWorker(item.name,core,await fingerprint(dir,core));
+  }
   // Estos dos workers tienen una versión editorial fija, no derivada del contenido.
   // Evitar que una corrección de datos reutilice una caché antigua.
   if(item.name==='evolucion-fonetica'||item.name==='latinismos'){
+   const list=item.name==='evolucion-fonetica'?'CORE':'ASSETS';
+   const marker='const '+list+'=[';
+   if(files.includes('schola-navigation.js')){
+    if(!worker.includes(marker))throw Error('No se reconoce el inventario offline de '+item.name);
+    worker=worker.replace(marker,marker+"'./schola-navigation.js','./schola-navigation.css',");
+   }
    const revision=await fingerprint(dir,[...files,'../../theme.js','../../style.css','../../icons/icon.svg']);
    const pattern=/(const (?:VERSION|CACHE)\s*=\s*)([^;\n]+);/;
    if(!pattern.test(worker))throw Error('No se reconoce la versión de '+item.name);
    worker=worker.replace(pattern,(_all,start,value)=>start+value+'+'+JSON.stringify('-'+revision)+';');
    // La instalación debe revalidar el contenido HTTP, no reutilizar una copia vieja.
-   const list=item.name==='evolucion-fonetica'?'CORE':'ASSETS';
    const old='addAll('+list+')';
    if(worker.includes(old))worker=worker.replace(old,'addAll('+list+".map(p=>new Request(new URL(p,self.registration.scope),{cache:'reload'})))");
   }

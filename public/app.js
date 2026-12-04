@@ -27,7 +27,7 @@ const STUDY_CATALOG=Object.freeze({
   lat4:[
     {id:'gramatica',label:'Gramática · Latín de 4.º de ESO',href:'apps/gramatica/curso.html?lengua=latin&curso=4&unidad=1'},
     {id:'vocabulario',label:'Vocabulario · Latín de 4.º de ESO',href:'apps/vocabulario/index.html?subject=lat4'},
-    {id:'repaso-gramatica',label:'Repaso de sintaxis y conceptos · Latín 4.º',href:'apps/repaso-gramatica/index.html?subject=lat4'},
+    {id:'repaso-gramatica',label:'Sintaxis y conceptos · Latín 4.º',href:'apps/repaso-gramatica/index.html?subject=lat4'},
     {id:'morfologia',label:'Práctica de morfología · Latín de 4.º de ESO',href:'apps/morfologia/index.html?subject=lat4'},
     {id:'palabra-dia',label:'Palabra del día · 4.º ESO (sitio externo)',href:'https://archaiosmagister.github.io/Palabra-del-dia/4eso/',external:true}
   ],
@@ -35,7 +35,7 @@ const STUDY_CATALOG=Object.freeze({
     {id:'gramatica',label:'Gramática · Latín I',href:'apps/gramatica/curso.html?lengua=latin&curso=1&unidad=1'},
     {id:'vocabulario',label:'Vocabulario · Latín I',href:'apps/vocabulario/index.html?subject=lat1'},
     {id:'evolutio',label:'Evolución fonética',href:'apps/evolucion-fonetica/index.html'},
-    {id:'repaso-gramatica',label:'Repaso de sintaxis y conceptos · Latín I',href:'apps/repaso-gramatica/index.html?subject=lat1'},
+    {id:'repaso-gramatica',label:'Sintaxis y conceptos · Latín I',href:'apps/repaso-gramatica/index.html?subject=lat1'},
     {id:'morfologia',label:'Práctica de morfología · Latín I',href:'apps/morfologia/index.html?subject=lat1'},
     {id:'modificacion-preverbial',label:'Modificación preverbial · Latín I',href:'apps/modificacion-preverbial/index.html?subject=lat1'},
     {id:'latinismos',label:'Latinismos · Latín I',href:'apps/latinismos/index.html'},
@@ -52,7 +52,7 @@ const STUDY_CATALOG=Object.freeze({
     {id:'gramatica',label:'Gramática · Griego I',href:'apps/gramatica/curso.html?lengua=griego&curso=1&unidad=1'},
     {id:'vocabulario',label:'Vocabulario · Griego I (ático)',href:'apps/vocabulario/index.html?subject=gr1'},
     {id:'etymologicon',label:'Etymologicon · Griego I',href:'apps/etymologicon/index.html'},
-    {id:'repaso-gramatica',label:'Repaso de sintaxis y conceptos · Griego I',href:'apps/repaso-gramatica/index.html?subject=gr1'},
+    {id:'repaso-gramatica',label:'Sintaxis y conceptos · Griego I',href:'apps/repaso-gramatica/index.html?subject=gr1'},
     {id:'morfologia',label:'Práctica de morfología · Griego I',href:'apps/morfologia/index.html?subject=gr1'},
     {id:'palabra-dia',label:'Palabra del día · 1.º Bachillerato (sitio externo)',href:'https://archaiosmagister.github.io/Palabra-del-dia/',external:true}
   ],
@@ -97,15 +97,20 @@ function rememberStudyAccess(course,id){
 document.addEventListener('click',event=>{
   const anchor=event.target?.closest?.('#accesos a[href], #panel-lenguas a[href], #panel-herramientas a[href]');
   if(!anchor||anchor.origin!==window.location.origin)return;
+  const selectedUrl=new URL(anchor.href);
   const matches=[];
   for(const [course,modules] of Object.entries(STUDY_CATALOG)){
     for(const module of modules){
       if(module.external)continue;
       const moduleUrl=new URL(module.href,window.location.href);
       // Tanto el acceso al glosario como a practicar pertenecen al itinerario.
-      const withinEtymologicon=module.id==='etymologicon'&&
+      const withinStudyModule=['etymologicon','modificacion-preverbial'].includes(module.id)&&
         anchor.pathname.startsWith(moduleUrl.pathname.replace(/index\.html$/,''));
-      if(moduleUrl.href===anchor.href||withinEtymologicon)
+      const sameCourse=(!selectedUrl.searchParams.has('subject')||selectedUrl.searchParams.get('subject')===course)&&
+        ['subject','lengua','curso'].every(key=>!moduleUrl.searchParams.has(key)||
+          selectedUrl.searchParams.get(key)===moduleUrl.searchParams.get(key));
+      // La unidad recordada y los filtros no cambian la identidad de la herramienta.
+      if(sameCourse&&(moduleUrl.pathname===anchor.pathname||withinStudyModule))
         matches.push({course,id:module.id});
     }
   }

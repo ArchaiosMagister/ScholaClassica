@@ -5,6 +5,7 @@ import {join} from 'node:path';
 import {generatePortalIcons} from './generate-portal-icons.mjs';
 import {buildGlobalUpdates} from './build-global-updates.mjs';
 const CORE=[
+  'schola-navigation.js','schola-navigation.css',
   'index.html','app.js','theme.js','style.css','manifest.webmanifest',
   'portal/epigrafia.webp',
   'icons/icon.svg','icons/icon-192.png','icons/icon-512.png',

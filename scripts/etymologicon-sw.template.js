@@ -4,6 +4,7 @@
 const CACHE_PREFIX='schola-etymologicon-';
 const CACHE_NAME=CACHE_PREFIX+'__ETYM_CACHE_VERSION__';
 const CORE=[
+  './schola-navigation.js','./schola-navigation.css',
   './','./index.html','./practicar.html','./estudio.html','./style.css','./portada.css','./portada.mjs','./estudio.css','./estudio.mjs','./study-update.mjs','./app.mjs','./progress.mjs','./study.mjs','./activities-ui.mjs','./quiz.mjs','./quiz-ui.mjs','./decomposition.mjs','./decomposition-ui.mjs','./greek-keyboard.mjs','./corrector/write-two.mjs',
   './data/gr1.json','./data/gr1-study.json','./data/gr1-decomposition.json','./manifest.webmanifest','./icons/icon.svg',
   './icons/icon-192.png','./icons/icon-512.png',

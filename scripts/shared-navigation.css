@@ -1,0 +1,34 @@
+/* Local copy in every module: no shared service-worker scope or data store. */
+.schola-navigation{
+ --schola-nav-ink:#214a3d;--schola-nav-bg:#f3f7f3;--schola-nav-line:#7b9788;
+ box-sizing:border-box;width:min(calc(100% - 2rem),74rem);margin:.65rem auto;
+ padding:0;display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;
+ gap:.5rem 1rem;font:500 .85rem/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;
+ color:var(--schola-nav-ink)
+}
+:root:is([data-theme="dark"],[data-theme="oled"]) .schola-navigation{
+ --schola-nav-ink:#e7f4eb;--schola-nav-bg:#15291f;--schola-nav-line:#88ad98
+}
+:root[data-theme="oled"] .schola-navigation{--schola-nav-bg:#000}
+.schola-navigation .schola-back{
+ box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.45rem;
+ min-height:44px;max-width:100%;padding:.55rem .8rem;
+ border:1px solid var(--schola-nav-line);border-radius:.5rem;
+ background:var(--schola-nav-bg);color:var(--schola-nav-ink);
+ text-decoration:none;font:650 .85rem/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;
+ white-space:normal
+}
+.schola-navigation .schola-back:hover{text-decoration:underline;text-underline-offset:3px}
+.schola-navigation .schola-back:focus-visible,.schola-navigation select:focus-visible{
+ outline:3px solid var(--schola-nav-ink);outline-offset:3px
+}
+.schola-navigation .schola-context{min-width:0;overflow-wrap:anywhere;flex:1 1 auto}
+.schola-navigation [hidden]{display:none!important}
+.schola-navigation .schola-theme-label{display:flex;align-items:center;gap:.5rem;margin-left:auto}
+.schola-navigation select{
+ box-sizing:border-box;min-height:44px;max-width:11rem;padding:.45rem .6rem;
+ border:1px solid var(--schola-nav-line);border-radius:.4rem;
+ background:var(--schola-nav-bg);color:var(--schola-nav-ink);font:inherit
+}
+@media(max-width:480px){.schola-navigation .schola-context{flex-basis:100%;order:3}}
+@media print{.schola-navigation{display:none!important}}

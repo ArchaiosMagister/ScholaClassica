@@ -37,10 +37,6 @@
   </div>
 </header>
 <main id="contenido" class="container">
-  <div class="pwa-controls">
-    <button type="button" id="portal-update" class="portal-update">Actualizar ScholaClassica</button>
-    <p class="portal-pwa-status" id="portal-pwa-status" role="status" aria-live="polite">Preparando el acceso sin conexión.</p>
-  </div>
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero-copy">
       <h1 id="hero-title">Latín y griego</h1>
@@ -165,7 +161,7 @@
           </div>
         </article>
         <article class="card mixed">
-          <p class="overline">Latín I, Latín 4.º y Griego I</p><h3>Repaso gramatical</h3>
+          <p class="overline">Latín I, Latín 4.º y Griego I</p><h3>Sintaxis y conceptos</h3>
           <p>Repasa sintaxis y conceptos gramaticales con preguntas autocorregibles por unidad.</p>
           <div class="linkgroup">
             <a href="apps/repaso-gramatica/index.html?subject=lat1">Repasar sintaxis · Latín I</a>
@@ -198,6 +194,10 @@
   </section>
   <section id="ayuda" class="support" aria-labelledby="help-title">
     <div class="section-heading"><h2 id="help-title">Instalación y progreso</h2></div>
+    <div class="pwa-controls">
+      <button type="button" id="portal-update" class="portal-update" aria-describedby="portal-pwa-status">Actualizar ScholaClassica</button>
+      <p class="portal-pwa-status" id="portal-pwa-status" role="status" aria-live="polite">Preparando el acceso sin conexión.</p>
+    </div>
     <details class="install-help">
       <summary>Instalar ScholaClassica en el móvil o la tableta</summary>
       <p><strong>iPhone y iPad:</strong> en Safari, abre Compartir y elige «Añadir a pantalla de inicio». Activa «Abrir como app» cuando aparezca.</p>
@@ -208,7 +208,7 @@
       <summary>Conservar mi progreso de las aplicaciones antiguas</summary>
       <p>La web antigua y ScholaClassica tienen direcciones diferentes y <strong>no comparten automáticamente el historial</strong>, incluso en el mismo dispositivo. Para conservarlo, exporta un archivo desde la aplicación antigua e impórtalo en el módulo correspondiente. Guarda una copia del archivo hasta comprobar que se muestran tus resultados.</p>
       <p><strong>Vocabulario:</strong> abre <a href="https://archaiosmagister.github.io/VocabulaLatinaGraecaque/" target="_blank" rel="noopener noreferrer">Vocabula antiguo</a>, usa «Exportar progreso» e importa el JSON desde «Importar progreso» en <a href="apps/vocabulario/index.html?subject=lat1">Vocabulario de ScholaClassica</a>.</p>
-      <p><strong>Repaso de sintaxis y conceptos:</strong> abre <a href="https://archaiosmagister.github.io/VocabulaLatinaGraecaque/gramatica.html" target="_blank" rel="noopener noreferrer">Gramática antigua</a>, despliega «Guardar o recuperar mi progreso de gramática» y exporta el JSON. Impórtalo desde el mismo apartado en <a href="apps/repaso-gramatica/index.html?subject=lat1">Repaso gramatical de ScholaClassica</a>. No lo confundas con el archivo de vocabulario.</p>
+      <p><strong>Sintaxis y conceptos:</strong> abre <a href="https://archaiosmagister.github.io/VocabulaLatinaGraecaque/gramatica.html" target="_blank" rel="noopener noreferrer">Gramática antigua</a>, despliega «Guardar o recuperar mi progreso de gramática» y exporta el JSON. Impórtalo desde el mismo apartado en <a href="apps/repaso-gramatica/index.html?subject=lat1">Sintaxis y conceptos de ScholaClassica</a>. No lo confundas con el archivo de vocabulario.</p>
       <p>Las importaciones se han comprobado entre instalaciones independientes. <strong>No desinstales las aplicaciones antiguas ni borres sus datos</strong> hasta verificar el traspaso; puedes seguir utilizándolas. Appendix es material de consulta y Evolutio no dispone de un historial de respuestas exportable equivalente.</p>
     </details>
     <details id="enlaces-historicos" class="install-help">
@@ -218,7 +218,7 @@
         <li><a href="https://archaiosmagister.github.io/Appendix-grammaticae/" target="_blank" rel="noopener noreferrer">Appendix original</a> → <a href="apps/gramatica/index.html">Biblioteca de gramática integrada</a>.</li>
         <li><a href="https://archaiosmagister.github.io/EvolucionFonetica/" target="_blank" rel="noopener noreferrer">Evolutio original</a> → <a href="apps/evolucion-fonetica/index.html">Evolución fonética integrada</a>.</li>
         <li><a href="https://archaiosmagister.github.io/VocabulaLatinaGraecaque/" target="_blank" rel="noopener noreferrer">Vocabula original</a> → <a href="apps/vocabulario/index.html?subject=lat1">Vocabulario integrado</a>.</li>
-        <li><a href="https://archaiosmagister.github.io/VocabulaLatinaGraecaque/gramatica.html" target="_blank" rel="noopener noreferrer">Práctica de gramática antigua</a> → <a href="apps/repaso-gramatica/index.html?subject=lat1">Repaso de sintaxis y conceptos</a>.</li>
+        <li><a href="https://archaiosmagister.github.io/VocabulaLatinaGraecaque/gramatica.html" target="_blank" rel="noopener noreferrer">Práctica de gramática antigua</a> → <a href="apps/repaso-gramatica/index.html?subject=lat1">Sintaxis y conceptos</a>.</li>
       </ul>
       <p>La <a href="apps/morfologia/index.html?subject=lat1">práctica de morfología</a> y <a href="apps/etymologicon/index.html">Etymologicon</a> tienen sus propios módulos: no sustituyen una página idéntica de las webs anteriores. Para conservar resultados, utiliza las instrucciones de «Conservar mi progreso» antes de desinstalar una PWA antigua.</p>
     </details>

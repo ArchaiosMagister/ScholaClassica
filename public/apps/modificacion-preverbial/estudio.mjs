@@ -1,19 +1,28 @@
 import { latin1Units } from './banco.mjs';
 import { studyFamilies, familyOrigins } from './study.mjs';
+import { availablePrefixes, eligibleRounds, familyExercises, normalizeStudy,
+  pauRounds, sessionKey, sessionLabel } from './catalog.mjs';
+import { baseAnalysis, renderModel } from './solution.mjs';
+import { readState, stateSearch, modeUrl } from './state.mjs';
 
 const byId = id => document.getElementById(id);
 const search = byId('study-search');
 const filter = byId('study-family');
+const prefix = byId('study-prefix');
 const unit = byId('study-unit');
+const year = byId('pau-year');
+const session = byId('pau-session');
+const kind = byId('pau-kind');
 const entries = byId('study-entries');
+const pauEntries = byId('pau-entries');
 const count = byId('study-count');
 const empty = byId('study-empty');
-const latinI = new URLSearchParams(location.search).get('subject') === 'lat1';
+const state = readState(location.search);
+const latinI = state.subject === 'lat1';
 if (latinI) {
   byId('study-unit-wrap').hidden = false;
+  byId('study-views').hidden = true;
   byId('module-context').textContent = 'Latín I · Formación de palabras';
-  byId('practice-link').href = './index.html?subject=lat1';
-  document.querySelector('.preverbial-modes [aria-current="page"]').href = './estudio.html?subject=lat1';
 }
 
 function el(tag, text, lang) {
@@ -43,8 +52,10 @@ function originCard(origin) {
   const list = el('ul');
   for (const [, wordClass, es, val] of origin.derivatives) {
     const item = el('li');
-    item.append(el('strong', es, 'es'));
-    if (val && val !== es) item.append(' / ', el('span', val, 'ca-valencia'));
+    const word = el('strong');
+    word.append(el('i', es, 'es'));
+    item.append(word);
+    if (val && val !== es) item.append(' / ', el('i', val, 'ca-valencia'));
     item.append(' · ' + wordClass);
     list.append(item);
   }
@@ -59,14 +70,34 @@ function familyCard(base, family) {
   summary.append(el('i', family.entry, 'la'), el('span', ' — ' + family.meaning));
   if (family.studyOnly) summary.append(el('span', ' · Solo estudio'));
   if (latinI) summary.append(el('span', ' · UD' + latin1Units[base]));
+  details.append(summary);
+  const query = normalizeStudy(state.q);
+  const seenForms = new Set();
+  if (query) for (const { prompt } of familyExercises(base)) {
+    if (!normalizeStudy(prompt.form).includes(query) || seenForms.has(prompt.form)) continue;
+    seenForms.add(prompt.form);
+    const match = el('p');
+    match.className = 'study-match';
+    match.append('Forma de un ejercicio: ', baseAnalysis(prompt));
+    details.append(match);
+  }
+  if (eligibleRounds({ latinI, unit: state.unit, family: base }).length) {
+    const action = el('p');
+    action.className = 'family-actions';
+    const link = el('a');
+    link.append('Practicar la familia de ', el('i', family.lemma ?? base, 'la'));
+    link.href = modeUrl('practice', state, { family: base, q: '', prefix: 'all' });
+    action.append(link);
+    details.append(action);
+  }
   const origins = el('ul');
   origins.className = 'study-origins';
   origins.append(...familyOrigins(base, family).map(originCard));
-  details.append(summary, origins);
+  details.append(origins);
   if (family.reservedCompounds?.length) {
     const section = el('section');
     section.className = 'study-reservations';
-    section.append(el('h3', 'Otros registros docentes · solo consulta'));
+    section.append(el('h3', 'Casos especiales · solo consulta'));
     const list = el('ul');
     for (const [lemma, note] of family.reservedCompounds) {
       const item = el('li');
@@ -79,36 +110,119 @@ function familyCard(base, family) {
   return details;
 }
 
-function populateFamilies() {
-  const current = filter.value;
-  filter.replaceChildren(new Option('Todas las familias', 'all'));
-  for (const [base, family] of studyFamilies('', 'all', { latinI, unit: unit.value })) {
-  const option = el('option', (family.lemma ?? base) + ' · ' + family.meaning);
-  option.value = base;
-  filter.append(option);
-  }
-  if ([...filter.options].some(option => option.value === current)) filter.value = current;
+function pauCard(round) {
+  const card = el('article');
+  card.id = round.id;
+  card.className = 'practice-card pau-card';
+  card.classList.toggle('is-selected', state.round === round.id);
+  const badge = el('p', round.kind === 'model' ? 'Modelo PAU' : 'Examen PAU');
+  badge.className = 'pau-kind';
+  card.append(badge, el('h3', round.label), el('p', round.exam.region));
+  const actions = el('div');
+  actions.className = 'actions';
+  const practice = el('a', 'Practicar este ejercicio');
+  practice.href = modeUrl('practice', state, { round: round.id, family: 'all',
+    year: String(round.exam.year), session: sessionKey(round), kind: round.kind, q: '' });
+  const source = el('a', 'Ver enunciado PAU');
+  source.href = round.source;
+  source.target = '_blank';
+  source.rel = 'noopener';
+  source.setAttribute('aria-label', 'Ver enunciado de ' + round.label + ' (se abre en otra pestaña)');
+  actions.append(practice, source);
+  card.append(actions, renderModel(round, { expanded: true, headingLevel: 4 }));
+  return card;
 }
-populateFamilies();
+
+function populateFamilies() {
+  filter.replaceChildren(new Option('Todas las familias', 'all'));
+  const available = studyFamilies('', 'all', { latinI, unit: state.unit });
+  for (const [base, family] of available) {
+    filter.append(new Option((family.lemma ?? base) + ' · ' + family.meaning, base));
+  }
+  if (!available.some(([base]) => base === state.family)) state.family = 'all';
+  filter.value = state.family;
+}
+
+function populateSessions() {
+  const items = pauRounds({ year: state.year, kind: state.kind });
+  const options = new Map(items.map(round => [sessionKey(round), sessionLabel(round)]));
+  session.replaceChildren(new Option('Todas las convocatorias', 'all'),
+    ...[...options].map(([value, label]) => new Option(label, value)));
+  if (!options.has(state.session)) state.session = 'all';
+  session.value = state.session;
+}
+
+function syncLocation() {
+  const query = stateSearch(state);
+  history.replaceState(null, '', location.pathname + (query ? '?' + query : '') + location.hash);
+  byId('practice-link').href = modeUrl('practice', state);
+  byId('study-mode-link').href = modeUrl('study', state);
+}
 
 function render() {
-  const matches = studyFamilies(search.value, filter.value, { latinI, unit: unit.value });
-  const reveal = Boolean(search.value.trim()) || filter.value !== 'all';
-  entries.replaceChildren(...matches.map(([base, family]) => {
-    const card = familyCard(base, family);
-    card.open = reveal;
-    return card;
-  }));
-  count.textContent = matches.length + (matches.length === 1 ? ' familia' : ' familias');
-  empty.hidden = matches.length !== 0;
+  const pau = state.view === 'pau';
+  byId('families-view').setAttribute('aria-pressed', String(!pau));
+  byId('pau-view').setAttribute('aria-pressed', String(pau));
+  byId('study-prefix-wrap').hidden = pau;
+  byId('pau-filters').hidden = !pau;
+  byId('family-results').hidden = pau;
+  byId('pau-results').hidden = !pau;
+  byId('study-title').textContent = pau ? 'PAU resueltas' : 'Estudia las familias verbales';
+  byId('study-intro').textContent = pau
+    ? 'Consulta los ejercicios documentados disponibles, con una solución posible para cada uno. Los modelos se identifican por separado. Esta consulta no puntúa.'
+    : 'Consulta los verbos simples, sus compuestos con preverbio y sus derivados en castellano y valenciano. Esta consulta no puntúa.';
+  if (pau) {
+    const matches = pauRounds({ year: state.year, session: state.session, kind: state.kind,
+      family: state.family, query: state.q });
+    pauEntries.replaceChildren(...matches.map(pauCard));
+    count.textContent = matches.length + (matches.length === 1 ? ' ejercicio documentado' : ' ejercicios documentados');
+    empty.hidden = matches.length !== 0;
+  } else {
+    const matches = studyFamilies(state.q, state.family, { latinI, unit: state.unit, prefix: state.prefix });
+    const reveal = Boolean(state.q.trim()) || state.family !== 'all';
+    entries.replaceChildren(...matches.map(([base, family]) => {
+      const card = familyCard(base, family);
+      card.open = reveal;
+      return card;
+    }));
+    count.textContent = matches.length + (matches.length === 1 ? ' familia' : ' familias');
+    empty.hidden = matches.length !== 0;
+  }
+  syncLocation();
 }
-search.addEventListener('input', render);
-filter.addEventListener('change', render);
-unit.addEventListener('change', () => { populateFamilies(); render(); });
+
+search.value = state.q;
+unit.value = state.unit;
+for (const value of availablePrefixes()) prefix.append(new Option(value + '-', value));
+prefix.value = state.prefix;
+for (const value of [...new Set(pauRounds().map(round => round.exam.year))].sort((a, b) => b - a)) {
+  year.append(new Option(String(value), String(value)));
+}
+year.value = state.year;
+kind.value = state.kind;
+populateFamilies();
+populateSessions();
+
+search.addEventListener('input', () => { state.q = search.value; render(); });
+filter.addEventListener('change', () => { state.family = filter.value; render(); });
+prefix.addEventListener('change', () => { state.prefix = prefix.value; render(); });
+unit.addEventListener('change', () => { state.unit = unit.value; populateFamilies(); render(); });
+year.addEventListener('change', () => { state.year = year.value; populateSessions(); render(); });
+session.addEventListener('change', () => { state.session = session.value; render(); });
+kind.addEventListener('change', () => { state.kind = kind.value; populateSessions(); render(); });
+byId('families-view').addEventListener('click', () => { state.view = 'familias'; render(); });
+byId('pau-view').addEventListener('click', () => { state.view = 'pau'; render(); });
 byId('study-expand').addEventListener('click', () => {
-  for (const card of entries.children) card.open = true;
+  for (const card of (state.view === 'pau' ? pauEntries : entries).querySelectorAll('details')) card.open = true;
 });
 byId('study-collapse').addEventListener('click', () => {
-  for (const card of entries.children) card.open = false;
+  for (const card of (state.view === 'pau' ? pauEntries : entries).querySelectorAll('details')) card.open = false;
+});
+byId('study-reset').addEventListener('click', () => {
+  Object.assign(state, { family: 'all', prefix: 'all', q: '', year: 'all', session: 'all', kind: 'all' });
+  search.value = '';
+  filter.value = prefix.value = year.value = kind.value = 'all';
+  populateSessions();
+  render();
 });
 render();

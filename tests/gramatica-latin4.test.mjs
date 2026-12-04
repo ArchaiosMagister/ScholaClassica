@@ -7,6 +7,7 @@ import {makeLatin4Curriculum,adaptAppendixLatin4}
   from '../scripts/adapt-appendix-latin4.mjs';
 import {adaptLatin4App} from '../scripts/adapt-appendix-latin4-ui.mjs';
 import {GRAMMAR_CORE} from '../scripts/build-gramatica-pwa.mjs';
+import {reviewGrammarCurriculum} from '../scripts/grammar-reviewed-edition.mjs';
 const root=resolve(import.meta.dirname,'..');
 const src=join(root,'vendor/appendix'),dest=join(root,'dist/apps/gramatica');
 const read=(dir,file)=>readFileSync(join(dir,file),'utf8');
@@ -39,9 +40,11 @@ test('Los contenidos nuevos se derivan reproduciblemente de los originales sin a
   const built=makeLatin4Curriculum({curriculum:original,locale:lang,
     indicative:read(base,'indicativo.html'),nouns:read(base,'sustantivos.html'),
     adjectives:read(base,'adjetivos.html')});
-  assert.deepEqual(bank,built);
-  assert.equal(read(base,lang==='es'?'assets/curriculum.json':'curriculum.json'),
-    read(join(dest,folder),lang==='es'?'assets/curriculum.json':'curriculum.json'));
+  assert.deepEqual(bank,reviewGrammarCurriculum(built,{locale:lang}));
+  assert.deepEqual(JSON.parse(read(join(dest,folder),lang==='es'?'assets/curriculum.json':'curriculum.json')),
+    reviewGrammarCurriculum(original,{locale:lang}));
+  assert.deepEqual(JSON.parse(read(base,lang==='es'?'assets/curriculum.json':'curriculum.json')),original,
+    'La derivación no escribe en el snapshot original');
   assert.equal(original.latin.units.length,10,'Latín I original conserva diez unidades');
   assert.equal(original.griego.units.length,14);
  }

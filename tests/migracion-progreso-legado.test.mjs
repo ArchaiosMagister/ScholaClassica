@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {resolve,join} from 'node:path';
 import {runInNewContext} from 'node:vm';
+import {adaptSharedNavigationHtml} from '../scripts/build-shared-navigation.mjs';
 
 const root=resolve(import.meta.dirname,'..');
 const read=x=>readFileSync(join(root,x),'utf8');
@@ -16,7 +17,8 @@ function grammarApi(){
 const normalize=x=>JSON.parse(JSON.stringify(x));
 
 test('Guía de migración sin redirecciones, con enlaces a cada módulo correcto',()=>{
- assert.equal(html,source,'El portal no debe modificar la guía durante la compilación');
+ assert.equal(html,adaptSharedNavigationHtml(source,{moduleId:'portal'}),
+  'La navegación compartida conserva íntegra la guía de migración');
  assert.match(html,/<details id="trasladar-progreso" class="install-help">/);
  assert.match(html,/La web antigua y ScholaClassica tienen direcciones diferentes/);
  assert.match(html,/no comparten automáticamente el historial/);

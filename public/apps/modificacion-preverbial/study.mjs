@@ -1,17 +1,22 @@
 import { families, latin1Units } from './banco.mjs';
-
-const normalize = value => String(value ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+import { normalizeStudy, normalizePrefix, familyExercises } from './catalog.mjs';
 
 // El buscador devuelve familias completas, no reconstruye ni inventa étimos.
-export function studyFamilies(query = '', base = 'all', { latinI = false, unit = 'all' } = {}) {
-  const terms = normalize(query).split(/\s+/).filter(Boolean);
+export function studyFamilies(query = '', base = 'all', { latinI = false, unit = 'all', prefix = 'all' } = {}) {
+  const terms = normalizeStudy(query).split(/\s+/).filter(Boolean);
   return Object.entries(families)
     .filter(([key, family]) => {
       if (base !== 'all' && key !== base) return false;
       if (latinI && (!latin1Units[key] || (unit !== 'all' && latin1Units[key] > Number(unit)))) return false;
-      const corpus = normalize([key, family.entry, family.meaning,
+      const prefixes = !family.compositionLabel || family.compositionLabel === 'Preverbio'
+        ? family.compounds.map(([, , value]) => normalizePrefix(value)) : [];
+      if (prefix !== 'all' && !prefixes.includes(normalizePrefix(prefix))) return false;
+      const exercises = familyExercises(key).flatMap(({ prompt, round }) =>
+        [prompt.form, prompt.lemma, ...(round.exam ? [round.label, round.exam.year] : [])]);
+      const corpus = normalizeStudy([key, family.entry, family.meaning, ...exercises,
         ...family.compounds.flat(), ...family.derivatives.flat(), ...(family.reservedCompounds ?? []).flat()].join(' '));
-      return terms.every(term => corpus.includes(term));
+      return terms.every(term => /[-‐‑–—]$/u.test(term)
+        ? prefixes.includes(normalizePrefix(term)) : corpus.includes(term));
     })
     .sort(([a], [b]) => a.localeCompare(b, 'la'));
 }

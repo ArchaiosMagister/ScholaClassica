@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 
 const PREFIX='schola-repaso-gramatica-';
 const CORE=Object.freeze([
+ 'schola-navigation.js','schola-navigation.css',
  'index.html','data.js','style.css','theme.js','config.js',
  'gramatica.css','gramatica.js','gramatica-contenidos.js',
  'gramatica-enunciados.js','gramatica-paradigmas.js',
@@ -15,8 +16,8 @@ const CORE=Object.freeze([
 ]);
 export async function buildGrammarReviewPwa(dest){
  const manifest={
-  name:'Repaso gramatical · ScholaClassica',
-  short_name:'Repaso gramatical',
+  name:'Sintaxis y conceptos · ScholaClassica',
+  short_name:'Sintaxis y conceptos',
   description:'Preguntas de sintaxis y conceptos de latín y griego por unidades.',
   lang:'es',start_url:'./index.html',scope:'./',display:'standalone',
   background_color:'#f6f4ed',theme_color:'#203d37',
