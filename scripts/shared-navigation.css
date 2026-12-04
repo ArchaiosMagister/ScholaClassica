@@ -1,4 +1,8 @@
 /* Local copy in every module: no shared service-worker scope or data store. */
+/* Greek is upright throughout the site, including inherited language,
+   transliteration (grc-Latn), emphasis, dynamic content and printed sheets.
+   :lang stops at an explicit language change, preserving Latin/ES/VAL italics. */
+:lang(grc),:lang(el){font-style:normal!important}
 .schola-navigation{
  --schola-nav-ink:#214a3d;--schola-nav-bg:#f3f7f3;--schola-nav-line:#7b9788;
  box-sizing:border-box;width:min(calc(100% - 2rem),74rem);margin:.65rem auto;
