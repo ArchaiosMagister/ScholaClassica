@@ -25,7 +25,21 @@ export function createDecompositionController({data,etymons,commitProgress}){
     const term=document.createElement('i');
     term.className='etym-term';
     term.lang=lang;
-    term.textContent=value;
+    const text=String(value??'');
+    if(/^(?:grc|el)(?:-|$)/i.test(lang))term.textContent=text;
+    else{
+      // Algunas notas de formantes contienen griego dentro de una mención castellana.
+      let offset=0;
+      for(const match of text.matchAll(/[-‐‑−]?\p{Script=Greek}[\p{Script=Greek}\p{M}]*[-‐‑−]?/gu)){
+        term.append(text.slice(offset,match.index));
+        const greek=document.createElement('span');
+        greek.lang='grc';
+        greek.textContent=match[0];
+        term.append(greek);
+        offset=match.index+match[0].length;
+      }
+      term.append(text.slice(offset));
+    }
     return term;
   }
   for(const field of [els.first,els.second]){

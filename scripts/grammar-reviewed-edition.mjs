@@ -109,7 +109,10 @@ export function reviewGrammarTypography(html,{locale='es'}={}){
 
 export function reviewGrammarHTML(html,{locale='es'}={}){
  assert.ok(locale==='es'||locale==='val','Idioma editorial no reconocido');
- let result=html;
+ // El ornamento mezcla griego y latín bajo una misma cursiva. bdi conserva
+ // su disposición: un span anidado también recibiría .hero-mark span.
+ let result=html.replaceAll('<span>λόγος · verbum</span>',
+  '<span><bdi lang="grc">λόγος</bdi> · verbum</span>');
  for(const [before,after] of editorialPairs(locale))result=result.replaceAll(before,after);
  // Los números de conjugación y descriptores no son palabras latinas.
  result=result.replace(/<i lang="la">((?:[1-4]\.ª|[1-4]a|Mixta|Irregular) · )([^<]+)<\/i>/gu,
@@ -117,8 +120,8 @@ export function reviewGrammarHTML(html,{locale='es'}={}){
  const hadMegas=html.includes('<th scope="row"><strong>Voc.</strong></th><td>μέγα–<strong>ς</strong>');
  if(hadMegas&&!result.includes('variante poco frecuente')&&!result.includes('variant poc freqüent')){
   const note='<p class="grammatical-note">'+(locale==='es'?
-   'El vocativo masculino singular habitual de <i lang="grc">μέγας</i> es <i lang="grc">μεγάλε</i>. También se documenta <i lang="grc">μέγας</i> como variante poco frecuente.':
-   'El vocatiu masculí singular habitual de <i lang="grc">μέγας</i> és <i lang="grc">μεγάλε</i>. També es documenta <i lang="grc">μέγας</i> com a variant poc freqüent.')+'</p>';
+   'El vocativo masculino singular habitual de <span lang="grc">μέγας</span> es <span lang="grc">μεγάλε</span>. También se documenta <span lang="grc">μέγας</span> como variante poco frecuente.':
+   'El vocatiu masculí singular habitual de <span lang="grc">μέγας</span> és <span lang="grc">μεγάλε</span>. També es documenta <span lang="grc">μέγας</span> com a variant poc freqüent.')+'</p>';
   const end=result.indexOf('</table>',result.indexOf('μεγάλ–<strong>ε</strong>'));
   const wrapEnd=result.indexOf('</div>',end);
   if(end>=0&&wrapEnd>=end)result=result.slice(0,wrapEnd+6)+note+result.slice(wrapEnd+6);

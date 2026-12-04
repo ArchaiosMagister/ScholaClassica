@@ -121,6 +121,8 @@ jobs:
         run: node tests/shared-navigation-browser.mjs
       - name: Probar consulta gramatical, cursivas, tablas y enlaces por unidad
         run: node tests/grammar-reviewed-browser.mjs
+      - name: Comprobar griego en redonda en todas las páginas y actividades
+        run: npm run test:browser:greek-typography
       - name: Probar PAU resueltas y contexto entre estudio y práctica preverbial
         run: PREVERBIAL_TEST_ROOT=dist node tests/preverbial-context-browser.mjs
       - name: Probar enlaces compartidos e impresión de la selección de estudio
