@@ -45,8 +45,8 @@ try{
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),
      'La portada desborda horizontalmente a '+width+' px');
    assert.ok(await page.locator('#study-course').isVisible());
-   assert.equal(await page.locator('#ayuda #portal-update').count(),1,
-     'La actualización debe estar disponible en Instalación y progreso a '+width+' px');
+   assert.equal(await page.locator('.site-head #portal-update').count(),1,
+     'La actualización debe estar disponible en la cabecera a '+width+' px');
    const shortcut=await quickPreverbial.boundingBox();
    assert.ok(shortcut&&shortcut.y+shortcut.height<=height,
      'El acceso a modificación preverbial queda fuera de la primera pantalla a '+width+' px');
