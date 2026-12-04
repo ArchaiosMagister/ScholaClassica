@@ -84,6 +84,18 @@
       <button type="button" class="secondary" id="study-collapse">Contraer todos</button>
       <button type="button" class="text-button" id="study-reset">Limpiar filtros</button>
     </div>
+    <div class="actions study-export-actions">
+      <button type="button" class="secondary" id="study-copy-link">Copiar enlace</button>
+      <button type="button" class="secondary" id="study-print" aria-describedby="study-print-hint">Imprimir selección</button>
+    </div>
+    <p id="study-print-hint" class="prompt study-export-hint">Se imprimen solo las familias o soluciones desplegadas de la selección actual.</p>
+    <p id="study-action-status" class="prompt" role="status"></p>
+    <div id="study-copy-fallback" class="study-copy-fallback" hidden>
+      <label for="study-copy-url">Enlace de esta selección</label>
+      <input id="study-copy-url" type="text" readonly aria-describedby="study-copy-help">
+      <p id="study-copy-help" class="prompt">Copia el enlace seleccionado con el menú del dispositivo o con Ctrl+C / ⌘C.</p>
+      <button type="button" class="secondary" id="study-copy-close">Cerrar enlace</button>
+    </div>
     <p id="study-count" class="prompt" role="status"></p>
   </section>
   <noscript><p>Activa JavaScript para consultar el glosario.</p></noscript>

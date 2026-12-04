@@ -52,21 +52,17 @@ actualización de la aplicación permanece accesible en «Instalación y progres
 ## Modificación preverbial
 
 El modo de estudio ofrece dos vistas: familias verbales y PAU resueltas. La
-segunda reutiliza los enunciados, las soluciones y las fuentes de las rondas
-existentes, con filtros por año, convocatoria y tipo de documento:
-
-| Documento | Formas del ejercicio | Tipo |
-| --- | --- | --- |
-| Junio de 2025 | *proferunt*, *distractae* | Examen PAU |
-| Julio de 2025, reserva | *acceptis*, *pugnatum* | Examen PAU |
-| Modelo de 2026 | *interficiuntur*, *recepit* | Modelo PAU |
+segunda reúne 15 documentos cotejados con originales de GVA entre 2021 y 2026,
+con filtros por año, convocatoria y tipo de documento. El modelo de 2026 se
+identifica expresamente como modelo. Las alternativas de los enunciados se
+conservan y se indica qué pareja desarrolla cada solución. El alcance, las
+fuentes y las decisiones filológicas se explican en
+[la ampliación de PAU y herramientas de estudio](preverbial-pau-2026-12.md).
 
 Esta selección no constituye un archivo completo de las convocatorias PAU.
-El modelo de 2026 se identifica expresamente como modelo. Añadir otros años
-requiere cotejar sus enunciados y fuentes; no se infieren ejercicios preverbiales
-a partir del corpus de preguntas morfológicas.
+No se infieren ejercicios preverbiales del corpus de preguntas morfológicas.
 
-Se mantienen las 120 familias y las 113 rondas del banco. Las familias destinadas
+El banco mantiene 120 familias y reúne 125 rondas. Las familias destinadas
 solo a estudio siguen fuera del corrector. La búsqueda reconoce formas flexionadas
 de los ejercicios y los preverbios con guion; el selector de preverbio aplica
 una coincidencia exacta. La práctica agrupa exámenes, modelos y ejercicios por
@@ -75,6 +71,10 @@ familias, y permite conservar familia, unidad y ronda al pasar al estudio y volv
 Las soluciones son ejemplos posibles de respuesta y siguen el mismo banco y
 las mismas reglas que la práctica; no se presentan como una lista exhaustiva
 de respuestas admisibles.
+
+La consulta permite copiar el enlace con su selección e imprimir las fichas
+desplegadas, con sus fuentes. Las soluciones explicitan el preverbio del lema,
+la ausencia de preverbio o la composición especial, según corresponda.
 
 ## Palabra del día
 

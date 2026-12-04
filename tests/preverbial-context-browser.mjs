@@ -37,12 +37,17 @@ try {
 
   await page.goto(base + 'estudio.html?view=pau');
   await waitStudy();
-  assert.equal(await page.locator('#pau-entries article').count(), 3);
-  assert.equal(await page.locator('#pau-entries details[open]').count(), 3);
-  assert.deepEqual(await page.locator('.pau-kind').allTextContents(), ['Examen PAU', 'Examen PAU', 'Modelo PAU']);
+  assert.equal(await page.locator('#pau-entries article').count(), 15);
+  assert.equal(await page.locator('#pau-entries details[open]').count(), 15);
+  const documentKinds = await page.locator('.pau-kind').allTextContents();
+  assert.equal(documentKinds.filter(kind => kind === 'Examen PAU').length, 14);
+  assert.equal(documentKinds.filter(kind => kind === 'Modelo PAU').length, 1);
+  assert.deepEqual(await page.locator('#pau-year option').evaluateAll(options =>
+    options.map(option => option.value).filter(value => value !== 'all').sort()),
+  ['2021', '2022', '2023', '2024', '2025', '2026']);
   await noOverflow();
   await page.selectOption('#pau-year', '2025');
-  assert.equal(await page.locator('#pau-entries article').count(), 2);
+  assert.equal(await page.locator('#pau-entries article').count(), 4);
   await page.selectOption('#pau-session', 'julio-reserva');
   assert.equal(await page.locator('#pau-entries article').count(), 1);
   await page.getByRole('link', { name: 'Practicar este ejercicio' }).click();
@@ -50,6 +55,7 @@ try {
   assert.equal(await page.inputValue('#round'), 'pau-cv-2025-julio-reserva');
   assert.deepEqual(await page.locator('#round optgroup').evaluateAll(groups => groups.map(group => group.label)),
     ['Exámenes PAU', 'Modelos PAU', 'Práctica por familias']);
+  assert.equal(await page.locator('#round option').count(), 125);
   await noOverflow();
   await page.locator('#study-link').click();
   await waitStudy();
@@ -62,9 +68,27 @@ try {
 
   await page.locator('#study-reset').click();
   await page.selectOption('#pau-year', '2026');
-  assert.equal(await page.locator('#pau-entries article').count(), 1);
-  assert.equal(await page.locator('.pau-kind').textContent(), 'Modelo PAU');
+  assert.equal(await page.locator('#pau-entries article').count(), 3);
+  const kinds2026 = await page.locator('.pau-kind').allTextContents();
+  assert.equal(kinds2026.filter(kind => kind === 'Examen PAU').length, 2);
+  assert.equal(kinds2026.filter(kind => kind === 'Modelo PAU').length, 1);
   await page.selectOption('#pau-kind', 'exam');
+  assert.equal(await page.locator('#pau-entries article').count(), 2);
+  await page.selectOption('#pau-session', 'junio-solapamiento');
+  assert.equal(await page.locator('#pau-entries article').count(), 1);
+  assert.equal(await page.locator('#pau-entries article').getAttribute('id'), 'pau-cv-2026-junio-solap');
+  await page.getByRole('link', { name: 'Practicar este ejercicio' }).click();
+  await page.waitForSelector('#practice:not([hidden])');
+  assert.equal(await page.inputValue('#round'), 'pau-cv-2026-junio-solap');
+  assert.equal(new URL(page.url()).searchParams.get('session'), 'junio-solapamiento');
+  await page.locator('#study-link').click();
+  await waitStudy();
+  assert.equal(await page.inputValue('#pau-year'), '2026');
+  assert.equal(await page.inputValue('#pau-session'), 'junio-solapamiento');
+  assert.equal(await page.locator('#pau-entries article').count(), 1);
+  await page.locator('#study-reset').click();
+  await page.selectOption('#pau-year', '2024');
+  await page.selectOption('#pau-kind', 'model');
   assert.equal(await page.locator('#pau-entries article').count(), 0);
   assert.equal(await page.locator('#study-empty').isVisible(), true);
   await page.locator('#study-reset').click();
@@ -72,6 +96,28 @@ try {
   await page.fill('#study-search', 'proferunt');
   assert.equal(await page.locator('#study-count').textContent(), '1 familia');
   assert.ok((await page.locator('.study-match').textContent()).includes('proferunt → profero → fero'));
+  await page.fill('#study-search', 'sequebatur');
+  assert.equal(await page.locator('#study-count').textContent(), '1 familia');
+  assert.match(await page.locator('.study-family > summary').textContent(), /^sequor, sequi/);
+  assert.ok((await page.locator('.study-match').textContent()).includes('sequebatur → sequor'));
+  await page.locator('#pau-view').click();
+  await page.selectOption('#study-family', 'sequor');
+  assert.equal(await page.locator('#pau-entries article').count(), 1,
+    'Una alternativa no elegida en la solución debe localizar su examen por forma y familia');
+  assert.equal(await page.locator('#pau-entries article').getAttribute('id'), 'pau-cv-2023-junio');
+  await page.getByRole('link', { name: 'Practicar este ejercicio' }).click();
+  await page.waitForSelector('#practice:not([hidden])');
+  assert.equal(await page.inputValue('#round'), 'pau-cv-2023-junio');
+  const historicalContext = page.locator('#round-exam-context');
+  assert.deepEqual(await historicalContext.locator('li i[lang="la"]').allTextContents(),
+    ['pervenit', 'sequebatur', 'refectus', 'vastavit']);
+  assert.doesNotMatch(await historicalContext.textContent(), /\b(?:pervenio|venio|sequor|reficio|facio|vasto)\b/,
+    'La práctica conserva las cuatro formas del enunciado sin revelar sus lemas ni bases');
+  await noOverflow();
+  await page.locator('#study-link').click();
+  await waitStudy();
+  await page.locator('#study-reset').click();
+  await page.locator('#families-view').click();
   await page.fill('#study-search', 'ad-');
   assert.equal(await page.locator('#study-count').textContent(), '76 familias');
   await page.fill('#study-search', '');
@@ -94,6 +140,24 @@ try {
   await page.locator('#practice-link').click();
   await page.waitForSelector('#practice:not([hidden])');
   assert.equal(await page.inputValue('#round'), selected);
+
+  await page.goto(base + 'estudio.html?view=pau&year=2025&session=junio-reserva');
+  await waitStudy();
+  assert.equal(await page.locator('#pau-entries article').count(), 1);
+  assert.equal(await page.locator('#pau-entries article').getAttribute('id'), 'pau-cv-2025-junio-reserva');
+  const reading = await page.locator('#pau-entries .exam-reading').textContent();
+  assert.match(reading, /\bresident\b/);
+  assert.match(reading, /\bpresente\b/);
+  assert.match(reading, /\bresideo\b/);
+  await page.getByRole('link', { name: 'Practicar este ejercicio' }).click();
+  await page.waitForSelector('#practice:not([hidden])');
+  assert.equal(await page.inputValue('#round'), 'pau-cv-2025-junio-reserva');
+  const practiceReading = await page.locator('#round-exam-context .exam-reading').textContent();
+  assert.match(practiceReading, /\bresident\b/);
+  assert.match(practiceReading, /\bpresente\b/);
+  assert.doesNotMatch(practiceReading, /\b(?:resideo|resido|sedeo|sido)\b/,
+    'La nota de lectura en práctica no revela el lema ni su base');
+  await noOverflow();
 
   const round = rounds.find(item => item.id === 'pau-cv-2025-junio');
   await page.goto(base + 'index.html?round=' + round.id);
@@ -138,8 +202,8 @@ try {
       await offlineContext.setOffline(true);
       await offlinePage.goto(base + 'estudio.html?view=pau');
       await offlinePage.waitForFunction(() => document.getElementById('study-count')?.textContent);
-      assert.equal(await offlinePage.locator('#pau-entries article').count(), 3);
-      assert.equal(await offlinePage.locator('#pau-entries .worked-solution[open]').count(), 3);
+      assert.equal(await offlinePage.locator('#pau-entries article').count(), 15);
+      assert.equal(await offlinePage.locator('#pau-entries .worked-solution[open]').count(), 15);
       const assets = await offlinePage.evaluate(async () => Promise.all(
         ['../../style.css', '../../theme.js', '../../icons/icon.svg'].map(async path => {
           const response = await fetch(new URL(path, location.href), { cache: 'reload' });
@@ -150,8 +214,8 @@ try {
       await offlinePage.locator('#practice-link').click();
       await offlinePage.waitForSelector('#practice:not([hidden])');
       assert.equal(await offlinePage.locator('#bases .base-field').count(), 2);
-      assert.equal(await offlinePage.locator('#round option').count(), 113);
-      console.log('Preverbial offline: tres soluciones, estilo, tema, icono y regreso a práctica sin worker del portal comprobados.');
+      assert.equal(await offlinePage.locator('#round option').count(), 125);
+      console.log('Preverbial offline: 15 soluciones, 125 rondas, estilo, tema, icono y regreso a práctica sin worker del portal comprobados.');
     } finally { await offlineContext.close(); }
   }
   assert.deepEqual(errors, []);

@@ -4,6 +4,8 @@ import { availablePrefixes, eligibleRounds, familyExercises, normalizeStudy,
   pauRounds, sessionKey, sessionLabel } from './catalog.mjs';
 import { baseAnalysis, renderModel } from './solution.mjs';
 import { readState, stateSearch, modeUrl } from './state.mjs';
+import { installStudyActions } from './study-actions.mjs';
+import { renderExamContext } from './exam-context.mjs';
 
 const byId = id => document.getElementById(id);
 const search = byId('study-search');
@@ -19,6 +21,7 @@ const count = byId('study-count');
 const empty = byId('study-empty');
 const state = readState(location.search);
 const latinI = state.subject === 'lat1';
+let studyActions;
 if (latinI) {
   byId('study-unit-wrap').hidden = false;
   byId('study-views').hidden = true;
@@ -124,12 +127,16 @@ function pauCard(round) {
   practice.href = modeUrl('practice', state, { round: round.id, family: 'all',
     year: String(round.exam.year), session: sessionKey(round), kind: round.kind, q: '' });
   const source = el('a', 'Ver enunciado PAU');
+  source.className = 'pau-source';
   source.href = round.source;
   source.target = '_blank';
   source.rel = 'noopener';
   source.setAttribute('aria-label', 'Ver enunciado de ' + round.label + ' (se abre en otra pestaña)');
   actions.append(practice, source);
-  card.append(actions, renderModel(round, { expanded: true, headingLevel: 4 }));
+  card.append(actions);
+  const examContext = renderExamContext(round);
+  if (examContext) card.append(examContext);
+  card.append(renderModel(round, { expanded: true, headingLevel: 4 }));
   return card;
 }
 
@@ -189,6 +196,28 @@ function render() {
     empty.hidden = matches.length !== 0;
   }
   syncLocation();
+  studyActions?.resetFeedback();
+}
+
+function printSelection() {
+  const pau = state.view === 'pau';
+  const filters = [];
+  if (state.q.trim()) filters.push({ label: 'Búsqueda', value: state.q, term: true });
+  if (state.family !== 'all') filters.push({ label: 'Familia verbal',
+    value: filter.selectedOptions[0].textContent.split(' · ')[0], term: true, lang: 'la' });
+  if (latinI && state.unit !== 'all') filters.push({ label: 'Hasta la unidad', value: 'UD' + state.unit });
+  if (!pau && state.prefix !== 'all') filters.push({ label: 'Preverbio', value: state.prefix + '-', term: true, lang: 'la' });
+  if (pau) for (const [label, control] of [['Año', year], ['Convocatoria', session], ['Documento', kind]]) {
+    if (control.value !== 'all') filters.push({ label, value: control.selectedOptions[0].textContent });
+  }
+  return {
+    title: 'Modificación preverbial', mode: pau ? 'PAU resueltas' : 'Familias verbales',
+    course: byId('module-context').textContent, filters, url: location.href,
+    cards: pau
+      ? [...pauEntries.querySelectorAll('article')].filter(card => card.querySelector('.worked-solution')?.open)
+      : [...entries.querySelectorAll(':scope > details[open]')],
+    itemLabel: pau ? ['ejercicio resuelto', 'ejercicios resueltos'] : ['familia desplegada', 'familias desplegadas'],
+  };
 }
 
 search.value = state.q;
@@ -226,3 +255,4 @@ byId('study-reset').addEventListener('click', () => {
   render();
 });
 render();
+studyActions = installStudyActions({ getSelection: printSelection });

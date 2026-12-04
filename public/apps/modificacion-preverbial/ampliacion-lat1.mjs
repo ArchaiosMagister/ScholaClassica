@@ -87,6 +87,8 @@ export const additionalFamilies = {
     derivatives:[
       ['habeo','verbo','haber','haver'],
       ['habeo','sustantivo','hábito','hàbit'],
+      // habeo → habilis → hábil / hàbil; contraste en docs/preverbial-pau-2026-12.md.
+      ['habeo','adjetivo','hábil','hàbil'],
       ['cohibeo','verbo','cohibir','cohibir'],
       ['debeo','verbo','deber','deure'],
       ['exhibeo','verbo','exhibir','exhibir'],

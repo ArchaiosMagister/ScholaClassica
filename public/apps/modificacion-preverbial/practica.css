@@ -70,6 +70,9 @@ html[data-theme="oled"].preverbial-theme {
 .preverbial .round-study-links { display: grid; gap: .4rem; margin-bottom: .85rem; font-size: .9rem; }
 .preverbial .round-study-links nav { display: flex; flex-wrap: wrap; gap: .35rem .7rem; }
 .preverbial .round-study-links a { color: var(--accent-strong); }
+.preverbial .exam-context { margin: .75rem 0; padding: .65rem .8rem; border-inline-start: 3px solid var(--accent); background: var(--wash); font-size: .9rem; overflow-wrap: anywhere; }
+.preverbial .exam-context p { margin: .35rem 0; }
+.preverbial .exam-context ul { margin: .4rem 0; padding-inline-start: 1.25rem; }
 
 .preverbial :is(input, select, button) {
   border: 1px solid var(--line);

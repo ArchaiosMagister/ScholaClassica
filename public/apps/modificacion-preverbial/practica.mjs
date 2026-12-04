@@ -3,6 +3,7 @@ import { checkBase, correctRound } from './corrector.mjs';
 import { eligibleRounds, groupRounds, sessionKey } from './catalog.mjs';
 import { baseAnalysis, renderModel } from './solution.mjs';
 import { readState, stateSearch, modeUrl } from './state.mjs';
+import { renderExamContext } from './exam-context.mjs';
 
 const byId = id => document.getElementById(id);
 const practice = byId('practice');
@@ -127,6 +128,8 @@ function renderRound(focus = false) {
     roundSource.textContent = round.kind === 'model' ? 'Enunciado del modelo' : 'Enunciado PAU';
     roundSource.setAttribute('aria-label', roundSource.textContent + ' (se abre en otra pestaña)');
   }
+  const context = renderExamContext(round, { practice: true });
+  byId('round-exam-context').replaceChildren(...(context ? [context] : []));
   bases.replaceChildren(...round.prompts.map(baseField));
   compounds.replaceChildren(...round.prompts.map(compoundFields));
   derivatives.replaceChildren(...Array.from({ length: 5 }, (_, index) =>

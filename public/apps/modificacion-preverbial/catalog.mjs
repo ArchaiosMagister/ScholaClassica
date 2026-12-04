@@ -22,12 +22,18 @@ export function groupRounds(items) {
 }
 
 export const sessionKey = round => round.exam ?
-  round.exam.session + (round.exam.reserve ? '-reserva' : '') : '';
+  round.exam.session + (round.exam.variant === 'solapamiento' ? '-solapamiento' : round.exam.reserve ? '-reserva' : '') : '';
 
 export function sessionLabel(round) {
   if (!round.exam) return '';
   const session = round.exam.session;
-  return session.charAt(0).toUpperCase() + session.slice(1) + (round.exam.reserve ? ' · reserva' : '');
+  return session.charAt(0).toUpperCase() + session.slice(1) +
+    (round.exam.variant === 'solapamiento' ? ' · solapamiento' : round.exam.reserve ? ' · reserva' : '');
+}
+
+export function sourceOptions(round) {
+  const options = round.exam?.sourceGroups?.flatMap(group => group.options) ?? round.prompts;
+  return [...new Map(options.map(option => [option.form + ':' + option.base, option])).values()];
 }
 
 export function pauRounds({ year = 'all', session = 'all', kind = 'all', family = 'all', query = '' } = {}) {
@@ -37,16 +43,20 @@ export function pauRounds({ year = 'all', session = 'all', kind = 'all', family 
     if (year !== 'all' && round.exam.year !== Number(year)) return false;
     if (session !== 'all' && sessionKey(round) !== session) return false;
     if (kind !== 'all' && round.kind !== kind) return false;
-    if (family !== 'all' && !round.prompts.some(({ base }) => base === family)) return false;
+    const options = sourceOptions(round);
+    if (family !== 'all' && !options.some(({ base }) => base === family)) return false;
     const corpus = normalizeStudy([round.label, round.exam.region, round.exam.year,
-      ...round.prompts.flatMap(prompt => [prompt.form, prompt.lemma, prompt.base, ...prompt.model,
-        families[prompt.base].meaning]), ...round.words].join(' '));
+      ...options.flatMap(prompt => [prompt.form, prompt.lemma, prompt.base, families[prompt.base]?.meaning]),
+      ...round.prompts.flatMap(prompt => prompt.model), ...round.words].join(' '));
     return terms.every(term => corpus.includes(term));
-  });
+  }).sort((a, b) => b.exam.year - a.exam.year ||
+    Number(a.kind === 'model') - Number(b.kind === 'model') ||
+    a.exam.session.localeCompare(b.exam.session, 'es') ||
+    Number(Boolean(a.exam.reserve || a.exam.variant)) - Number(Boolean(b.exam.reserve || b.exam.variant)));
 }
 
 export function familyExercises(base) {
-  return rounds.flatMap(round => round.prompts.filter(prompt => prompt.base === base)
+  return rounds.flatMap(round => sourceOptions(round).filter(prompt => prompt.base === base)
     .map(prompt => ({ round, prompt })));
 }
 
