@@ -390,6 +390,7 @@ try{
   await page.locator('#study-unit').selectOption('UD1');
   assert.ok((await page.locator('.lexicon-group').count())<111);
   await page.locator('#study-unit').selectOption('all');
+  await page.locator('details.lexicon-options > summary').click();
   await page.locator('#study-theme').selectOption('oled');
   assert.equal(await page.locator('html').getAttribute('data-theme'),'oled');
   assert.equal(errors.length,0,'Error JavaScript del glosario: '+errors.join(' | '));
@@ -409,7 +410,12 @@ try{
   assert.equal(await page.locator('#practice-mode').inputValue(),'general',
     'Todas las unidades devuelve al repaso general');
   assert.equal(await page.locator('#etymon-select option').count(),107);
-  assert.equal(await page.locator('#course-select option[value="gr2"]').isDisabled(),true);
+  assert.match(await page.locator('.intro .eyebrow').textContent(),/Griego I\b/,
+    'La práctica identifica su curso fijo de Griego I');
+  assert.equal(await page.locator('#course-select').count(),0,
+    'No se ofrece un selector de cursos sin alternativas disponibles');
+  assert.equal(await page.locator('.settings option[value="gr2"]').count(),0,
+    'La práctica no ofrece un curso que aún no dispone de ejercicios');
   await page.locator('#etymon-select').selectOption('grc:προσ');
   assert.ok((await page.locator('#exercise-title').textContent()).includes('πρός'));
   assert.equal(await page.locator('.header-nav .header-link').count(),3);
@@ -461,6 +467,7 @@ try{
   await page.locator('#practice-mode').selectOption('general');
   assert.equal(await page.locator('#etymon-select option').count(),107);
   // Exportación sin datos personales ni respuestas, borrado voluntario e importación.
+  await page.locator('details.progress-management > summary').click();
   const pendingDownload=page.waitForEvent('download');
   await page.getByRole('button',{name:'Exportar progreso'}).click();
   const download=await pendingDownload;
@@ -510,8 +517,14 @@ try{
   assert.equal(await page.locator('#meaning').isHidden(),true);
   await page.getByRole('button',{name:'Mostrar significado y derivados'}).click();
   assert.equal(await page.locator('#flashcard-back').isVisible(),true);
-  assert.equal(await page.locator('#meaning-card').isVisible(),true,
-    'Al revelar la tarjeta aparece el significado destacado bajo el lema');
+  assert.equal(await page.locator('#meaning-card').isHidden(),true,
+    'La tarjeta muestra su propio significado sin duplicar la glosa global');
+  assert.equal(await page.locator('#flashcard-meaning').isVisible(),true);
+  const cardMeaning=(await page.locator('#flashcard-meaning').textContent()).trim();
+  assert.ok(cardMeaning.length>0,'La tarjeta conserva el significado del étimo');
+  const visibleCardMeanings=await page.locator('#meaning,#flashcard-meaning').evaluateAll(nodes=>
+    nodes.filter(node=>node.getClientRects().length).map(node=>node.textContent.trim()));
+  assert.deepEqual(visibleCardMeanings,[cardMeaning],'Solo se muestra una copia de la glosa');
   assert.ok((await page.locator('#flashcard-derivatives').textContent()).includes('prosélito'));
   await page.getByRole('button',{name:'Necesito repasarlo'}).click();
   assert.equal((await page.locator('#stats-cards').textContent()).trim(),'1');
@@ -594,6 +607,9 @@ try{
   // respuesta griega sin tildes/espíritus y teclado virtual.
   await page.locator('#activity-type').selectOption('inverse');
   assert.equal(await page.locator('#inverse-section').isVisible(),true);
+  assert.equal(await page.locator('#etymon-field').isHidden(),true,
+    'La identificación inversa no ofrece un selector que revele el étimo');
+  assert.equal(await page.locator('#exercise-title').isHidden(),true);
   assert.ok(await page.locator('#inverse-word').textContent());
   assert.equal(await page.locator('#inverse-meaning-card').isHidden(),true);
   await page.locator('#inverse-answer').fill('philos');
@@ -679,6 +695,7 @@ try{
   await page.locator('#activity-type').selectOption('writing');
   assert.equal(await page.locator('#answer-form').isVisible(),true);
 
+  await page.locator('.settings > details.preferences > summary').click();
   await page.locator('#theme-select').selectOption('oled');
   assert.equal(await page.locator('html').getAttribute('data-theme'),'oled');
   await page.reload({waitUntil:'networkidle'});
@@ -819,6 +836,8 @@ try{
   await page.locator('#mcq-options button[data-derivative-id="'+mcqCorrectId+'"]').click();
   assert.equal((await page.locator('#stats-mcq').textContent()).trim(),'3');
   await page.locator('#activity-type').selectOption('inverse');
+  assert.equal(await page.locator('#etymon-field').isHidden(),true,
+    'La pregunta inversa también oculta la solución al trabajar sin conexión');
   const greekWord=await page.evaluate(async()=>{
     const catalog=await fetch('./data/gr1.json').then(r=>r.json());
     const id=document.querySelector('#etymon-select').value;
