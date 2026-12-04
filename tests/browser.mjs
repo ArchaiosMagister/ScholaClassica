@@ -73,8 +73,8 @@ try{
     return style('.resource-links .latin').color==='rgb(52, 117, 45)' &&
       style('.resource-links .greek').color==='rgb(40, 88, 168)' &&
       style('.resource-links .mixed').backgroundColor==='rgb(255, 253, 243)' &&
-      style('.portal-update').backgroundColor==='rgb(228, 210, 140)' &&
-      style('.portal-update').color==='rgb(48, 42, 29)' &&
+      style('.portal-update').backgroundColor==='rgb(48, 42, 29)' &&
+      style('.portal-update').color==='rgb(228, 210, 140)' &&
       style('.resource-links .latin').backgroundColor==='rgb(255, 255, 255)' &&
       style('.resource-links .greek').backgroundColor==='rgb(255, 255, 255)' &&
       style('#panel-herramientas .card.latin .linkgroup a').backgroundColor==='rgb(255, 255, 255)' &&
@@ -102,7 +102,7 @@ try{
       latinMark:getComputedStyle(document.querySelector('.resource-links .mixed'),'::before').backgroundColor
     };
   });
-  assert.deepEqual(portalPalette,{header:'rgb(228, 210, 140)',updateButton:'rgb(228, 210, 140)',updateInk:'rgb(48, 42, 29)',hero:'none',latin:'rgb(52, 117, 45)',greek:'rgb(40, 88, 168)',mixed:'none',mixedSurface:'rgb(255, 253, 243)',latinSurface:'rgb(255, 255, 255)',greekSurface:'rgb(255, 255, 255)',latinButton:'rgb(255, 255, 255)',greekButton:'rgb(255, 255, 255)',latinButtonInk:'rgb(52, 117, 45)',greekButtonInk:'rgb(40, 88, 168)',latinMark:'rgb(52, 117, 45)'});
+  assert.deepEqual(portalPalette,{header:'rgb(228, 210, 140)',updateButton:'rgb(48, 42, 29)',updateInk:'rgb(228, 210, 140)',hero:'none',latin:'rgb(52, 117, 45)',greek:'rgb(40, 88, 168)',mixed:'none',mixedSurface:'rgb(255, 253, 243)',latinSurface:'rgb(255, 255, 255)',greekSurface:'rgb(255, 255, 255)',latinButton:'rgb(255, 255, 255)',greekButton:'rgb(255, 255, 255)',latinButtonInk:'rgb(52, 117, 45)',greekButtonInk:'rgb(40, 88, 168)',latinMark:'rgb(52, 117, 45)'});
   const languageCards=await page.locator('.portal .card.latin, .portal .card.greek').evaluateAll(cards=>cards.map(card=>({title:card.querySelector('h3').textContent,background:getComputedStyle(card).backgroundColor,accent:getComputedStyle(card).borderTopColor})));
   assert.ok(languageCards.some(card=>card.title==='Evolutio' && card.accent==='rgb(52, 117, 45)'));
   assert.ok(languageCards.some(card=>card.title==='Etymologicon' && card.accent==='rgb(40, 88, 168)'));
@@ -176,6 +176,38 @@ try{
     return responses.every(r=>r.ok);
   });
   assert.equal(shellAvailable,true,'Falta un recurso del portal sin conexión');
+  // El acceso de cabecera sigue funcionando por teclado y anuncia el motivo
+  // cuando no puede actualizar. El aviso debe quedar junto al botón en móvil.
+  const update=page.getByRole('button',{name:'Actualizar ScholaClassica',exact:true});
+  assert.equal(await update.count(),1);
+  await update.focus();
+  await update.press('Enter');
+  await page.waitForFunction(()=>document.querySelector('#portal-pwa-status').textContent
+    .includes('Necesitas conexión para comprobar actualizaciones.'));
+  assert.equal(await update.isEnabled(),true,'El botón vuelve a estar disponible después del aviso');
+  const viewportBeforeUpdate=page.viewportSize();
+  for(const width of [320,390]){
+    await page.setViewportSize({width,height:844});
+    await page.evaluate(()=>window.scrollTo(0,0));
+    const layout=await page.evaluate(()=>{
+      const button=document.querySelector('#portal-update'),status=document.querySelector('#portal-pwa-status');
+      const b=button.getBoundingClientRect(),s=status.getBoundingClientRect();
+      const content=document.querySelector('#contenido').getBoundingClientRect();
+      return {
+        header:Boolean(button.closest('.site-head'))&&Boolean(status.closest('.site-head')),
+        associated:button.getAttribute('aria-describedby')?.split(/\s+/).includes(status.id)&&
+          status.getAttribute('role')==='status'&&status.getAttribute('aria-live')==='polite',
+        visible:b.top>=0&&b.bottom<=innerHeight&&s.height>0&&s.bottom<=innerHeight,
+        beforeContent:Math.max(b.bottom,s.bottom)<=content.top+1,
+        adjacent:s.top>=b.bottom-1||(s.left>=b.right-1&&s.top<b.bottom&&s.bottom>b.top),
+        fits:document.documentElement.scrollWidth<=innerWidth&&b.left>=0&&b.right<=innerWidth&&
+          s.left>=0&&s.right<=innerWidth
+      };
+    });
+    assert.ok(Object.values(layout).every(Boolean),
+      'Actualización única, accesible y antes del contenido a '+width+' px: '+JSON.stringify(layout));
+  }
+  await page.setViewportSize(viewportBeforeUpdate);
   await page.context().setOffline(false);
 
 

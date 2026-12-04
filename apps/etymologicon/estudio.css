@@ -1,5 +1,5 @@
-/* Glosario: hereda todos los temas de Etymologicon; no altera la práctica. */
-.lexicon-tools{margin-bottom:22px}
+/* Glosario: los colores y las tipografías proceden del tema de Etymologicon. */
+.lexicon-tools{padding:18px;margin-bottom:16px}
 .lexicon-controls{display:grid;grid-template-columns:minmax(230px,2fr) minmax(170px,1fr);gap:12px 18px}
 .lexicon-controls .field,.lexicon-secondary-controls .field{margin:0}
 .lexicon-controls input,.lexicon-controls select,.lexicon-secondary-controls select{min-height:47px}
@@ -7,80 +7,13 @@
 .lexicon-options summary,.lexicon-method summary{cursor:pointer;font-weight:680}
 .lexicon-options summary{font-size:.9rem;color:var(--muted)}
 .lexicon-secondary-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;max-width:620px;margin-top:12px}
-.lexicon-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:21px 0 6px}
+.lexicon-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 6px}
 .lexicon-actions button{min-height:44px}
 .lexicon-practice-link{margin-left:auto;color:var(--accent);font-weight:720}
-.lexicon-tools .counter{margin:18px 0 0}
-.lexicon-groups{display:grid;gap:12px}
-.lexicon-group{background:var(--panel);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow);overflow:hidden}
-.lexicon-group[open]{border-color:var(--field-border)}
-.lexicon-group--target{border-color:var(--accent)!important;scroll-margin-top:18px}
-.lexicon-group--target>.lexicon-group-summary{box-shadow:inset 3px 0 0 var(--accent)}
-.lexicon-group-summary{display:grid;grid-template-columns:minmax(130px,1fr) minmax(130px,2fr) auto;align-items:center;column-gap:20px;row-gap:3px;cursor:pointer;padding:16px 20px 16px 36px;list-style:revert}
-.lexicon-group-summary:hover{background:var(--bg)}
- .lexicon-greek{font:700 clamp(1.1rem,2vw,1.4rem) var(--greek-typeface);color:var(--ink)}
-.lexicon-meaning{color:var(--muted);line-height:1.38}
-.lexicon-units{grid-column:1/3;color:var(--muted);font-size:.78rem;font-weight:680}
-.lexicon-group-count{grid-row:1/3;grid-column:3;font-size:.8rem;white-space:nowrap;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:4px 9px}
-.lexicon-word-list{border-top:1px solid var(--line);padding:12px;display:grid;gap:10px}
-.lexical-word{background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:17px 20px}
-.lexical-word-title{margin:0 0 5px;font-size:1.17rem;font-weight:780;color:var(--ink)}
-.lexical-word-title,.inverse-word,.lexical-definition,.lexical-connection{font-family:var(--reading-typeface)}
-.lexical-term{font-family:var(--reading-typeface);font-style:italic}
-.lexical-term[lang="grc"]{font-family:var(--greek-typeface)}
-.lexicon-meaning,.component-gloss,.lexical-definition,.lexical-connection,.lexical-note,.lexical-alert{font-style:normal}
-.lexical-definition{margin:0 0 15px;line-height:1.55}
-.lexical-small-label{margin:0 0 7px;font-size:.75rem;letter-spacing:.055em;text-transform:uppercase;font-weight:800;color:var(--muted)}
-.lexical-components{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:7px 0 12px}
-.lexical-component{display:inline-flex;gap:7px;align-items:center;flex-wrap:wrap;max-width:100%;border:1px solid var(--line);border-radius:8px;padding:6px 9px;background:var(--panel)}
-.lexical-component--external{border-style:dashed}
-.component-greek{font:700 1.12rem var(--greek-typeface);color:var(--ink)}
-.component-greek-link{background:transparent;border:0;border-radius:3px;color:var(--accent);cursor:pointer;min-height:32px;padding:2px 1px;text-decoration:underline;text-underline-offset:3px}
-.component-greek-link:hover{text-decoration-thickness:2px}
-.component-greek-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-.lexical-component-feedback{color:var(--warning);font-size:.87rem;line-height:1.5;margin:-3px 0 12px}
-.component-gloss{font-size:.87rem;color:var(--muted)}
-.component-plus{font-weight:750;color:var(--muted)}
-.component-tag{color:var(--warning);font-size:.68rem;font-weight:760}
-.lexical-connection{border-left:3px solid var(--accent);padding-left:12px;color:var(--ink);margin:9px 0 11px}
-.lexical-word-meta{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;font-size:.81rem}
-.lexical-source{color:var(--muted)}
-.lexical-source--verified{color:var(--success);font-weight:760}
-.lexical-word-meta a{color:var(--accent);text-underline-offset:2px;font-weight:680}
-.lexical-note{font-size:.82rem;margin:9px 0 0;color:var(--muted)}
-.lexicon-empty{margin:10px;color:var(--muted)}
-.lexicon-method{margin-top:22px}
-.lexicon-method summary{font-size:1rem}
-.lexicon-method .preferences-content{margin-top:12px}
-.lexicon-method p{max-width:100ch;color:var(--muted)}
-@media(max-width:600px){
-  .lexicon-controls,.lexicon-secondary-controls{grid-template-columns:minmax(0,1fr)}
-  .lexicon-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
-  .lexicon-actions button{padding:10px 8px;font-size:.87rem}
-  .lexicon-practice-link{display:flex;align-items:center;justify-content:center;min-height:44px;font-size:.88rem}
-  .lexicon-group-summary{grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;padding:15px 12px 15px 28px}
-  .lexicon-greek{grid-column:1}.lexicon-meaning{grid-column:1;grid-row:2}
-  .lexicon-units{grid-column:1;grid-row:3}.lexicon-group-count{grid-column:2;grid-row:1/4}
-  .lexicon-word-list{padding:8px}.lexical-word{padding:14px 12px}
-  .lexicon-practice-link{margin-left:0}
-}
+.lexicon-tools .counter{margin:10px 0 0}
 
-/* Evidencias lexicográficas: información secundaria y advertencias editoriales. */
-.lexical-evidence{font-size:.79rem;line-height:1.45;color:var(--muted);margin:10px 0 0}
-.lexical-evidence-link{display:inline-block;font-size:.82rem;font-weight:700;color:var(--accent);margin-top:8px}
-.lexical-alert{border-left:3px solid var(--warning);background:var(--panel);color:var(--ink);padding:9px 12px;margin:12px 0 0;border-radius:0 7px 7px 0;font-size:.85rem;line-height:1.5}
-
-/* Tarjetas inversas: recuperación activa, mismas unidades y temas del glosario. */
-.inverse-study{margin-bottom:22px}
-.inverse-study h2{margin:0 0 10px;font-size:1.3rem}
-.inverse-study .counter{margin:12px 0}
-.inverse-study .lexical-word{min-height:150px}
-.inverse-word{font-size:clamp(1.45rem,4vw,2rem);margin:0 0 12px;color:var(--ink);overflow-wrap:anywhere}
-.inverse-answer{border-top:1px solid var(--line);padding-top:16px}
-.inverse-study .lexicon-actions{margin-bottom:0}
-
-/* Glosario compacto: jerarquía curricular y fichas de lectura continua. */
-.lexicon-groups{gap:9px}
+/* Familias y unidades: encabezados compactos, con el marcador siempre visible. */
+.lexicon-groups{display:grid;gap:9px}
 .lexicon-unit-section{display:grid;gap:7px;min-width:0}
 .lexicon-unit-section+.lexicon-unit-section{margin-top:15px}
 .lexicon-unit-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;
@@ -88,60 +21,118 @@
   border-bottom:1px solid var(--line);border-radius:6px 6px 0 0;
   color:var(--accent);background:var(--panel);font-size:1.06rem;line-height:1.35}
 .lexicon-unit-count{font-size:.78rem;font-weight:600;color:var(--muted);white-space:nowrap}
-.lexicon-group{border-radius:10px;box-shadow:none}
-.lexicon-group-summary{padding:10px 14px;column-gap:14px;row-gap:1px;min-height:44px}
-.lexicon-greek{color:var(--accent);overflow-wrap:anywhere}
-.lexicon-group-count{padding:2px 8px}
-.lexicon-word-list{padding:8px;gap:7px}
-.lexicon-word-list>.lexical-word{min-width:0;padding:10px 13px;border-radius:8px;overflow-wrap:anywhere}
-.lexical-word-title{font-size:1.06rem;margin:0 0 3px}
-.lexical-definition{margin:0 0 7px;line-height:1.45}
-.lexical-small-label{margin:4px 0 2px;font-size:.71rem}
-.lexical-components{gap:5px;margin:3px 0 6px}
-.lexical-component{padding:2px 7px;gap:5px}
-.component-greek{font-size:1.08rem}
-.component-greek-link{min-height:32px}
-.lexical-component-feedback{margin:0 0 6px}
-.lexical-connection{margin:5px 0 7px;padding-left:9px;line-height:1.45}
-.lexical-word-meta{gap:3px 12px}
-.lexical-note,.lexical-evidence{margin:5px 0 0}
-.lexical-evidence-link{margin-top:4px}
-.lexical-alert{padding:6px 9px;margin:7px 0 0;line-height:1.4}
-.lexicon-tools{padding:18px;margin-bottom:16px}
-.lexicon-actions{gap:8px;margin-top:12px}
-.lexicon-tools .counter{margin-top:10px}
-.inverse-study{padding:18px}
-.inverse-study .lexical-word{min-height:0;padding:12px 14px}
-.inverse-word{margin-bottom:6px}
-.inverse-answer{padding-top:8px}
-@media(max-width:600px){
-  .lexicon-group-summary{padding:9px 10px;gap:2px 8px}
-  .lexicon-word-list{padding:6px;gap:6px}
-  .lexicon-word-list>.lexical-word{padding:9px 10px}
-  .lexicon-tools,.inverse-study{padding:12px}
-  .lexicon-unit-heading{padding:8px 10px}
-}
-
-/* El marcador nativo no se muestra con display:grid: indicador explícito. */
-.lexicon-group-summary{position:relative;padding-left:32px;list-style:none}
+.lexicon-group{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.lexicon-group[open]{border-color:var(--field-border)}
+.lexicon-group--target{border-color:var(--accent)!important;scroll-margin-top:18px}
+.lexicon-group--target>.lexicon-group-summary{box-shadow:inset 3px 0 0 var(--accent)}
+.lexicon-group-summary{display:grid;grid-template-columns:minmax(130px,1fr) minmax(130px,2fr) auto;
+  align-items:center;column-gap:14px;row-gap:1px;cursor:pointer;min-height:44px;
+  position:relative;padding:10px 14px 10px 32px;list-style:none}
+.lexicon-group-summary:hover{background:var(--bg)}
 .lexicon-group-summary::-webkit-details-marker{display:none}
 .lexicon-group-summary::before{content:"";position:absolute;left:13px;top:50%;
   width:7px;height:7px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);
   transform:translateY(-50%) rotate(-45deg)}
 .lexicon-group[open]>.lexicon-group-summary::before{transform:translateY(-70%) rotate(45deg)}
-@media(max-width:600px){.lexicon-group-summary{padding-left:26px}.lexicon-group-summary::before{left:10px}}
+.lexicon-greek{font:700 clamp(1.1rem,2vw,1.4rem) var(--greek-typeface);color:var(--accent);overflow-wrap:anywhere}
+.lexicon-meaning{color:var(--muted);line-height:1.38}
+.lexicon-units{grid-column:1/3;color:var(--muted);font-size:.78rem;font-weight:680}
+.lexicon-group-count{grid-row:1/3;grid-column:3;font-size:.8rem;white-space:nowrap;
+  color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:2px 8px}
 
-/* Cuadrícula adaptable de derivados: una, dos o tres columnas según el
-   ancho real disponible. auto-fill evita que una ficha aislada se estire.
-   No afecta a los encabezados de familia, ni al estudio inverso. */
-.lexicon-word-list{
-  grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));
-  /* Todas las filas de una familia toman la altura de su ficha más alta.
-     Sin alturas fijas, recortes ni límites de líneas: el contenido manda. */
-  grid-auto-rows:1fr;
-  align-items:stretch;
-}
-/* El título de las fichas sin étimo curricular no debe adquirir la altura de una tarjeta. */
+/* Una, dos o tres columnas según el ancho disponible. Las fichas de cada
+   familia conservan la misma altura, sin recortar ni limitar el contenido. */
+.lexicon-word-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));
+  grid-auto-rows:1fr;align-items:stretch;gap:10px;padding:10px;
+  border-top:1px solid var(--line);background:var(--bg)}
 section.lexicon-word-list{grid-template-rows:auto}
 .lexicon-word-list>h2,.lexicon-word-list>.lexicon-empty{grid-column:1/-1}
 .lexicon-word-list>.lexical-word{align-self:stretch}
+.lexicon-empty{margin:10px;color:var(--muted)}
+
+/* Cada ficha separa la palabra, la explicación y las fuentes de consulta. */
+.lexical-word{display:flex;flex-direction:column;min-width:0;padding:16px;
+  border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow-wrap:anywhere}
+.lexical-word-header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;
+  gap:5px 10px;margin-bottom:10px}
+.lexical-word-title{min-width:0;margin:0;font-size:1.3rem;font-weight:700;line-height:1.25;color:var(--accent)}
+.lexical-study-tag{border:1px solid var(--line);border-radius:5px;padding:2px 6px;
+  color:var(--muted);font-size:.7rem;font-weight:650;line-height:1.4;white-space:nowrap}
+.lexical-word-content{flex:1;min-width:0}
+.lexical-word-title,.inverse-word,.lexical-definition,.lexical-connection{font-family:var(--reading-typeface)}
+.lexical-term{font-family:var(--reading-typeface);font-style:italic}
+.lexical-term[lang="grc"]{font-family:var(--greek-typeface)}
+.lexicon-meaning,.component-gloss,.lexical-definition,.lexical-connection,.lexical-note,.lexical-alert{font-style:normal}
+.lexical-definition{margin:0 0 12px;line-height:1.5;color:var(--ink)}
+.lexical-small-label{margin:12px 0 4px;font-size:.7rem;line-height:1.45;
+  letter-spacing:.045em;text-transform:uppercase;font-weight:750;color:var(--muted)}
+.lexical-word-content>.lexical-small-label:first-child,.inverse-answer>.lexical-small-label:first-child{margin-top:0}
+.lexical-word-content>:last-child{margin-bottom:0}
+.lexical-components{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch;margin:6px 0 12px}
+.lexical-component{display:inline-flex;align-items:center;flex-wrap:wrap;gap:3px 7px;
+  min-width:0;max-width:100%;border:1px solid var(--line);border-radius:7px;padding:4px 8px;background:var(--bg)}
+.lexical-component--external{border-style:dashed}
+.component-greek{max-width:100%;font:700 1.14rem/1.3 var(--greek-typeface);color:var(--ink);overflow-wrap:anywhere}
+.component-greek-link{background:transparent;border:0;border-radius:3px;color:var(--accent);cursor:pointer;
+  min-height:32px;min-width:0;padding:2px 1px;text-decoration:underline;text-underline-offset:3px}
+.component-greek-link:hover{text-decoration-thickness:2px}
+.component-greek-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.component-gloss{min-width:0;max-width:100%;font-size:.86rem;line-height:1.4;color:var(--muted)}
+.component-plus{align-self:center;font-weight:650;color:var(--muted)}
+.component-tag{color:var(--warning);font-size:.68rem;font-weight:760}
+.lexical-component-feedback{color:var(--warning);font-size:.87rem;line-height:1.5;margin:0 0 10px}
+.lexical-connection{border-left:2px solid var(--accent);padding-left:10px;color:var(--ink);margin:6px 0 0;line-height:1.5}
+.lexical-note{font-size:.82rem;margin:8px 0 0;color:var(--muted)}
+.lexical-alert{border-left:3px solid var(--warning);background:var(--warning-bg);color:var(--ink);
+  padding:8px 10px;margin:12px 0 0;border-radius:0 6px 6px 0;font-size:.85rem;line-height:1.45}
+
+/* El pie permanece al final de la ficha, también cuando hay varias fuentes. */
+.lexical-word-meta{display:flex;flex-direction:column;align-items:flex-start;gap:5px;
+  margin-top:14px;padding-top:10px;border-top:1px solid var(--line);font-size:.8rem;line-height:1.4}
+.lexical-word-meta a{max-width:100%;color:var(--accent);text-underline-offset:3px;font-weight:650}
+.lexical-word-meta a:hover{text-decoration-thickness:2px}
+.lexical-source{color:var(--muted)}
+.lexical-source--verified{color:var(--success);font-weight:760}
+.lexical-evidence{font-size:.79rem;line-height:1.45;color:var(--muted);margin:8px 0 0}
+.lexical-evidence-link{display:inline-block;font-size:.8rem;font-weight:650;color:var(--accent)}
+
+/* La tarjeta inversa usa la misma lectura, sin reservar una altura vacía. */
+.inverse-study{padding:18px;margin-bottom:22px}
+.inverse-study h2{margin:0 0 10px;font-size:1.3rem}
+.inverse-study>p:not(.counter){max-width:75ch;color:var(--muted)}
+.inverse-study .counter{margin:12px 0}
+.inverse-study .lexical-word{padding:20px;background:var(--bg)}
+.inverse-word{font-size:clamp(1.6rem,4vw,2.1rem);line-height:1.25;margin:0;color:var(--accent);overflow-wrap:anywhere}
+.inverse-card-heading .lexical-definition{max-width:70ch;margin:8px 0 0}
+.inverse-answer{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+.inverse-answer .lexical-component{background:var(--panel)}
+.inverse-answer .lexical-connection{max-width:76ch}
+.inverse-answer>:last-child{margin-bottom:0}
+.inverse-study .lexicon-actions{margin-bottom:0}
+
+.lexicon-method{margin-top:22px}
+.lexicon-method summary{font-size:1rem}
+.lexicon-method .preferences-content{margin-top:12px}
+.lexicon-method p{max-width:100ch;color:var(--muted)}
+
+@media(max-width:600px){
+  .lexicon-tools,.inverse-study{padding:12px}
+  .lexicon-controls,.lexicon-secondary-controls{grid-template-columns:minmax(0,1fr)}
+  .lexicon-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
+  .lexicon-actions button{padding:10px 8px;font-size:.87rem}
+  .lexicon-practice-link{display:flex;align-items:center;justify-content:center;min-height:44px;font-size:.88rem;margin-left:0}
+  .lexicon-unit-heading{padding:8px 10px}
+  .lexicon-group-summary{grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:9px 10px 9px 26px}
+  .lexicon-group-summary::before{left:10px}
+  .lexicon-greek{grid-column:1}
+  .lexicon-meaning{grid-column:1;grid-row:2}
+  .lexicon-units{grid-column:1;grid-row:3}
+  .lexicon-group-count{grid-column:2;grid-row:1/4}
+  .lexicon-word-list{padding:7px;gap:8px}
+  .lexical-word,.inverse-study .lexical-word{padding:13px 12px}
+  .lexical-word-title{font-size:1.25rem}
+  .lexical-component{padding:3px 7px}
+  .component-greek-link{min-height:44px;min-width:44px}
+  .lexical-word-meta{margin-top:12px;padding-top:9px}
+  .inverse-answer{margin-top:14px;padding-top:12px}
+}

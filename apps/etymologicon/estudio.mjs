@@ -277,23 +277,26 @@ function appendReviewedConnection(target,word){
 function renderWord(word){
   const card=element('article',null,'lexical-word');
   card.dataset.wordId=word.id;
+  const header=element('header',null,'lexical-word-header');
   const heading=element('h3',null,'lexical-word-title');
   heading.append(lexicalTerm(word.form));
+  header.append(heading);
+  if(word.admission&&!word.admission.practiceEligible)
+    header.append(element('span','Solo consulta','lexical-study-tag'));
+  const content=element('div',null,'lexical-word-content');
   const meaning=element('p',word.reviewedDefinition||word.definition,'lexical-definition');
   const componentsTitle=element('p',word.components.length>1?'Componentes etimológicos':'Étimo relacionado','lexical-small-label');
-  const meta=element('div',null,'lexical-word-meta');
+  const meta=element('footer',null,'lexical-word-meta');
   const check=word.lexicographicCheck;
   const link=element('a','Consultar en el DLE (RAE-ASALE)');
   link.href=word.dleUrl;
   link.target='_blank';link.rel='noopener noreferrer';
   link.setAttribute('aria-label','Consultar '+word.form+' en el Diccionario de la lengua española');
   meta.append(link);
-  card.append(heading);
-  if(word.reviewedDefinition)card.append(element('p','Significado','lexical-small-label'));
-  card.append(meaning,componentsTitle);
-  appendComponentList(card,word.components);
-  appendReviewedConnection(card,word);
-  card.append(meta);
+  if(word.reviewedDefinition)content.append(element('p','Significado','lexical-small-label'));
+  content.append(meaning,componentsTitle);
+  appendComponentList(content,word.components);
+  appendReviewedConnection(content,word);
   const references=check?.scientificSources||[];
   for(const {authority,url} of references){
     const sourceLink=element('a',authority,'lexical-evidence-link');
@@ -307,10 +310,9 @@ function renderWord(word){
     sourceLink.target='_blank';sourceLink.rel='noopener noreferrer';
     meta.append(sourceLink);
   }
-  if(word.admission&&!word.admission.practiceEligible)
-    card.append(element('p','Solo consulta','lexical-small-label'));
   if(word.editorialNote)
-    card.append(element('p',word.editorialNote,'lexical-alert'));
+    content.append(element('p',word.editorialNote,'lexical-alert'));
+  card.append(header,content,meta);
   return card;
 }
 function minimumUnit(entry){

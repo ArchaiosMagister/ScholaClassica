@@ -42,6 +42,22 @@ async function fits(page,label){
  const sizes=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
  assert.ok(sizes.scroll<=sizes.width,label+': desbordamiento horizontal '+JSON.stringify(sizes));
 }
+async function usableMobileCards(page,selector,label){
+ const layout=await page.locator(selector).evaluateAll(cards=>({
+  count:cards.length,
+  clipped:cards.filter(card=>card.scrollWidth>card.clientWidth+1||card.scrollHeight>card.clientHeight+1)
+   .map(card=>card.querySelector('h3')?.textContent||card.id),
+  smallTargets:cards.flatMap(card=>[...card.querySelectorAll('.component-greek-link')])
+   .filter(button=>{const rect=button.getBoundingClientRect();return rect.width<44||rect.height<44;})
+   .map(button=>button.textContent),
+  tiltedGreek:cards.flatMap(card=>[...card.querySelectorAll('[lang="grc"]')])
+   .filter(term=>getComputedStyle(term).fontStyle!=='normal').map(term=>term.textContent)
+ }));
+ assert.ok(layout.count,label+': hay tarjetas visibles que comprobar');
+ assert.deepEqual(layout.clipped,[],label+': contenido íntegro dentro de cada tarjeta');
+ assert.deepEqual(layout.smallTargets,[],label+': componentes con blanco táctil de al menos 44 × 44 px');
+ assert.deepEqual(layout.tiltedGreek,[],label+': términos griegos en redonda');
+}
 async function navigation(page,file,label){
  const nav=page.getByRole('navigation',{name:'Navegación principal',exact:true});
  const current=nav.locator('a[aria-current="page"]');
@@ -201,7 +217,9 @@ try{
  assert.doesNotMatch(await page.locator('#study-count').textContent(),/\b1 (?:étimos|derivados)\b/);
  assert.match(await anthropology.first().locator('.lexical-component').filter({hasText:'λόγος'}).textContent(),/estudio/);
  const studyUrl=page.url();
- await anthropology.first().locator('.component-greek-link',{hasText:'λόγος'}).click();
+ const logosComponent=anthropology.first().locator('.component-greek-link',{hasText:'λόγος'});
+ await logosComponent.focus();
+ await logosComponent.press('Enter');
  const logos=page.locator('details[data-etymon-id="grc:λογοσ"]');
  assert.equal(page.url(),studyUrl,'El componente abre su familia dentro del glosario');
  assert.equal(await page.locator('#study-search').inputValue(),'');
@@ -210,7 +228,26 @@ try{
  for(const width of [390,320]){
   await page.setViewportSize({width,height:844});
   await fits(page,'Glosario con familia abierta a '+width+' px');
+  await usableMobileCards(page,'details[open] .lexical-word','Glosario a '+width+' px');
  }
+ // El cambio visual de las inversas conserva el descubrimiento y el avance
+ // también en móvil; la lógica completa de la ronda se prueba en integración.
+ await page.locator('#study-inverse-toggle').click();
+ for(const width of [390,320]){
+  await page.setViewportSize({width,height:844});
+  const before=await page.locator('#inverse-word').textContent();
+  assert.equal(await page.locator('#inverse-answer').isVisible(),false);
+  assert.equal(await page.locator('#inverse-next').isDisabled(),true);
+  await page.locator('#inverse-reveal').focus();
+  await page.locator('#inverse-reveal').press('Enter');
+  assert.equal(await page.locator('#inverse-answer').isVisible(),true);
+  assert.equal(await page.locator('#inverse-reveal').getAttribute('aria-expanded'),'true');
+  await fits(page,'Tarjeta inversa revelada a '+width+' px');
+  await usableMobileCards(page,'#inverse-card','Tarjeta inversa a '+width+' px');
+  await page.locator('#inverse-next').click();
+  assert.notEqual(await page.locator('#inverse-word').textContent(),before);
+ }
+ assert.equal(await page.locator('#inverse-answer').isVisible(),false);
  assert.deepEqual(await progress(page),saved);
 
  // La recuperación se hace en otro dispositivo simulado y exige confirmación.
