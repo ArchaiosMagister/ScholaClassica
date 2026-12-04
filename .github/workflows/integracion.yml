@@ -123,6 +123,8 @@ jobs:
         run: node tests/grammar-reviewed-browser.mjs
       - name: Probar PAU resueltas y contexto entre estudio y práctica preverbial
         run: PREVERBIAL_TEST_ROOT=dist node tests/preverbial-context-browser.mjs
+      - name: Probar enlaces compartidos e impresión de la selección de estudio
+        run: PREVERBIAL_TEST_ROOT=dist node tests/preverbial-study-actions-browser.mjs
       - name: Probar navegación real y modo offline de Etymologicon Griego I
         run: npm run test:browser:etymologicon
       - name: Probar morfología curricular, corrección y caché offline

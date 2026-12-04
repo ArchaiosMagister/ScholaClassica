@@ -208,6 +208,35 @@ function askGlobalWorker(worker,type){
     try{worker.postMessage({type},[channel.port2]);}catch(error){reject(error);}
   }),8000).finally(()=>channel.port1.close());
 }
+const UPDATE_MODULE_NAMES=Object.freeze({
+  gramatica:'Gramática',
+  vocabulario:'Vocabulario',
+  'evolucion-fonetica':'Evolución fonética',
+  etymologicon:'Etymologicon',
+  morfologia:'Morfología',
+  'repaso-gramatica':'Sintaxis y conceptos',
+  'modificacion-preverbial':'Modificación preverbial',
+  latinismos:'Latinismos'
+});
+function updateModuleName(id){
+  return Object.hasOwn(UPDATE_MODULE_NAMES,id)?UPDATE_MODULE_NAMES[id]:
+    id[0].toUpperCase()+id.slice(1).replaceAll('-',' ');
+}
+function incompleteUpdateMessage(failures,total){
+  const name=failure=>updateModuleName(failure.id);
+  const messages=[
+    'Actualización incompleta. Módulos al día: '+(total-failures.length)+'/'+total+'.',
+    'Quedan pendientes: '+failures.map(name).join(', ')+'.'
+  ];
+  const busy=failures.filter(failure=>failure.busy);
+  if(busy.length)messages.push('Cuando termines de usar '+busy.map(name).join(', ')+
+    ', cierra todas sus pestañas y ventanas, incluidas las abiertas como aplicación instalada.');
+  for(const failure of failures.filter(failure=>!failure.busy))
+    messages.push(name(failure)+': '+failure.message);
+  messages.push('Mantén abierta esta portada y pulsa «Actualizar ScholaClassica» de nuevo.',
+    'La comprobación de la portada queda pendiente hasta completar los módulos.');
+  return messages.join(' ');
+}
 async function updateGlobalModule(module,base){
   const scope=new URL('apps/'+module.id+'/',base);
   const reg=await globalDeadline(navigator.serviceWorker.register(new URL('sw.js',scope),{
@@ -222,7 +251,11 @@ async function updateGlobalModule(module,base){
     if(reg.waiting&&reg.waiting!==requested){
       requested=reg.waiting;
       const status=await askGlobalWorker(requested,'SCHOLA_GLOBAL_ACTIVATE');
-      if(status==='busy')throw Error('Cierra las otras pestañas de este módulo.');
+      if(status==='busy'){
+        const error=Error('El módulo sigue abierto en otra pestaña o ventana.');
+        error.code='MODULE_BUSY';
+        throw error;
+      }
       if(status!=='ok')throw Error('No se ha podido activar.');
     }
     if(!reg.installing&&!reg.waiting&&reg.active?.state==='activated'){
@@ -254,21 +287,27 @@ async function checkPortalUpdate(){
     while(queue.length){
       const module=queue.shift();
       try{await updateGlobalModule(module,base);}
-      catch(error){failures.push(module.id+': '+(error?.message||'error de actualización'));}
+      catch(error){failures.push({id:module.id,busy:error?.code==='MODULE_BUSY',
+        message:error?.message||'No se ha podido actualizar.'});}
       finally{
         completed++;
         setPortalStatus('Comprobando módulos: '+completed+'/'+inventory.modules.length+'…');
       }
     }
   }));
-  if(failures.length)throw Error('Actualización incompleta. '+failures.join(' · ')+' Vuelve a intentarlo.');
+  if(failures.length){
+    failures.sort((a,b)=>inventory.modules.findIndex(module=>module.id===a.id)-
+      inventory.modules.findIndex(module=>module.id===b.id));
+    throw Error(incompleteUpdateMessage(failures,inventory.modules.length));
+  }
   await globalDeadline(portalRegistration.update());
   if(portalRegistration.installing)await waitForPortalWorker(portalRegistration.installing,90000);
   const waiting=portalRegistration.waiting;
   const success='ScholaClassica y sus '+inventory.modules.length+' módulos tienen la última versión disponible.';
   if(!waiting){setPortalStatus(success);return;}
   if(!window.confirm('Los módulos están actualizados. Hay una nueva versión de la portada. ¿Activarla y recargar ahora?')){
-    setPortalStatus('Módulos actualizados. La actualización de la portada está pendiente.');
+    setPortalStatus('Módulos actualizados. La actualización de la portada está pendiente. '+
+      'Pulsa «Actualizar ScholaClassica» cuando puedas recargar esta portada.');
     return;
   }
   await new Promise((resolve,reject)=>{

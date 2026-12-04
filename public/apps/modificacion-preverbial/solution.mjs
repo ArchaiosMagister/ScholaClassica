@@ -1,10 +1,23 @@
 import { families } from './banco.mjs';
 import { correctRound } from './corrector.mjs';
 
+// La forma flexionada no se segmenta: la composición procede del lema
+// documentado en su familia, incluidos los componentes que no son preverbios.
+export function formationFor({ base, lemma }) {
+  const family = families[base];
+  if (!family) return null;
+  if (lemma === (family.lemma ?? base)) return { kind: 'simple' };
+  const compound = family.compounds.find(([entry]) => entry === lemma);
+  if (!compound?.[2]) return null;
+  const label = family.compositionLabel ?? 'Preverbio';
+  return { kind: label === 'Preverbio' ? 'preverb' : 'component', label, prefix: compound[2] };
+}
+
 export function solutionData(round) {
   const corrected = correctRound(round, round.prompts.map(prompt => prompt.model), round.words);
   return {
-    bases: round.prompts.map(prompt => ({ ...prompt, meaning: families[prompt.base].meaning })),
+    bases: round.prompts.map(prompt => ({ ...prompt, meaning: families[prompt.base].meaning,
+      formation: formationFor(prompt) })),
     words: corrected.words.map(({ entry: [origin, wordClass, es] }, index) => ({
       text: round.words[index], origin, wordClass,
       lang: round.words[index] === es ? 'es' : 'ca-valencia',
@@ -38,8 +51,16 @@ export function renderModel(round, { expanded = false, headingLevel = 3, documen
   const examples = el(doc, 'ul');
   for (const prompt of data.bases) {
     const row = el(doc, 'li');
-    row.append(baseAnalysis(prompt, doc), ' («' + prompt.meaning + '»). ',
-      'Compuestos como ', el(doc, 'i', prompt.model.join(', '), 'la'), '.');
+    row.append(baseAnalysis(prompt, doc), ' («' + prompt.meaning + '»). ');
+    if (prompt.formation) {
+      const formation = el(doc, 'span');
+      formation.className = 'solution-formation';
+      if (prompt.formation.kind === 'simple') formation.textContent = 'Forma simple, sin preverbio.';
+      else formation.append(prompt.formation.label + ': ',
+        el(doc, 'i', prompt.formation.prefix + (prompt.formation.kind === 'preverb' ? '-' : ''), 'la'), '.');
+      row.append(formation, ' ');
+    }
+    row.append('Compuestos como ', el(doc, 'i', prompt.model.join(', '), 'la'), '.');
     examples.append(row);
   }
   model.append(examples, el(doc, headingLevel === 4 ? 'h4' : 'h3', 'Derivados'));

@@ -5,6 +5,8 @@ import { homographFamilies } from './homografos.mjs';
 import { latin2Block2, latin2Block2Models } from './ampliacion-lat2-bloque2.mjs';
 import { latin2Families, latin2Models } from './ampliacion-lat2.mjs';
 import { additionalFamilies, latin1Units } from './ampliacion-lat1.mjs';
+import { reviewedPauRounds } from './pau-reviewed.mjs';
+import { recentPauRounds, recentPauSources } from './pau-recent.mjs';
 export { latin1Units };
 
 // Cada compuesto registra su forma de diccionario, infinitivo, preverbio y glosa.
@@ -448,11 +450,14 @@ for (const [index,[base,form,lemma,model,words]] of [...latin2Models,...latin2Bl
   });
 }
 
+rounds.push(...reviewedPauRounds, ...recentPauRounds);
+
 // Los enlaces identifican cada ejercicio por sus formas, no por su posición.
-// Solo los tres documentos anteriores tienen procedencia PAU registrada.
+// Solo se atribuyen a la PAU los documentos cotejados y con fuente registrada.
 const roundSlug = value => value.normalize('NFD').replace(/\p{M}/gu, '')
   .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 for (const round of rounds) {
+  if (recentPauSources[round.id]) Object.assign(round, recentPauSources[round.id]);
   round.id ??= 'practica-' + round.prompts.map(({ base, form }) => roundSlug(base + '-' + form)).join('--');
   round.kind ??= 'practice';
 }

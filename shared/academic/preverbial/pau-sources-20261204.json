@@ -1,0 +1,865 @@
+{
+  "schemaVersion": 1,
+  "reviewedOn": "2026-12-04",
+  "scope": "15 documentos PAU de la Comunitat Valenciana (2021–2026): 14 exámenes y un modelo; selección parcial, no archivo completo.",
+  "method": "PDF oficiales GVA descargados con HTTP200; extracción y cotejo visual de los enunciados. Los SHA256 identifican los ficheros revisados. Las soluciones de ScholaClassica son propuestas docentes basadas en su banco, no soluciones oficiales.",
+  "records": [
+    {
+      "id": "pau-cv-2021-junio",
+      "year": 2021,
+      "session": "junio",
+      "variant": "ordinaria",
+      "sourceUrl": "https://universitats.gva.es/documents/389338055/389340465/Examen+LAT+JUNY+2021.pdf/089038ba-f278-4ada-a1df-d6c2e0fcd1f8?t=1781007398441",
+      "criteriaUrl": "https://universitats.gva.es/documents/389338055/389340462/Criteris+LAT+JUNY+2021.pdf/96fe99f7-0f49-4f0b-862c-b0dbc6f6ea6b?t=1781007398537",
+      "pdfPage": 3,
+      "printedPage": 3,
+      "examSha256": "af285cb88aa7d2dc7978ea55e58aeba1c65b0e2a65ce51c18b6c9984db76bcf8",
+      "criteriaSha256": "ec4878ae58dd91dcf9b379a43e43ed2b60493c9e3bbc2f982eebb7dbf0f4f584",
+      "sourceGroups": [
+        {
+          "count": 3,
+          "joiner": "y/o",
+          "options": [
+            {
+              "form": "adduxerat",
+              "text": 1
+            },
+            {
+              "form": "pertulit",
+              "text": 2
+            }
+          ]
+        },
+        {
+          "count": 2,
+          "joiner": "y/o",
+          "options": [
+            {
+              "form": "procedunt",
+              "text": 1
+            },
+            {
+              "form": "expugnavit",
+              "text": 2
+            }
+          ]
+        }
+      ],
+      "derivativeCount": 5,
+      "criteria": {
+        "pdfPage": 2,
+        "verification": "extracción textual del original PDF; cotejo textual independiente de los ocho documentos",
+        "pointsPerAnswer": 0.1,
+        "answerCount": 10,
+        "preverbialCount": 5,
+        "derivativeCount": 5,
+        "differentWordClassesForSameBase": true,
+        "noValencianSpanishDoublets": true
+      },
+      "observations": [],
+      "kind": "exam",
+      "question": "B3",
+      "verification": "extracción textual y cotejo visual del original oficial",
+      "reviewedOn": "2026-12-04"
+    },
+    {
+      "id": "pau-cv-2021-julio",
+      "year": 2021,
+      "session": "julio",
+      "variant": "extraordinaria",
+      "sourceUrl": "https://universitats.gva.es/documents/389338055/389340459/Examen+LAT+JULIOL+2021.pdf/bbf5eb1a-c51b-4005-ae45-7750ff63c700?t=1781007398660",
+      "criteriaUrl": "https://universitats.gva.es/documents/389338055/389340456/Criteris+LAT+JULIOL+2021.pdf/fda29e35-0be2-46fa-b45e-30ad4b70da98?t=1781007398914",
+      "pdfPage": 3,
+      "printedPage": 3,
+      "examSha256": "913ec0700b7d1f5d8cf6980876b8da63f8b88233ee6132d41a163109169ec0e8",
+      "criteriaSha256": "0fe1f55d4fad46bb905023114b38e1a99289acef137c9c145c5c8c3752c72ae7",
+      "sourceGroups": [
+        {
+          "count": 3,
+          "joiner": "y/o",
+          "options": [
+            {
+              "form": "dimiserunt",
+              "text": 1
+            },
+            {
+              "form": "successit",
+              "text": 2
+            }
+          ]
+        },
+        {
+          "count": 2,
+          "joiner": "y/o",
+          "options": [
+            {
+              "form": "continerent",
+              "text": 1
+            },
+            {
+              "form": "composuit",
+              "text": 2
+            }
+          ]
+        }
+      ],
+      "derivativeCount": 5,
+      "criteria": {
+        "pdfPage": 2,
+        "verification": "extracción textual del original PDF; cotejo textual independiente de los ocho documentos",
+        "pointsPerAnswer": 0.1,
+        "answerCount": 10,
+        "preverbialCount": 5,
+        "derivativeCount": 5,
+        "differentWordClassesForSameBase": true,
+        "noValencianSpanishDoublets": true
+      },
+      "observations": [],
+      "kind": "exam",
+      "question": "B3",
+      "verification": "extracción textual y cotejo visual del original oficial",
+      "reviewedOn": "2026-12-04"
+    },
+    {
+      "id": "pau-cv-2022-junio",
+      "year": 2022,
+      "session": "junio",
+      "variant": "ordinaria",
+      "sourceUrl": "https://universitats.gva.es/documents/389338055/389340477/Examen+LAT+juny+22.pdf/28d42a5a-3bca-3332-4490-facd85846386?t=1781007398312",
+      "criteriaUrl": "https://universitats.gva.es/documents/389338055/389340480/Criteris+LAT+Juny+22.pdf/ca555ceb-e34a-3a14-1dac-7e04fbc372f7?t=1781007398130",
+      "pdfPage": 3,
+      "printedPage": 3,
+      "examSha256": "72d6436a097dbbb8c28bdda5cabe997585b8ebc2d95ef563c1f50aa7b5632810",
+      "criteriaSha256": "d5a90ff29b53043be8f37e4588ce45df2a55e457491252dbc83feca8d3a985f9",
+      "sourceGroups": [
+        {
+          "count": 3,
+          "joiner": "y/o",
+          "options": [
+            {
+              "form": "contulerat",
+              "text": 1
+            },
+            {
+              "form": "interficiuntur",
+              "text": 2
+            }
+          ]
+        },
+        {
+          "count": 2,
+          "joiner": "y/o",
+          "options": [
+            {
+              "form": "positum",
+              "text": 1
+            },
+            {
+              "form": "decepti",
+              "text": 2
+            }
+          ]
+        }
+      ],
+      "derivativeCount": 5,
+      "criteria": {
+        "pdfPage": 2,
+        "verification": "extracción textual del original PDF; cotejo textual independiente de los ocho documentos",
+        "pointsPerAnswer": 0.1,
+        "answerCount": 10,
+        "preverbialCount": 5,
+        "derivativeCount": 5,
+        "differentWordClassesForSameBase": true,
+        "noValencianSpanishDoublets": true
+      },
+      "observations": [],
+      "kind": "exam",
+      "question": "B3",
+      "verification": "extracción textual y cotejo visual del original oficial",
+      "reviewedOn": "2026-12-04"
+    },
+    {
+      "id": "pau-cv-2022-julio",
+      "year": 2022,
+      "session": "julio",
+      "variant": "extraordinaria",
+      "sourceUrl": "https://universitats.gva.es/documents/389338055/389340492/Examen+LAT+Juliol+22.pdf/c2283b12-10dc-2551-3cc9-644bea6bf398?t=1781007397964",
+      "criteriaUrl": "https://universitats.gva.es/documents/389338055/389340489/Criteris+LAT+Juliol+22.pdf/39ed9f68-fc19-7f3d-1236-15bb276dc066?t=1781007398048",
+      "pdfPage": 3,
+      "printedPage": 3,
+      "examSha256": "d1aadf81509fd5359f7eba27307e678a3c735554e8c95fad941b709b94f74314",
+      "criteriaSha256": "189eea7a1589ac0bfd58ede4613daa5c38054584654a1bd329eeaa6f165a9f70",
+      "sourceGroups": [
+        {
+          "count": 3,
+          "joiner": "y/o",
+          "options": [
+            {
+              "form": "recipit",
+              "text": 1
+            },
+            {
+              "form": "expugnant",
+              "text": 2
+            }
+          ]
+        },
+        {
+          "count": 2,
+          "joiner": "y/o",
+          "options": [
+            {
+              "form": "complevit",
+              "text": 1
+            },
+            {
+              "form": "ducit",
+              "text": 1
+            }
+          ]
+        }
+      ],
+      "derivativeCount": 5,
+      "criteria": {
+        "pdfPage": 2,
+        "verification": "extracción textual del original PDF; cotejo textual independiente de los ocho documentos",
+        "pointsPerAnswer": 0.1,
+        "answerCount": 10,
+        "preverbialCount": 5,
+        "derivativeCount": 5,
+        "differentWordClassesForSameBase": true,
+        "noValencianSpanishDoublets": true
+      },
+      "observations": [],
+      "kind": "exam",
+      "question": "B3",
+      "verification": "extracción textual y cotejo visual del original oficial",
+      "reviewedOn": "2026-12-04"
+    },
+    {
+      "id": "pau-cv-2023-junio",
+      "year": 2023,
+      "session": "junio",
+      "variant": "ordinaria",
+      "sourceUrl": "https://universitats.gva.es/documents/389338055/389340513/Examen+Junio2023+LAT.pdf/c126b567-8418-93be-98e9-6eda100568b0?t=1781007397843",
+      "criteriaUrl": "https://universitats.gva.es/documents/389338055/389340510/Criterios+Junio2023+LAT.pdf/918a4a87-f2ff-9b51-61d2-72183c66a756?t=1781007397890",
+      "pdfPage": 2,
+      "printedPage": 2,
+      "examSha256": "b3364672bb6f1b15e30934d3d82d65956eb25dd933fff06ab1b69f5e79a897cf",
+      "criteriaSha256": "492299aba3f9d1d40d53164c826171cddb9327aaeb5dd5eae6db0533d167e006",
+      "sourceGroups": [
+        {
+          "count": 3,
+          "joiner": "y/o",
+          "options": [
+            {
+              "form": "pervenit",
+              "text": 1
+            },
+            {
+              "form": "sequebatur",
+              "text": 2
+            }
+          ]
+        },
+        {
+          "count": 2,
+          "joiner": "y/o",
+          "options": [
+            {
+              "form": "refectus",
+              "text": 1
+            },
+            {
+              "form": "vastavit",
+              "text": 2
+            }
+          ]
+        }
+      ],
+      "derivativeCount": 5,
+      "criteria": {
+        "pdfPage": 2,
+        "verification": "extracción textual del original PDF; cotejo textual independiente de los ocho documentos",
+        "pointsPerAnswer": 0.1,
+        "answerCount": 10,
+        "preverbialCount": 5,
+        "derivativeCount": 5,
+        "differentWordClassesForSameBase": true,
+        "noValencianSpanishDoublets": true
+      },
+      "observations": [
+        "La cabecera imprime únicamente «2023»; junio/ordinaria se acredita por archivo y carpeta oficial."
+      ],
+      "kind": "exam",
+      "question": "B3",
+      "verification": "extracción textual y cotejo visual del original oficial",
+      "reviewedOn": "2026-12-04"
+    },
+    {
+      "id": "pau-cv-2023-julio",
+      "year": 2023,
+      "session": "julio",
+      "variant": "extraordinaria",
+      "sourceUrl": "https://universitats.gva.es/documents/389338055/389340525/Examen+Julio+2023+LAT.pdf/e1181a72-eb46-e76e-2f6c-34f97d34cea4?t=1781007397721",
+      "criteriaUrl": "https://universitats.gva.es/documents/389338055/389340522/Criterios+Julio+2023+LAT.pdf/9d150ae7-9efb-dbd6-aeda-e9b02c72fdbb?t=1781007397769",
+      "pdfPage": 2,
+      "printedPage": 2,
+      "examSha256": "39c9d83bd106c82e33edd4b784724b0358c7e1bbc16fc246f4f382b7d1a1846a",
+      "criteriaSha256": "9ce9c8e94264b04fd7ed07a585a58b278c5428df3641cbecf5ccc7762f9a5c63",
+      "sourceGroups": [
+        {
+          "count": 3,
+          "joiner": "y/o",
+          "options": [
+            {
+              "form": "traduxerat",
+              "text": 1
+            },
+            {
+              "form": "dimissi",
+              "text": 1
+            }
+          ]
+        },
+        {
+          "count": 2,
+          "joiner": "y/o",
+          "options": [
+            {
+              "form": "vocant",
+              "text": 2
+            },
+            {
+              "form": "commisso",
+              "text": 2
+            }
+          ]
+        }
+      ],
+      "derivativeCount": 5,
+      "criteria": {
+        "pdfPage": 2,
+        "verification": "extracción textual del original PDF; cotejo textual independiente de los ocho documentos",
+        "pointsPerAnswer": 0.1,
+        "answerCount": 10,
+        "preverbialCount": 5,
+        "derivativeCount": 5,
+        "differentWordClassesForSameBase": true,
+        "noValencianSpanishDoublets": true
+      },
+      "observations": [],
+      "kind": "exam",
+      "question": "B3",
+      "verification": "extracción textual y cotejo visual del original oficial",
+      "reviewedOn": "2026-12-04"
+    },
+    {
+      "id": "pau-cv-2024-junio",
+      "year": 2024,
+      "session": "junio",
+      "variant": "ordinaria",
+      "sourceUrl": "https://universitats.gva.es/documents/389338055/389340552/Examen+LATI+Junio+2024.pdf/c4451402-6fea-4cc5-e2f8-0ce1db9fffa7?t=1781007397578",
+      "criteriaUrl": "https://universitats.gva.es/documents/389338055/389340549/Criterios+LATI++Junio+2024.pdf/1ca6d885-9770-28ef-9bb3-885b45f29d13?t=1781007397642",
+      "pdfPage": 2,
+      "printedPage": 2,
+      "examSha256": "55c5cf1fc5515df1af37c338091b8d62763be547e5938e7b56c9fd90cc52f5ea",
+      "criteriaSha256": "de09261235a6b13097896d4f9b8055b519990b31c25f4171193430fded44fe00",
+      "sourceGroups": [
+        {
+          "count": 3,
+          "joiner": "y/o",
+          "options": [
+            {
+              "form": "pervenit",
+              "text": 1
+            },
+            {
+              "form": "acceptam",
+              "text": 2
+            }
+          ]
+        },
+        {
+          "count": 2,
+          "joiner": "y/o",
+          "options": [
+            {
+              "form": "defecerant",
+              "text": 1
+            },
+            {
+              "form": "abstinuere",
+              "text": 2
+            }
+          ]
+        }
+      ],
+      "derivativeCount": 5,
+      "criteria": {
+        "pdfPage": 2,
+        "verification": "extracción textual del original PDF; cotejo textual independiente de los ocho documentos",
+        "pointsPerAnswer": 0.1,
+        "answerCount": 10,
+        "preverbialCount": 5,
+        "derivativeCount": 5,
+        "differentWordClassesForSameBase": true,
+        "noValencianSpanishDoublets": true
+      },
+      "observations": [],
+      "kind": "exam",
+      "question": "B3",
+      "verification": "extracción textual y cotejo visual del original oficial",
+      "reviewedOn": "2026-12-04"
+    },
+    {
+      "id": "pau-cv-2024-julio",
+      "year": 2024,
+      "session": "julio",
+      "variant": "extraordinaria",
+      "sourceUrl": "https://universitats.gva.es/documents/389338055/389340561/Examen+LATI+Julio+2024.pdf/8496bec9-957f-c3eb-7ec2-f81f61a5889d?t=1781007397498",
+      "criteriaUrl": "https://universitats.gva.es/documents/389338055/389340564/Criterios+LATI+Julio+2024.pdf/d4f58121-a19a-098d-e051-eaf17f870e70?t=1781007397448",
+      "pdfPage": 2,
+      "printedPage": 2,
+      "examSha256": "5d52c6798962ac76fd3040cf0e8cad7762c00cd11f155acd99f21e9691b4d2f8",
+      "criteriaSha256": "6b4dd972583245cefcd92ef2f6f36a1e9b958ee1ae7a35f94d7d18c723281db2",
+      "sourceGroups": [
+        {
+          "count": 3,
+          "joiner": "y/o",
+          "options": [
+            {
+              "form": "differunt",
+              "text": 1
+            },
+            {
+              "form": "facit",
+              "text": 2
+            }
+          ]
+        },
+        {
+          "count": 2,
+          "joiner": "y/o",
+          "options": [
+            {
+              "form": "ducit",
+              "text": 1
+            },
+            {
+              "form": "mittit",
+              "text": 2
+            }
+          ]
+        }
+      ],
+      "derivativeCount": 5,
+      "criteria": {
+        "pdfPage": 2,
+        "verification": "extracción textual del original PDF; cotejo textual independiente de los ocho documentos",
+        "pointsPerAnswer": 0.1,
+        "answerCount": 10,
+        "preverbialCount": 5,
+        "derivativeCount": 5,
+        "differentWordClassesForSameBase": true,
+        "noValencianSpanishDoublets": true
+      },
+      "observations": [],
+      "kind": "exam",
+      "question": "B3",
+      "verification": "extracción textual y cotejo visual del original oficial",
+      "reviewedOn": "2026-12-04"
+    },
+    {
+      "id": "pau-cv-2025-junio",
+      "year": 2025,
+      "session": "junio",
+      "variant": "ordinaria",
+      "kind": "exam",
+      "sourceUrl": "https://universitats.gva.es/documents/389338055/410661353/Examen%2BLATI%2BJunio%2B2025.pdf/80cb25f1-79ca-7bb1-4e4e-4735c2358c4a",
+      "criteriaUrl": null,
+      "pdfPage": 2,
+      "printedPage": 2,
+      "sourceGroups": [
+        {
+          "count": 3,
+          "minimum": true,
+          "options": [
+            {
+              "form": "proferunt",
+              "lemma": "profero",
+              "base": "fero",
+              "mappingStatus": "confirmed"
+            }
+          ]
+        },
+        {
+          "count": 2,
+          "minimum": false,
+          "options": [
+            {
+              "form": "distractae",
+              "lemma": "distraho",
+              "base": "traho",
+              "mappingStatus": "confirmed"
+            }
+          ]
+        }
+      ],
+      "derivativeCount": 5,
+      "observations": [
+        "Original GVA descargado (HTTP 200); extracción cotejada visualmente en cabecera y pregunta 3D.",
+        "Dos formas fijas, sin alternativas y/o: al menos 3 compuestos de la primera base y 2 de la segunda."
+      ],
+      "examSha256": "fd6913f0764eb82d1bb5a3f97ddeb0d5678b24c3d5fe483aef7075b616fc2e5e",
+      "question": "3D",
+      "verification": "extracción textual y cotejo visual del original oficial",
+      "reviewedOn": "2026-12-04"
+    },
+    {
+      "id": "pau-cv-2025-junio-reserva",
+      "year": 2025,
+      "session": "junio",
+      "variant": "reserva",
+      "kind": "exam",
+      "sourceUrl": "https://universitats.gva.es/documents/389338055/410661353/Examen%2BLATI_2%2BJunio%2B2025.pdf/73575689-5244-2ed5-541f-13f3ab2a767a",
+      "criteriaUrl": null,
+      "pdfPage": 2,
+      "printedPage": 2,
+      "sourceGroups": [
+        {
+          "count": 3,
+          "minimum": true,
+          "options": [
+            {
+              "form": "resident",
+              "lemma": null,
+              "base": null,
+              "mappingStatus": "ambiguous-without-context",
+              "lemmaCandidates": [
+                "resideo",
+                "resido"
+              ],
+              "baseCandidates": [
+                "sedeo",
+                "sido"
+              ],
+              "selectedReading": {
+                "lemma": "resideo",
+                "base": "sedeo",
+                "analysis": "3.ª persona plural, presente de indicativo activo",
+                "meaning": "residen / permanecen sentados",
+                "condition": "Indicar expresamente este sentido y tiempo; la forma aislada no excluye el futuro de resido."
+              }
+            }
+          ]
+        },
+        {
+          "count": 2,
+          "minimum": false,
+          "options": [
+            {
+              "form": "perfecerunt",
+              "lemma": "perficio",
+              "base": "facio",
+              "mappingStatus": "confirmed"
+            }
+          ]
+        }
+      ],
+      "derivativeCount": 5,
+      "observations": [
+        "Original GVA descargado (HTTP 200); extracción cotejada visualmente en cabecera y pregunta 3D.",
+        "Dos formas fijas, sin alternativas y/o: al menos 3 compuestos de la primera base y 2 de la segunda.",
+        "resident se confirma como forma exacta del ejercicio, pero no aparece en los textos de traducción de esta versión. Sin cantidades/contexto puede ser presente de resideo o futuro de resido; no fijar un lema/base único sin explicación o cotejo adicional."
+      ],
+      "examSha256": "d67c195880a9f22f870f38faa04b470e076d71abbb257d5cec259722ccf5069e",
+      "question": "3D",
+      "verification": "extracción textual y cotejo visual del original oficial",
+      "reviewedOn": "2026-12-04"
+    },
+    {
+      "id": "pau-cv-2025-julio",
+      "year": 2025,
+      "session": "julio",
+      "variant": "extraordinaria",
+      "kind": "exam",
+      "sourceUrl": "https://universitats.gva.es/documents/389338055/410661416/Examen%2BLATI%2BJulio%2B2025.pdf/de1c9074-76a9-fda8-1688-bbbd3c1c4b5a",
+      "criteriaUrl": null,
+      "pdfPage": 2,
+      "printedPage": 2,
+      "sourceGroups": [
+        {
+          "count": 3,
+          "minimum": true,
+          "options": [
+            {
+              "form": "convenit",
+              "lemma": "convenio",
+              "base": "venio",
+              "mappingStatus": "confirmed"
+            }
+          ]
+        },
+        {
+          "count": 2,
+          "minimum": false,
+          "options": [
+            {
+              "form": "accepit",
+              "lemma": "accipio",
+              "base": "capio",
+              "mappingStatus": "confirmed"
+            }
+          ]
+        }
+      ],
+      "derivativeCount": 5,
+      "observations": [
+        "Original GVA descargado (HTTP 200); extracción cotejada visualmente en cabecera y pregunta 3D.",
+        "Dos formas fijas, sin alternativas y/o: al menos 3 compuestos de la primera base y 2 de la segunda."
+      ],
+      "examSha256": "eedfb3b5a72a3e8443f01b9c4e2177de8662d47c28b5b23bd3460d682562b713",
+      "question": "3D",
+      "verification": "extracción textual y cotejo visual del original oficial",
+      "reviewedOn": "2026-12-04"
+    },
+    {
+      "id": "pau-cv-2025-julio-reserva",
+      "year": 2025,
+      "session": "julio",
+      "variant": "reserva",
+      "kind": "exam",
+      "sourceUrl": "https://universitats.gva.es/documents/389338055/410661416/Examen%2BLATI_2%2BJulio%2B2025.pdf/bbef6880-0d54-ad56-e22b-ba4f10642b48",
+      "criteriaUrl": null,
+      "pdfPage": 2,
+      "printedPage": 2,
+      "sourceGroups": [
+        {
+          "count": 3,
+          "minimum": true,
+          "options": [
+            {
+              "form": "acceptis",
+              "lemma": "accipio",
+              "base": "capio",
+              "mappingStatus": "confirmed"
+            }
+          ]
+        },
+        {
+          "count": 2,
+          "minimum": false,
+          "options": [
+            {
+              "form": "pugnatum",
+              "lemma": "pugno",
+              "base": "pugno",
+              "mappingStatus": "confirmed"
+            }
+          ]
+        }
+      ],
+      "derivativeCount": 5,
+      "observations": [
+        "Original GVA descargado (HTTP 200); extracción cotejada visualmente en cabecera y pregunta 3D.",
+        "Dos formas fijas, sin alternativas y/o: al menos 3 compuestos de la primera base y 2 de la segunda.",
+        "La cabecera dice JULIO 2025 (reserva), no DANA. La carpeta oficial extraordinaria-DANA consultada no lista LATI."
+      ],
+      "examSha256": "7ccd92a98219025557d6e33fd3f37e15dc38b65d8707378fc7e3c82d62453161",
+      "question": "3D",
+      "verification": "extracción textual y cotejo visual del original oficial",
+      "reviewedOn": "2026-12-04"
+    },
+    {
+      "id": "pau-cv-2026-junio",
+      "year": 2026,
+      "session": "junio",
+      "variant": "ordinaria",
+      "kind": "exam",
+      "sourceUrl": "https://universitats.gva.es/documents/389338055/393318629/Examen%2BLATI%2Bjunio%2B2026.pdf/cf94d742-372f-8e97-9877-bf20903b8655",
+      "criteriaUrl": null,
+      "pdfPage": 2,
+      "printedPage": 2,
+      "sourceGroups": [
+        {
+          "count": 3,
+          "minimum": true,
+          "options": [
+            {
+              "form": "habebant",
+              "lemma": "habeo",
+              "base": "habeo",
+              "mappingStatus": "confirmed"
+            }
+          ]
+        },
+        {
+          "count": 2,
+          "minimum": false,
+          "options": [
+            {
+              "form": "instruit",
+              "lemma": "instruo",
+              "base": "struo",
+              "mappingStatus": "confirmed"
+            }
+          ]
+        }
+      ],
+      "derivativeCount": 5,
+      "observations": [
+        "Original GVA descargado (HTTP 200); extracción cotejada visualmente en cabecera y pregunta 3D.",
+        "Dos formas fijas, sin alternativas y/o: al menos 3 compuestos de la primera base y 2 de la segunda."
+      ],
+      "examSha256": "f666013351c5be4811c05ed8686c2c50b88ac92215fffedf1f1d4cc25a58adea",
+      "question": "3D",
+      "verification": "extracción textual y cotejo visual del original oficial",
+      "reviewedOn": "2026-12-04"
+    },
+    {
+      "id": "pau-cv-2026-junio-solap",
+      "year": 2026,
+      "session": "junio",
+      "variant": "solapamiento (cabecera: ordinaria extra)",
+      "kind": "exam",
+      "sourceUrl": "https://universitats.gva.es/documents/389338055/393318629/Examen%2BLATI%2Bsolap.%2Bjunio%2B2026.pdf/3109c705-e82e-fec4-09fd-fdd4f2fa2e36",
+      "criteriaUrl": null,
+      "pdfPage": 2,
+      "printedPage": 2,
+      "sourceGroups": [
+        {
+          "count": 3,
+          "minimum": true,
+          "options": [
+            {
+              "form": "praedicunt",
+              "lemma": "praedico",
+              "base": "dico",
+              "mappingStatus": "confirmed"
+            }
+          ]
+        },
+        {
+          "count": 2,
+          "minimum": false,
+          "options": [
+            {
+              "form": "devenit",
+              "lemma": "devenio",
+              "base": "venio",
+              "mappingStatus": "confirmed"
+            }
+          ]
+        }
+      ],
+      "derivativeCount": 5,
+      "observations": [
+        "Original GVA descargado (HTTP 200); extracción cotejada visualmente en cabecera y pregunta 3D.",
+        "Dos formas fijas, sin alternativas y/o: al menos 3 compuestos de la primera base y 2 de la segunda.",
+        "El fichero oficial se llama Examen LATI solap. junio 2026; la cabecera dice ORDINARIA 2026 (extra). Evitar renombrarlo simplemente reserva sin esta precisión."
+      ],
+      "examSha256": "4487b07ab20a7423b442b8cff1647363334bb8f03755779ce6d3420eaa87afd8",
+      "question": "3D",
+      "verification": "extracción textual y cotejo visual del original oficial",
+      "reviewedOn": "2026-12-04"
+    },
+    {
+      "id": "pau-cv-2026-modelo",
+      "year": 2026,
+      "session": "modelo",
+      "variant": "modelo",
+      "kind": "model",
+      "sourceUrl": "https://universitats.gva.es/documents/389338055/389339991/LATI+Modelo+de+Examen+PAU+2026.pdf/100a0a01-5df3-0ee2-05e3-f304c47dbe8a?t=1781007396706",
+      "criteriaUrl": "https://universitats.gva.es/documents/389338055/389339991/LATI+Modelo+de+Examen+PAU+2026.pdf/100a0a01-5df3-0ee2-05e3-f304c47dbe8a?t=1781007396706",
+      "pdfPage": 8,
+      "printedPage": 2,
+      "sourceGroups": [
+        {
+          "count": 3,
+          "minimum": true,
+          "options": [
+            {
+              "form": "interficiuntur",
+              "lemma": "interficio",
+              "base": "facio",
+              "mappingStatus": "confirmed"
+            }
+          ]
+        },
+        {
+          "count": 2,
+          "minimum": false,
+          "options": [
+            {
+              "form": "recepit",
+              "lemma": "recipio",
+              "base": "capio",
+              "mappingStatus": "confirmed"
+            }
+          ]
+        }
+      ],
+      "derivativeCount": 5,
+      "observations": [
+        "Original GVA descargado (HTTP 200); extracción cotejada visualmente en cabecera y pregunta 3D.",
+        "Dos formas fijas, sin alternativas y/o: al menos 3 compuestos de la primera base y 2 de la segunda."
+      ],
+      "examSha256": "73bd5cf5bb853598d39f08776b4ffc486a5e3eaa96b209bee32bc8547009d483",
+      "question": "3D",
+      "verification": "extracción textual y cotejo visual del original oficial",
+      "reviewedOn": "2026-12-04"
+    }
+  ],
+  "excluded": [
+    {
+      "id": "pau-cv-2025-modelo",
+      "reason": "El enlace GVA histórico citado en bibliografía devuelve 404; la ruta de modelos2025 redirige ahora a2026. Espejos externos presentan versiones diferentes. No validado para incorporación bajo requisito de original recuperable.",
+      "historicalOfficialUrl": "https://universitats.gva.es/documents/389338055/389339991/LATI+Modelo+de+Examen+PAU+2025.pdf/c22c3347-78c8-1d34-51a8-fe1ebad89461?t=1733924050646"
+    },
+    {
+      "id": "pau-cv-2026-julio",
+      "sourceUrl": "https://universitats.gva.es/documents/389338055/394217557/Examen%2BLATI%2Bjulio%2B2026.pdf/7f530f3c-538b-0f41-699d-eba7544614ec",
+      "examSha256": "dd21b87b1c10c5ec9f129a2041bc16d200d9ceac997d258b537d424a7d8a45be",
+      "pdfPage": 2,
+      "forms": [
+        "reduxit",
+        "incensis"
+      ],
+      "criteriaUrl": "https://universitats.gva.es/documents/389338055/394217021/Criterios%2BLATI%2Bjulio%2B2026.pdf/887310b7-73c4-16aa-6af3-cce8cdd6948a",
+      "criteriaSha256": "df7ae82cd370851beb885de9900a544d85d1c3a053fbde67a328f4093304aa87",
+      "reason": "incensis pertenece a incendo. La familia histórica -cend-/cand- necesita una representación específica que el corrector actual no ofrece; no se asigna a cano ni se inventa cendo como verbo libre. Los criterios oficiales no proporcionan una solución léxica.",
+      "lexicographicSources": [
+        "https://logeion.org/incendo",
+        "https://logeion.uchicago.edu/incendo"
+      ]
+    }
+  ],
+  "lexicalAddition": {
+    "family": "habeo",
+    "class": "adjetivo",
+    "es": "hábil",
+    "val": "hàbil",
+    "chain": [
+      "habeo",
+      "habilis",
+      "hábil / hàbil"
+    ],
+    "reason": "Completa un modelo válido de junio2026 sin repetir clase de palabra en la misma familia.",
+    "sources": [
+      {
+        "url": "https://logeion.org/habilis",
+        "supports": "Relación de habilis con habeo en Lewis & Short."
+      },
+      {
+        "url": "https://dle.rae.es/h%C3%A1bil",
+        "supports": "Etimología latina y clase adjetivo de hábil."
+      },
+      {
+        "url": "https://alzira.es/wp-content/uploads/2018/09/7_Vocabulari_juridic.pdf#page=69",
+        "publisher": "Acadèmia Valenciana de la Llengua, Vocabulari jurídic, València2015",
+        "supports": "Equivalencia hábil/hàbil y clase adjetivo; no se usa como fuente etimológica."
+      }
+    ]
+  }
+}

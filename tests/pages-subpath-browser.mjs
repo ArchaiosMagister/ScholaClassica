@@ -4,6 +4,7 @@ import {createServer} from 'node:http';
 import {readFile,stat} from 'node:fs/promises';
 import {resolve,join,extname,sep} from 'node:path';
 import {chromium} from 'playwright';
+import {waitForActiveRegistration} from './service-worker-ready.mjs';
 const root=resolve(import.meta.dirname,'../dist');
 const prefix='/ScholaClassica/';
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8',
@@ -57,11 +58,8 @@ try{
  });
  assert.ok(manifest.href.startsWith(base+prefix));
  assert.equal(manifest.data.scope,'./');
- const registration=await page.waitForFunction(async()=>{
-   const r=await navigator.serviceWorker.getRegistration();
-   return r?.active?r.scope:null;
- },null,{timeout:18000});
- assert.equal(await registration.jsonValue(),base+prefix,
+ const registration=await waitForActiveRegistration(page,base+prefix);
+ assert.equal(registration.scope,base+prefix,
    'El SW del portal no debe controlarse desde la raíz de github.io');
  await page.reload({waitUntil:'networkidle'});
  await page.evaluate(()=>localStorage.setItem('schola-test-update-progress','conservar'));
@@ -220,7 +218,9 @@ try{
  // El último ejercicio, y solo el último, vuelve al primero.
  const lastRound=await page.locator('#round option').count()-1;
  await page.locator('#round').selectOption({index:lastRound});
- const lastModel=await page.evaluate(async()=> (await import('./banco.mjs')).rounds.at(-1).prompts);
+ const lastRoundId=await page.locator('#round').inputValue();
+ const lastModel=await page.evaluate(async id=>
+   (await import('./banco.mjs')).rounds.find(candidate=>candidate.id===id).prompts,lastRoundId);
  for(const [index,prompt] of lastModel.entries()) await page.locator('#base-'+index).fill(prompt.base);
  await page.getByRole('button',{name:'Comprobar bases',exact:true}).click();
  await page.getByRole('button',{name:'Ir a derivados',exact:true}).click();
@@ -252,17 +252,9 @@ try{
   assert.ok((await page.locator('.path-links').textContent()).includes('Sintaxis y conceptos · Griego I'));
  await page.locator('.path-links a[data-study-tool="etymologicon"]').click();
  await page.waitForURL(/\/ScholaClassica\/apps\/etymologicon\/index\.html$/);
- await page.waitForFunction(async()=>{
-   const registrations=await navigator.serviceWorker.getRegistrations();
-   return registrations.some(r=>r.active&&
-     r.scope.endsWith('/ScholaClassica/apps/etymologicon/'));
- },null,{timeout:18000});
+ await waitForActiveRegistration(page,base+prefix+'apps/etymologicon/');
  await page.goto(base+prefix+'apps/evolucion-fonetica/index.html',{waitUntil:'networkidle'});
- await page.waitForFunction(async()=>{
-   const registrations=await navigator.serviceWorker.getRegistrations();
-   return registrations.some(r=>r.active&&
-     r.scope.endsWith('/ScholaClassica/apps/evolucion-fonetica/'));
- },null,{timeout:18000});
+ await waitForActiveRegistration(page,base+prefix+'apps/evolucion-fonetica/');
  assert.equal(await page.locator('#refresh-app').count(),1);
  const entries=await page.evaluate(async()=>await fetch('./data/pilot.json').then(r=>r.json()));
  assert.equal(entries.words.length,622);
@@ -278,10 +270,7 @@ try{
  let grammar=await page.goto(base+prefix+'apps/gramatica/griego-sintaxis.html',
    {waitUntil:'networkidle'});
  assert.equal(grammar.status(),200,'La sintaxis griega debe abrir directamente');
- await page.waitForFunction(async()=>(
-   await navigator.serviceWorker.getRegistrations()).some(reg=>
-     reg.active&&reg.scope.endsWith('/ScholaClassica/apps/gramatica/')),
-   null,{timeout:35000});
+ await waitForActiveRegistration(page,base+prefix+'apps/gramatica/',{timeout:35000});
  await page.reload({waitUntil:'networkidle'});
  await page.context().setOffline(true);
  for(const relative of [
@@ -387,7 +376,7 @@ try{
  await page.locator('#self-correct').click();
  await page.locator('#next').click();
  assert.match(await page.locator('#stats').textContent(),/Aciertos: 1 · Errores: 0.*Autoevaluación PAU: 1 bien/);
- await page.waitForFunction(async()=> (await navigator.serviceWorker.getRegistration())?.active?.state==='activated',null,{timeout:18000});
+ await waitForActiveRegistration(page,base+prefix+'apps/latinismos/');
  await page.reload({waitUntil:'networkidle'});
  await page.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.endsWith('/latinismos/sw.js'));
  await page.context().setOffline(true);
