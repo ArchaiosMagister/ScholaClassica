@@ -8,7 +8,7 @@ import {emptyProgress,loadProgress,saveProgress,removeProgress,exportProgress,
 
 const $=id=>document.getElementById(id);
 const ui={
-  course:$('course-select'),activity:$('activity-type'),mode:$('practice-mode'),unit:$('unit-select'),etymon:$('etymon-select'),
+  activity:$('activity-type'),mode:$('practice-mode'),unit:$('unit-select'),etymon:$('etymon-select'),
   etymonField:$('etymon-field'),
   random:$('random-button'),theme:$('theme-select'),poolSize:$('pool-size'),
   loadState:$('load-state'),error:$('load-error'),retry:$('retry-button'),
@@ -67,7 +67,7 @@ ui.theme.addEventListener('change',()=>{
 
 function revealGreekMeaning(){
   if(currentEtymon()&&ui.meaning.textContent.trim())
-    {ui.meaningCard.hidden=false;ui.meaningCard.focus();}
+    ui.meaningCard.hidden=false;
 }
 function hideResults(){
   ui.meaningCard.hidden=true;
@@ -91,7 +91,7 @@ function renderEtymon(){
   const matching=kind==='matching';
   const inverse=kind==='inverse';
   const decomposition=kind==='decomposition';
-  ui.etymonField.hidden=matching||decomposition;
+  ui.etymonField.hidden=matching||inverse||decomposition;
   ui.empty.hidden=matching||decomposition||Boolean(item);
   ui.head.hidden=matching||inverse||decomposition||!item;
   ui.lemma.hidden=matching||inverse||decomposition||!item;
@@ -110,7 +110,7 @@ function renderEtymon(){
       :'No hay étimos disponibles para esta selección.';
     clearAnswers();
   }else{
-    ui.lemma.textContent=item.lemma;
+    ui.lemma.replaceChildren(lexicalTerm(item.lemma,'grc'));
     ui.meaning.textContent=item.meaning;
     ui.unitSummary.textContent=item.units.join(' · ');
     clearAnswers();
@@ -203,6 +203,13 @@ function renderStatistics(){
 function text(parent,value){
   parent.append(document.createTextNode(value));
 }
+function lexicalTerm(value,lang='es'){
+  const term=document.createElement('i');
+  term.className='etym-term';
+  term.lang=lang;
+  term.textContent=value;
+  return term;
+}
 function tag(parent,name,content,className){
   const el=document.createElement(name);
   if(className)el.className=className;
@@ -226,16 +233,20 @@ function comparison(parent,answer){
   const h=answer.highlight;
   const submitted=tag(parent,'p','','comparison-line');
   text(submitted,'Has escrito: ');
-  text(submitted,h.before);
-  if(h.submittedError)tag(submitted,'mark',h.submittedError);
-  text(submitted,h.after);
+  const submittedWord=lexicalTerm('');
+  submitted.append(submittedWord);
+  text(submittedWord,h.before);
+  if(h.submittedError)tag(submittedWord,'mark',h.submittedError);
+  text(submittedWord,h.after);
   const corrected=tag(parent,'p','','corrected');
   text(corrected,'Grafía correcta: ');
-  text(corrected,h.before);
-  if(h.correctSpelling)tag(corrected,'mark',h.correctSpelling);
-  text(corrected,h.after);
+  const correctedWord=lexicalTerm('');
+  corrected.append(correctedWord);
+  text(correctedWord,h.before);
+  if(h.correctSpelling)tag(correctedWord,'mark',h.correctSpelling);
+  text(correctedWord,h.after);
   // La representación completa evita perder espacios, mayúsculas y variantes.
-  tag(parent,'p','Forma autorizada: '+answer.correctForm,'canonical');
+  tag(parent,'p','Forma autorizada: ','canonical').append(lexicalTerm(answer.correctForm));
 }
 function drawAnswer(answer,index){
   const li=document.createElement('li');
@@ -243,8 +254,14 @@ function drawAnswer(answer,index){
     answer.points===0.5?'orthographic_error':'zero');
   tag(li,'h4',(index===0?'Primer derivado':'Segundo derivado')+
     ' · '+(titles[answer.status]||'Resultado')+' · '+fmt.format(answer.points)+' punto'+(answer.points===1?'':'s'));
-  tag(li,'p','Tu respuesta: '+(answer.submitted.trim()||'—'),'written');
-  tag(li,'p',answer.message,'explanation');
+  const submitted=answer.submitted.trim();
+  tag(li,'p','Tu respuesta: ','written').append(submitted?lexicalTerm(submitted):'—');
+  const explanation=tag(li,'p','','explanation');
+  const mention=answer.status==='orthographic_error'&&answer.correctForm
+    ?answer.message.lastIndexOf(answer.correctForm):-1;
+  if(mention>=0)explanation.append(answer.message.slice(0,mention),
+    lexicalTerm(answer.correctForm),answer.message.slice(mention+answer.correctForm.length));
+  else explanation.textContent=answer.message;
   if(answer.status==='orthographic_error')comparison(li,answer);
   return li;
 }
@@ -254,7 +271,7 @@ function displayResult(result){
   ui.results.hidden=false;
   // Refuerzo semántico tras reconocer al menos una respuesta (incluye 0,5 por falta).
   if(result.total>0)revealGreekMeaning();
-  if(result.total===0)ui.total.focus();
+  ui.total.focus();
 }
 ui.form.addEventListener('submit',event=>{
   event.preventDefault();
@@ -320,7 +337,7 @@ async function loadCatalog(){
     engine=corrector;
     eligible=accepted;
     studyController=createStudyController({
-      catalog:data,etymons:accepted,onRevealMeaning:revealGreekMeaning,
+      catalog:data,etymons:accepted,
       commitProgress:update=>{
         progress=update(progress);
         const saved=storageLocked

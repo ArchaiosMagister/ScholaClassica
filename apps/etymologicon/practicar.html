@@ -16,7 +16,7 @@
   <title>Etymologicon · ScholaClassica</title>
 </head>
 <body>
-  <a class="skip-link" href="#actividad">Saltar al ejercicio</a>
+  <a class="skip-link" href="#ejercicio">Saltar al ejercicio</a>
   <header class="site-header">
     <div class="header-inner">
       <div class="brand-lockup">
@@ -24,9 +24,9 @@
         <span class="brand-type">Etymologicon <small>ScholaClassica</small></span>
       </div>
       <nav class="header-nav" aria-label="Navegación principal">
-        <a class="header-link" href="./index.html">Portada</a>
-        <a class="header-link" href="./estudio.html">Estudio del léxico</a>
-        <a class="header-link header-link--external" href="../../index.html">ScholaClassica</a>
+        <a class="header-link" href="./index.html">Inicio</a>
+        <a class="header-link" href="./estudio.html">Estudio</a>
+        <a class="header-link" href="./practicar.html" aria-current="page">Práctica</a>
         <button type="button" id="check-update" class="header-update">Actualizar</button>
         <button type="button" id="apply-update" class="header-update header-update--ready" hidden>Aplicar versión</button>
       </nav>
@@ -35,23 +35,16 @@
 
   <main class="shell" id="actividad">
     <section class="intro" aria-labelledby="intro-title">
-      <p class="eyebrow">Ἐτυμολογικόν · Taller de etimología griega</p>
-      <h1 id="intro-title">Practica la etimología griega</h1>
-      <p>Elige una actividad, repasa los étimos de Griego I y corrige tus respuestas al instante. Las faltas de ortografía se señalan de manera visual.</p>
-      
+      <p class="eyebrow">Griego I · Taller de etimología</p>
+      <h1 id="intro-title">Práctica de etimología</h1>
+      <p>Elige una actividad y comprueba tus respuestas al instante.</p>
     </section>
 
     <div class="workspace">
       <aside class="panel settings" aria-labelledby="settings-title">
         <h2 id="settings-title">Prepara tu ejercicio</h2>
-        <div class="field">
-          <label for="course-select">Curso</label>
-          <select id="course-select">
-            <option value="gr1" selected>Griego I</option>
-            <option value="gr2" disabled>Griego II · próximamente</option>
-          </select>
-        </div>
-        <div class="field">
+        <div class="practice-controls">
+        <div class="field activity-field">
           <label for="activity-type">Actividad</label>
           <select id="activity-type">
             <option value="writing" selected>Escribir dos derivados</option>
@@ -65,27 +58,23 @@
         <div class="field">
           <label for="practice-mode">Modo de práctica</label>
           <select id="practice-mode">
-            <option value="general" selected>Repaso general · inteligente</option>
+            <option value="general" selected>Repaso general</option>
             <option value="errors">Repasar mis errores</option>
             <option value="unit">Practicar una unidad</option>
           </select>
-          <p class="field-help">Los étimos con más dificultades reaparecen con mayor frecuencia.</p>
         </div>
         <div class="field">
           <label for="unit-select">Unidad</label>
           <select id="unit-select" disabled>
             <option value="all">Todas las unidades</option>
           </select>
-          <p class="field-help">Selecciona una unidad directamente. Para volver al repaso general, elige «Todas las unidades».</p>
         </div>
-        <div class="field" id="etymon-field">
-          <label for="etymon-select">Elegir étimo</label>
-          <select id="etymon-select" disabled>
-            <option value="">Cargando los ejercicios…</option>
-          </select>
         </div>
-        <button class="secondary-button full" id="random-button" type="button" disabled>Otro étimo</button>
-        <div class="separator"></div>
+        <p id="pool-size" class="counter" aria-live="polite"></p>
+        <details class="preferences">
+          <summary>Preferencias y ayuda</summary>
+          <div class="preferences-content">
+        <p class="field-help">El repaso general da prioridad a los étimos que más te cuestan. Elige una unidad para centrar la práctica o «Todas las unidades» para volver al repaso general.</p>
         <div class="field">
           <label for="theme-select">Tema visual</label>
           <select id="theme-select">
@@ -95,11 +84,8 @@
             <option value="oled">OLED · negro puro</option>
           </select>
         </div>
-        <p id="pool-size" class="counter" aria-live="polite"></p>
-        <div class="separator"></div>
         <section aria-labelledby="offline-title" class="offline-tools">
           <h3 id="offline-title">Instalación y uso sin conexión</h3>
-          <p id="offline-status" class="offline-status" role="status" aria-live="polite">Preparando el modo sin conexión…</p>
           <button type="button" id="install-button" class="primary-button full" hidden>Instalar Etymologicon</button>
           <details class="install-help">
             <summary>¿Cómo se instala?</summary>
@@ -109,12 +95,24 @@
             <p>La primera descarga necesita conexión. Después podrás practicar sin ella.</p>
           </details>
         </section>
+          </div>
+        </details>
+        <p id="offline-status" class="offline-status settings-status" role="status" aria-live="polite">Preparando el modo sin conexión…</p>
       </aside>
 
-      <section class="panel exercise" aria-labelledby="exercise-title">
+      <section class="panel exercise" id="ejercicio" aria-label="Ejercicio de etimología" tabindex="-1">
         <p id="load-state" class="load-state" role="status">Preparando los ejercicios de Griego I…</p>
         <div id="exercise-content" hidden>
           <p id="practice-empty" class="empty-practice" role="status" hidden></p>
+          <div class="exercise-tools">
+            <div class="field" id="etymon-field">
+              <label for="etymon-select">Elegir étimo</label>
+              <select id="etymon-select" disabled>
+                <option value="">Cargando los ejercicios…</option>
+              </select>
+            </div>
+            <button class="secondary-button" id="random-button" type="button" disabled>Otro étimo</button>
+          </div>
           <div class="etymon-head" id="etymon-head">
             <p class="eyebrow">Étimo seleccionado</p>
             <p id="unit-summary" class="unit-summary"></p>
@@ -130,7 +128,7 @@
           <section id="flashcard-section" class="study-section" aria-label="Tarjeta de memoria" hidden>
             <p class="study-note">Intenta recordar el significado y al menos dos derivados antes de revelar la respuesta.</p>
             <button id="flashcard-reveal" type="button" class="primary-button">Mostrar significado y derivados</button>
-            <div id="flashcard-back" class="flashcard-back" hidden>
+            <div id="flashcard-back" class="flashcard-back" tabindex="-1" hidden>
               <p><strong>Significado:</strong> <span id="flashcard-meaning"></span></p>
               <p><strong>Derivados admitidos:</strong></p>
               <ul id="flashcard-derivatives" class="derivative-list"></ul>
@@ -200,10 +198,10 @@
             <h3 id="decomposition-title">Descompón esta palabra castellana</h3>
             <p class="inverse-spanish" id="decomposition-word" lang="es"></p>
             <div id="decomposition-meaning-card" class="meaning-reveal" tabindex="-1" hidden>
-              <p class="meaning-label">Definición contrastada</p>
+              <p class="meaning-label">Significado</p>
               <p id="decomposition-meaning" class="meaning"></p>
             </div>
-            <p class="study-note">Identifica por orden las dos bases griegas. Puedes escribir en griego, sin acentos ni espíritus, o emplear los caracteres latinos. Se distinguen los lemas y los elementos compositivos.</p>
+            <p class="study-note">Identifica por orden los dos componentes griegos. Puedes escribir en griego, sin acentos ni espíritus, o emplear los caracteres latinos. Se distinguen los lemas y los elementos compositivos.</p>
             <form id="decomposition-form" novalidate>
               <div class="answer-grid">
                 <div class="field">
@@ -286,13 +284,17 @@
         </div>
         <p class="muted">Solo en este dispositivo. Las palabras escritas no se almacenan; las tarjetas se autoevalúan.</p>
       </div>
-      <div class="stat-grid" aria-label="Estadísticas del repaso">
-        <div class="stat"><strong id="stats-exercises">0</strong><span>Ejercicios</span></div>
+      <div class="stat-grid progress-summary" aria-label="Resumen del repaso escrito">
+        <div class="stat"><strong id="stats-exercises">0</strong><span>Ejercicios escritos</span></div>
         <div class="stat"><strong id="stats-average">—</strong><span>Media sobre 2</span></div>
+        <div class="stat"><strong id="stats-pending">0</strong><span>Étimos para repasar</span></div>
+      </div>
+      <details class="progress-details">
+        <summary>Ver todas mis estadísticas</summary>
+      <div class="stat-grid" aria-label="Detalle por actividad">
         <div class="stat"><strong id="stats-exact">0</strong><span>Respuestas correctas</span></div>
         <div class="stat"><strong id="stats-typos">0</strong><span>Con faltas</span></div>
         <div class="stat"><strong id="stats-wrong">0</strong><span>Sin puntuar</span></div>
-        <div class="stat"><strong id="stats-pending">0</strong><span>Étimos para repasar</span></div>
         <div class="stat"><strong id="stats-cards">0</strong><span>Tarjetas estudiadas</span></div>
         <div class="stat"><strong id="stats-cards-forgotten">0</strong><span>Tarjetas que costó recordar</span></div>
         <div class="stat"><strong id="stats-pairs">0</strong><span>Parejas practicadas</span></div>
@@ -314,8 +316,9 @@
           </table>
         </div>
       </details>
-      <div class="progress-management">
-        <h3>Guardar o recuperar mis estadísticas</h3>
+      </details>
+      <details class="progress-management">
+        <summary>Guardar, recuperar o borrar mis estadísticas</summary>
         <p class="muted">Puedes crear un archivo JSON para trasladar tus estadísticas a otro dispositivo. La importación reemplaza las estadísticas actuales únicamente después de confirmarla.</p>
         <div class="progress-actions">
           <button type="button" id="export-progress" class="secondary-button">Exportar progreso</button>
@@ -333,8 +336,8 @@
             <button type="button" id="cancel-import" class="secondary-button">Cancelar</button>
           </div>
         </div>
-        <p id="progress-status" class="progress-status" role="status" aria-live="polite">Preparando el almacenamiento local…</p>
-      </div>
+      </details>
+      <p id="progress-status" class="progress-status" role="status" aria-live="polite">Preparando el almacenamiento local…</p>
     </section>
     <section class="about" aria-labelledby="about-title">
       <h2 id="about-title">Cómo se puntúa</h2>

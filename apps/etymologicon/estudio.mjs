@@ -183,7 +183,7 @@ const $=id=>document.getElementById(id);
 const ui={search:$('study-search'),unit:$('study-unit'),sort:$('study-sort'),
   theme:$('study-theme'),expand:$('study-expand'),collapse:$('study-collapse'),
   count:$('study-count'),loading:$('study-loading'),error:$('study-error'),
-  container:$('study-entries'),empty:$('study-empty')};
+  container:$('study-entries'),empty:$('study-empty'),optionsLabel:$('study-options-label')};
 const inverse={toggle:$('study-inverse-toggle'),panel:$('study-inverse'),
   results:$('lista-etimos'),count:$('inverse-count'),card:$('inverse-card'),
   word:$('inverse-word'),definition:$('inverse-definition'),answer:$('inverse-answer'),
@@ -200,6 +200,12 @@ function element(type,text,cls){
   if(cls)node.className=cls;
   return node;
 }
+function lexicalTerm(text,language='es'){
+  const term=element('i',text,'lexical-term');
+  term.lang=language;
+  return term;
+}
+const countLabel=(count,singular,plural)=>count+' '+(count===1?singular:plural);
 function setTheme(theme){
   const value=themes.has(theme)?theme:'auto';
   ui.theme.value=value;
@@ -214,9 +220,9 @@ ui.theme.addEventListener('change',()=>{
 function navigateToComponent(part,feedback){
   const etymon=part.id&&data?.etymons.find(entry=>entry.id===part.id);
   if(!etymon||!etymon.wordIds?.length){
-    feedback.textContent=etymon
-      ?'«'+part.greek+'» figura en el glosario, pero no tiene derivados disponibles.'
-      :'«'+part.greek+'» no tiene ficha de étimo disponible en Etymologicon.';
+    feedback.replaceChildren('«',lexicalTerm(part.greek,part.language||'grc'),etymon
+      ?'» figura en el glosario, pero no tiene derivados disponibles.'
+      :'» no tiene ficha de étimo disponible en Etymologicon.');
     feedback.hidden=false;
     return;
   }
@@ -247,9 +253,10 @@ function appendComponentList(target,parts){
     // Los formantes de otras lenguas no enlazan al inventario griego.
     const isGreek=(part.language===undefined||part.language==='grc')&&
       /\p{Script=Greek}/u.test(part.greek);
-    const greek=element(isGreek?'button':'span',part.greek,
+    const greek=element(isGreek?'button':'span',null,
       'component-greek'+(isGreek?' component-greek-link':''));
     greek.lang=part.language||'grc';
+    greek.append(lexicalTerm(part.greek,greek.lang));
     if(isGreek){
       greek.type='button';
       greek.setAttribute('aria-label','Consultar derivados del étimo '+part.greek);
@@ -270,7 +277,8 @@ function appendReviewedConnection(target,word){
 function renderWord(word){
   const card=element('article',null,'lexical-word');
   card.dataset.wordId=word.id;
-  const heading=element('h3',word.form,'lexical-word-title');
+  const heading=element('h3',null,'lexical-word-title');
+  heading.append(lexicalTerm(word.form));
   const meaning=element('p',word.reviewedDefinition||word.definition,'lexical-definition');
   const componentsTitle=element('p',word.components.length>1?'Componentes etimológicos':'Étimo relacionado','lexical-small-label');
   const meta=element('div',null,'lexical-word-meta');
@@ -281,7 +289,7 @@ function renderWord(word){
   link.setAttribute('aria-label','Consultar '+word.form+' en el Diccionario de la lengua española');
   meta.append(link);
   card.append(heading);
-  if(word.reviewedDefinition)card.append(element('p','Definición contrastada','lexical-small-label'));
+  if(word.reviewedDefinition)card.append(element('p','Significado','lexical-small-label'));
   card.append(meaning,componentsTitle);
   appendComponentList(card,word.components);
   appendReviewedConnection(card,word);
@@ -352,7 +360,7 @@ function render(){
         const heading=element('h2',null,'lexicon-unit-heading');
         heading.id='study-unit-heading-'+key;
         heading.append(element('span',key===99?'Sin unidad asignada':'Unidad '+key),
-          element('span',unitCounts.get(key)+' étimos','lexicon-unit-count'));
+          element('span',countLabel(unitCounts.get(key),'étimo','étimos'),'lexicon-unit-count'));
         unitSection.setAttribute('aria-labelledby',heading.id);
         unitSection.append(heading);
         fragment.append(unitSection);
@@ -361,11 +369,12 @@ function render(){
     const group=element('details',null,'lexicon-group');
     if(focusedEtymon===item.etymon.id)group.classList.add('lexicon-group--target');
     const title=element('summary',null,'lexicon-group-summary');
-    const greek=element('strong',item.etymon.lemma,'lexicon-greek');
+    const greek=element('strong',null,'lexicon-greek');
     greek.lang='grc';
+    greek.append(lexicalTerm(item.etymon.lemma,'grc'));
     const meaning=element('span',studyMeaning(item.etymon),'lexicon-meaning');
     const units=element('span',item.etymon.units.join(' · '),'lexicon-units');
-    const count=element('span',item.words.length+' derivados','lexicon-group-count');
+    const count=element('span',countLabel(item.words.length,'derivado','derivados'),'lexicon-group-count');
     title.append(greek,meaning,units,count);
     group.append(title);
     const list=element('div',null,'lexicon-word-list');
@@ -395,7 +404,8 @@ function render(){
   }
   ui.container.replaceChildren(fragment);
   ui.empty.hidden=matches.length>0||standalone.length>0;
-  ui.count.textContent=matches.length+' étimos · '+shownWords+' derivados mostrados';
+  ui.count.textContent=countLabel(matches.length,'étimo','étimos')+' · '+
+    countLabel(shownWords,'derivado mostrado','derivados mostrados');
   ui.expand.disabled=matches.length===0;
   ui.collapse.disabled=matches.length===0;
 }
@@ -423,18 +433,18 @@ function renderInverse(){
   inverse.reveal.disabled=!word;
   inverse.next.disabled=true;
   inverse.restart.disabled=!deck.length;
-  inverse.count.textContent=word?(deckIndex+1)+' de '+deck.length+' palabras':
-    deck.length?deck.length+' de '+deck.length+' palabras':'0 palabras';
+  inverse.count.textContent=word?(deckIndex+1)+' de '+countLabel(deck.length,'palabra','palabras'):
+    deck.length?deck.length+' de '+countLabel(deck.length,'palabra','palabras'):'0 palabras';
   inverse.empty.textContent=deck.length?'Has terminado esta ronda. Puedes volver a barajar.':
     'No hay palabras aptas en esta unidad. Selecciona otra unidad.';
   if(!word)return;
-  inverse.word.textContent=word.form;
+  inverse.word.replaceChildren(lexicalTerm(word.form));
   inverse.definition.textContent=word.reviewedDefinition||word.definition;
 }
 function revealInverse(){
   const word=deck[deckIndex];
   if(!word||!inverse.answer.hidden)return;
-  inverse.answer.append(element('p','Raíces griegas','lexical-small-label'));
+  inverse.answer.append(element('p','Componentes griegos','lexical-small-label'));
   const parts=element('div',null,'lexical-components');
   const other=[];
   for(const part of word.components){
@@ -442,13 +452,21 @@ function revealInverse(){
       other.push(part);continue;
     }
     const chip=element('span',null,'lexical-component');
-    const greek=element('strong',part.greek,'component-greek');
+    const greek=element('strong',null,'component-greek');
     greek.lang='grc';
+    greek.append(lexicalTerm(part.greek,'grc'));
     chip.append(greek,element('span','«'+componentGloss(part)+'»','component-gloss'));
     parts.append(chip);
   }
   inverse.answer.append(parts);
-  if(other.length)inverse.answer.append(element('p','Otros componentes: '+other.map(p=>p.greek+' («'+p.gloss+'»)').join(' · '),'lexical-note'));
+  if(other.length){
+    const note=element('p','Otros componentes: ','lexical-note');
+    other.forEach((part,index)=>{
+      if(index)note.append(' · ');
+      note.append(lexicalTerm(part.greek,part.language||'grc'),' («'+part.gloss+'»)');
+    });
+    inverse.answer.append(note);
+  }
   appendReviewedConnection(inverse.answer,word);
   if(word.editorialNote)inverse.answer.append(element('p',word.editorialNote,'lexical-alert'));
   inverse.answer.hidden=false;
@@ -463,6 +481,7 @@ function setInverse(active){
   inverse.results.hidden=active;
   ui.search.closest('.field').hidden=active;
   ui.sort.closest('.field').hidden=active;
+  ui.optionsLabel.textContent=active?'Aspecto':'Orden y aspecto';
   ui.expand.hidden=active;
   ui.collapse.hidden=active;
   ui.count.hidden=active;
