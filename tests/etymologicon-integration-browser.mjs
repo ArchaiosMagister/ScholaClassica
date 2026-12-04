@@ -122,13 +122,12 @@ try{
  assert.equal(await page.locator('.lexicon-unit-section').count(),0);
  assert.equal(await page.locator('#study-entries details.lexicon-group').count(),111);
  await page.locator('#study-sort').selectOption('curriculum');
- // Comprobar la cuadrícula real de derivados en móvil, tableta y ordenador.
+ // Las tarjetas se acomodan por columnas y usan la altura real de su texto.
  const originalViewport=page.viewportSize();
  const familyIndex=await page.locator('#study-entries details.lexicon-group').evaluateAll(groups=>
    groups.findIndex(group=>group.querySelectorAll('.lexicon-word-list > .lexical-word').length>=4));
- assert.ok(familyIndex>=0,'Debe existir una familia con al menos cuatro derivados para probar varias filas');
+ assert.ok(familyIndex>=0,'Debe existir una familia con al menos cuatro derivados');
  const gridFamily=page.locator('#study-entries details.lexicon-group').nth(familyIndex);
- // La búsqueda anterior puede haber abierto esta familia. No invertir a ciegas.
  if(await gridFamily.getAttribute('open')===null)await gridFamily.locator('summary').click();
  assert.equal(await gridFamily.getAttribute('open'),'','Familia abierta antes de medir');
  const wordList=gridFamily.locator('.lexicon-word-list');
@@ -136,24 +135,36 @@ try{
  for(const [width,columns] of [[375,1],[768,2],[1024,3],[1280,3]]){
    await page.setViewportSize({width,height:900});
    const layout=await wordList.evaluate(async el=>{
-     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+     const reflow=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+     await reflow();
      if(!el.closest('details').open)throw Error('Familia cerrada antes de medir');
      const cards=[...el.querySelectorAll(':scope > .lexical-word')];
      const rects=cards.map(card=>card.getBoundingClientRect());
+     const definition=cards[0].querySelector('.lexical-definition');
+     const originalText=definition.textContent;
+     const before=rects[0].height,otherBefore=rects[1].height;
+     definition.textContent+=(' Explicación adicional para comprobar el ajuste vertical de la ficha.').repeat(12);
+     await reflow();
+     const expanded=cards[0].getBoundingClientRect().height;
+     const otherExpanded=cards[1].getBoundingClientRect().height;
+     definition.textContent=originalText;
+     await reflow();
+     const restored=cards[0].getBoundingClientRect().height;
      return {
-       columns:getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length,
-       firstRow:rects.filter(rect=>Math.abs(rect.top-rects[0].top)<1).length,
-       sameSize:rects.every(rect=>Math.abs(rect.width-rects[0].width)<1&&
-         Math.abs(rect.height-rects[0].height)<1),
+       columns:new Set(rects.map(rect=>Math.round(rect.left))).size,
+       uniformWidth:rects.every(rect=>Math.abs(rect.width-rects[0].width)<2),
+       adaptive:expanded>before+24&&Math.abs(otherBefore-otherExpanded)<2&&Math.abs(restored-before)<2,
+       unfragmented:cards.every(card=>card.getClientRects().length===1),
        withinCards:cards.every(card=>card.getBoundingClientRect().width>0&&
          card.getBoundingClientRect().height>0&&card.scrollWidth<=card.clientWidth+1&&
          card.scrollHeight<=card.clientHeight+1),
        pageFits:document.documentElement.scrollWidth<=window.innerWidth
      };
    });
-   assert.equal(layout.columns,columns,'Columnas a '+width+' px');
-   assert.equal(layout.firstRow,columns,'Tarjetas en la primera fila a '+width+' px');
-   assert.ok(layout.sameSize,'Todas las tarjetas de la familia tienen el mismo tamaño a '+width+' px');
+   assert.equal(layout.columns,columns,'Número de columnas fluidas a '+width+' px');
+   assert.ok(layout.uniformWidth,'Ancho consistente de fichas a '+width+' px');
+   assert.ok(layout.adaptive,'Cada tarjeta debe crecer con su texto sin estirar las demás a '+width+' px');
+   assert.ok(layout.unfragmented,'Ninguna tarjeta debe dividirse entre columnas a '+width+' px');
    assert.ok(layout.withinCards,'Contenido íntegro sin desbordamiento a '+width+' px');
    assert.ok(layout.pageFits,'Sin desplazamiento horizontal a '+width+' px');
  }
