@@ -40,14 +40,13 @@
 .lexicon-group-count{grid-row:1/3;grid-column:3;font-size:.8rem;white-space:nowrap;
   color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:2px 8px}
 
-/* Una, dos o tres columnas según el ancho disponible. Las fichas de cada
-   familia conservan la misma altura, sin recortar ni limitar el contenido. */
-.lexicon-word-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));
-  grid-auto-rows:1fr;align-items:stretch;gap:10px;padding:10px;
+/* Columnas fluidas: cada tarjeta tiene la altura de su texto, sin
+   estirarse hasta igualar a las demás. Lectura de arriba abajo por columna. */
+.lexicon-word-list{columns:310px;column-gap:10px;padding:10px;
   border-top:1px solid var(--line);background:var(--bg)}
-section.lexicon-word-list{grid-template-rows:auto}
-.lexicon-word-list>h2,.lexicon-word-list>.lexicon-empty{grid-column:1/-1}
-.lexicon-word-list>.lexical-word{align-self:stretch}
+.lexicon-word-list>h2,.lexicon-word-list>.lexicon-empty{column-span:all}
+.lexicon-word-list>.lexical-word{display:inline-flex;vertical-align:top;width:100%;
+  margin:0 0 10px;break-inside:avoid;-webkit-column-break-inside:avoid}
 .lexicon-empty{margin:10px;color:var(--muted)}
 
 /* Cada ficha separa la palabra, la explicación y las fuentes de consulta. */
@@ -58,7 +57,7 @@ section.lexicon-word-list{grid-template-rows:auto}
 .lexical-word-title{min-width:0;margin:0;font-size:1.3rem;font-weight:700;line-height:1.25;color:var(--accent)}
 .lexical-study-tag{border:1px solid var(--line);border-radius:5px;padding:2px 6px;
   color:var(--muted);font-size:.7rem;font-weight:650;line-height:1.4;white-space:nowrap}
-.lexical-word-content{flex:1;min-width:0}
+.lexical-word-content{min-width:0}
 .lexical-word-title,.inverse-word,.lexical-definition,.lexical-connection{font-family:var(--reading-typeface)}
 .lexical-term{font-family:var(--reading-typeface);font-style:italic}
 .lexical-term[lang="grc"]{font-family:var(--greek-typeface)}
@@ -128,7 +127,8 @@ section.lexicon-word-list{grid-template-rows:auto}
   .lexicon-meaning{grid-column:1;grid-row:2}
   .lexicon-units{grid-column:1;grid-row:3}
   .lexicon-group-count{grid-column:2;grid-row:1/4}
-  .lexicon-word-list{padding:7px;gap:8px}
+  .lexicon-word-list{padding:7px;column-gap:8px}
+  .lexicon-word-list>.lexical-word{margin-bottom:8px}
   .lexical-word,.inverse-study .lexical-word{padding:13px 12px}
   .lexical-word-title{font-size:1.25rem}
   .lexical-component{padding:3px 7px}
