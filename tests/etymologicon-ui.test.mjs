@@ -61,7 +61,7 @@ test('el primer módulo de Etymologicon utiliza imports relativos compatibles co
   assert.match(html,/id="answer-1"/);
   assert.match(html,/id="answer-2"/);
   assert.match(html,/id="result-items"/);
-  assert.match(html,/Griego II · próximamente/);
+  assert.match(html,/Griego I · Taller de etimología/);
   assert.match(ui,/from '\.\/corrector\/write-two\.mjs'/);
   assert.match(ui,/fetch\('\.\/data\/gr1\.json'\)/);
   assert.match(ui,/engine\.grade\(item\.id,\[ui\.first\.value,ui\.second\.value\]\)/);

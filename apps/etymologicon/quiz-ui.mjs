@@ -25,6 +25,12 @@ export function createQuizController({catalog,etymons,commitProgress,onRevealMea
     x.textContent=label;
     return x;
   };
+  const lexicalTerm=(value,lang='es')=>{
+    const term=el('i',value);
+    term.className='etym-term';
+    term.lang=lang;
+    return term;
+  };
   attachGreekKeyboard(els.keyboard,()=>els.answer,
     ()=>activeMode==='inverse'&&!completed&&Boolean(currentInverse),[els.answer]);
   function renderMcq(item){
@@ -37,7 +43,8 @@ export function createQuizController({catalog,etymons,commitProgress,onRevealMea
       return;
     }
     for(const opt of currentMcq.options){
-      const button=el('button',opt.form);
+      const button=el('button','');
+      button.append(lexicalTerm(opt.form));
       button.type='button';
       button.className='quiz-option';
       button.dataset.derivativeId=opt.id;
@@ -53,11 +60,12 @@ export function createQuizController({catalog,etymons,commitProgress,onRevealMea
           else if(other===button)other.classList.add('quiz-incorrect');
         }
         if(answer.correct)onRevealMeaning();
-        els.mcqFeedback.textContent=answer.correct
-          ?'Correcto: '+answer.correctForm+'. 1 / 1 punto.'
-          :'Esa palabra no corresponde al étimo indicado. Respuesta correcta: '+
-            answer.correctForm+'. 0 / 1 punto.';
+        els.mcqFeedback.replaceChildren(answer.correct?'Correcto: ':
+          'Esa palabra no corresponde al étimo indicado. Respuesta correcta: ',
+          lexicalTerm(answer.correctForm),answer.correct?'. 1 / 1 punto.':'. 0 / 1 punto.');
         commitProgress(state=>recordQuizAttempt(state,etymons,'mcq',currentMcq.etymonId,answer.correct));
+        els.mcqFeedback.tabIndex=-1;
+        els.mcqFeedback.focus();
       });
       els.options.append(button);
     }
@@ -66,11 +74,11 @@ export function createQuizController({catalog,etymons,commitProgress,onRevealMea
     if(!currentInverse||completed)return;
     const input=els.answer.value;
     const result=bank.preview(input);
-    const text=result.greek||'—';
-    els.preview.textContent='Conversión a griego: '+text+
+    els.preview.replaceChildren('Conversión a griego: ',
+      result.greek?lexicalTerm(result.greek,'grc'):'—',
       (result.status==='recognized'?' · lema reconocido':
        result.status==='ambiguous'?' · transliteración ambigua: escribe el étimo en griego':
-       result.status==='not_catalogued'?' · escritura no identificada':'');
+       result.status==='not_catalogued'?' · escritura no identificada':''));
   }
   function renderInverse(item){
     currentInverse=item?bank.inverse(item.id):null;
@@ -78,7 +86,7 @@ export function createQuizController({catalog,etymons,commitProgress,onRevealMea
     els.answer.value='';
     els.inverseFeedback.textContent='';
     els.form.hidden=!currentInverse;
-    els.word.textContent=currentInverse?.derivative||'';
+    els.word.replaceChildren(...(currentInverse?[lexicalTerm(currentInverse.derivative)]:[]));
     els.word.hidden=!currentInverse;
     els.meaning.textContent=currentInverse?lookupDefinition(currentInverse.derivativeId):'';
     els.meaningCard.hidden=true;
@@ -124,10 +132,9 @@ export function createQuizController({catalog,etymons,commitProgress,onRevealMea
       incorrect:'Has identificado otro étimo.',
       not_catalogued:'No se ha reconocido ese étimo. Comprueba su grafía o consúltalo con tu profesor.'
     };
-    els.inverseFeedback.textContent=response.correct?
-      'Correcto: '+response.correctLemma+'. 1 / 1 punto.':
-      (reasons[response.status]||'Respuesta no admitida.')+
-      ' Étimo esperado: '+response.correctLemma+'. 0 / 1 punto.';
+    els.inverseFeedback.replaceChildren(response.correct?'Correcto: ':
+      (reasons[response.status]||'Respuesta no admitida.')+' Étimo esperado: ',
+      lexicalTerm(response.correctLemma,'grc'),response.correct?'. 1 / 1 punto.':'. 0 / 1 punto.');
     commitProgress(state=>recordQuizAttempt(state,etymons,'inverse',
       currentInverse.etymonId,response.correct));
   });

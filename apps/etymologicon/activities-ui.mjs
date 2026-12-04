@@ -5,7 +5,7 @@ import {recordCardReview,recordMatchingRound} from './progress.mjs';
  * Presentación independiente de las dos actividades de repaso.
  * No genera relaciones nuevas y no modifica el corrector de escritura.
  */
-export function createStudyController({catalog,etymons,commitProgress,onRevealMeaning=()=>{}}){
+export function createStudyController({catalog,etymons,commitProgress}){
   const bank=createStudyBank(catalog);
   const $=id=>document.getElementById(id);
   const el={
@@ -20,6 +20,13 @@ export function createStudyController({catalog,etymons,commitProgress,onRevealMe
   };
   let currentCard=null,cardRecorded=false,round=null,matched=new Set(),
     mistaken=new Set(),selectedGreek=null,roundRecorded=false,previousIds=[];
+  function lexicalTerm(value,lang='es'){
+    const term=document.createElement('i');
+    term.className='etym-term';
+    term.lang=lang;
+    term.textContent=value;
+    return term;
+  }
 
   function showCard(item){
     currentCard=bank.getCard(item.id);
@@ -35,7 +42,7 @@ export function createStudyController({catalog,etymons,commitProgress,onRevealMe
     el.meaning.textContent=currentCard.meaning;
     for(const derivative of currentCard.derivatives){
       const li=document.createElement('li');
-      li.textContent=derivative.form;
+      li.append(lexicalTerm(derivative.form));
       el.derivatives.append(li);
     }
   }
@@ -43,8 +50,8 @@ export function createStudyController({catalog,etymons,commitProgress,onRevealMe
     if(!currentCard)return;
     el.reveal.hidden=true;
     el.back.hidden=false;
-    onRevealMeaning();
-    // El significado destacado recibe el foco antes de continuar con la autoevaluación.
+    // Esta tarjeta contiene su significado y sus derivados: no duplica la glosa global.
+    el.back.focus();
   });
   function rateCard(remembered){
     if(!currentCard||cardRecorded||el.back.hidden)return;
@@ -54,6 +61,8 @@ export function createStudyController({catalog,etymons,commitProgress,onRevealMe
     el.feedback.textContent=remembered?
       'Tarjeta recordada. Puedes continuar con otro étimo.':
       'Se ha marcado para repaso. Volverá a aparecer con mayor frecuencia.';
+    el.feedback.tabIndex=-1;
+    el.feedback.focus();
   }
   el.remembered.addEventListener('click',()=>rateCard(true));
   el.forgotten.addEventListener('click',()=>rateCard(false));
@@ -62,8 +71,8 @@ export function createStudyController({catalog,etymons,commitProgress,onRevealMe
     const button=document.createElement('button');
     button.type='button';
     button.className='match-option';
-    if(kind==='greek')button.lang='grc';
-    button.textContent=label;
+    button.lang=kind==='greek'?'grc':'es';
+    button.append(lexicalTerm(label,button.lang));
     button.dataset.id=id;
     button.setAttribute('aria-pressed','false');
     return button;
@@ -114,6 +123,7 @@ export function createStudyController({catalog,etymons,commitProgress,onRevealMe
         if(entry?.meaning){
           const meaning=document.createElement('small');
           meaning.className='matched-meaning';
+          meaning.lang='es';
           meaning.textContent='«'+entry.meaning+'»';
           button.append(meaning);
         }

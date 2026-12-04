@@ -21,6 +21,13 @@ export function createDecompositionController({data,etymons,commitProgress}){
     empty:$('decomposition-empty')
   };
   let item=null,previousId=null,graded=false,active=false,focused=els.first;
+  function lexicalTerm(value,lang='es'){
+    const term=document.createElement('i');
+    term.className='etym-term';
+    term.lang=lang;
+    term.textContent=value;
+    return term;
+  }
   for(const field of [els.first,els.second]){
     field.addEventListener('focus',()=>{focused=field});
     field.addEventListener('input',()=>{
@@ -37,7 +44,7 @@ export function createDecompositionController({data,etymons,commitProgress}){
     const tail=value.status==='recognized'?' · lema reconocido':
       value.status==='ambiguous'?' · coincidencia ambigua':
         value.status==='not_catalogued'?' · forma orientativa, no validada':'';
-    target.textContent='Griego: '+(value.greek||'—')+tail;
+    target.replaceChildren('Griego: ',value.greek?lexicalTerm(value.greek,'grc'):'—',tail);
   }
   function clear({focus=false}={}){
     els.first.value='';
@@ -64,11 +71,16 @@ export function createDecompositionController({data,etymons,commitProgress}){
       title.textContent=(i===0?'Primer componente':'Segundo componente')+
         ' · '+answer.points+' / 1 punto';
       const detail=document.createElement('p');
-      detail.textContent=answer.points===1?'Correcto: '+answer.correctGreek:
-        'Tu respuesta: '+(answer.submitted.trim()||'—')+
-        '. Componente esperado: '+answer.correctGreek+'.';
+      if(answer.points===1)detail.append('Correcto: ',lexicalTerm(answer.correctGreek,'grc'));
+      else{
+        const submitted=answer.submitted.trim();
+        detail.append('Tu respuesta: ',submitted?lexicalTerm(submitted,
+          /\p{Script=Greek}/u.test(submitted)?'grc':'grc-Latn'):'—',
+        '. Componente esperado: ',lexicalTerm(answer.correctGreek,'grc'),'.');
+      }
       const gloss=document.createElement('p');
-      gloss.textContent=answer.correctGreek+' («'+answer.gloss+'») · elemento: '+answer.combiningForm;
+      gloss.append(lexicalTerm(answer.correctGreek,'grc'),' («'+answer.gloss+'») · elemento: ',
+        lexicalTerm(answer.combiningForm));
       li.append(title,detail,gloss);
       els.answers.append(li);
     });
@@ -116,7 +128,7 @@ export function createDecompositionController({data,etymons,commitProgress}){
       return;
     }
     previousId=item.id;
-    els.word.textContent=item.form;
+    els.word.replaceChildren(lexicalTerm(item.form));
     clear();
   }
   return Object.freeze({render,availableCount:args=>available(args).length});

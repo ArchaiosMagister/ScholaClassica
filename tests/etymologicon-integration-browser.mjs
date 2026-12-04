@@ -117,6 +117,7 @@ try{
  assert.equal(groupedIds.length,111);
  assert.equal(new Set(groupedIds).size,111);
  for(const section of grouped)assert.ok(section.expected.every(unit=>unit===section.unit));
+ await page.locator('#study-options-label').click();
  await page.locator('#study-sort').selectOption('alphabetical');
  assert.equal(await page.locator('.lexicon-unit-section').count(),0);
  assert.equal(await page.locator('#study-entries details.lexicon-group').count(),111);
