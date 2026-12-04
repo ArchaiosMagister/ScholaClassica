@@ -317,6 +317,15 @@ async function initialize(){
     else if(subject==='gr1')input.subject.value='griego';
     else if(subject==='lat2')input.subject.value='latin2';
     updateFilters();
+    // Los enlaces desde una lección abren únicamente contenidos ya disponibles.
+    // Una unidad o categoría ajena al curso conserva la selección segura inicial.
+    const unit=url.searchParams.get('unit'),kind=url.searchParams.get('kind');
+    if(unit!==null&&/^\d+$/.test(unit)&&bank.coverage[input.subject.value].includes(Number(unit))){
+      input.unit.value=String(Number(unit));
+      updateActivities();
+    }
+    if(kind&&Array.from(input.kind.options).some(option=>option.value===kind&&!option.disabled))
+      input.kind.value=kind;
     updateReviewStatus();
     $('start').disabled=false;
     $('network-status').textContent='Todo preparado. Puedes practicar sin conexión después de la primera visita.';

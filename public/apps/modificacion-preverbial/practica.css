@@ -64,6 +64,12 @@ html[data-theme="oled"].preverbial-theme {
   font-size: .9rem;
   font-weight: 700;
 }
+.preverbial .round-picker select { max-width: 100%; }
+.preverbial .round-bar > .round-picker { flex: 1 1 16rem; }
+.preverbial .round-bar > .round-picker select { flex: 1; width: 0; }
+.preverbial .round-study-links { display: grid; gap: .4rem; margin-bottom: .85rem; font-size: .9rem; }
+.preverbial .round-study-links nav { display: flex; flex-wrap: wrap; gap: .35rem .7rem; }
+.preverbial .round-study-links a { color: var(--accent-strong); }
 
 .preverbial :is(input, select, button) {
   border: 1px solid var(--line);
@@ -129,7 +135,7 @@ html[data-theme="oled"].preverbial-theme {
 
 .preverbial .base-field { background: var(--wash); }
 .preverbial .base-field label, .preverbial .answer label { display: block; font-size: .8rem; font-weight: 700; }
-.preverbial .latin-form { display: block; color: var(--accent-strong); font: 700 clamp(1.2rem, 4vw, 1.65rem)/1.15 var(--serif); }
+.preverbial .latin-form { display: block; color: var(--accent-strong); font: italic 700 clamp(1.2rem, 4vw, 1.65rem)/1.15 var(--serif); }
 .preverbial .base-field .latin-form { margin-bottom: .4rem; overflow-wrap: anywhere; }
 .preverbial legend { padding-inline: .3rem; }
 .preverbial legend .latin-form + span { color: var(--muted); font-size: .78rem; }
@@ -137,6 +143,7 @@ html[data-theme="oled"].preverbial-theme {
 .preverbial .word-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 .preverbial input { width: 100%; margin-top: .17rem; min-height: 2.65rem; padding: .4rem .55rem; font-size: 1rem; }
+.preverbial :is(input[lang="la"], .word-grid input) { font-style: italic; }
 .preverbial input[aria-invalid="true"] { border-color: var(--review); }
 .preverbial .field-feedback, .preverbial .base-status { margin: .35rem 0 0; color: var(--review); font-size: .82rem; }
 .preverbial .base-status:empty { display: none; }
@@ -177,6 +184,7 @@ html[data-theme="oled"].preverbial-theme {
 .preverbial .solution-content { overflow-wrap: anywhere; }
 .preverbial .solution-content ul { margin: .25rem 0 .7rem; padding-inline-start: 1.2rem; }
 .preverbial .solution-content h3 { font-size: 1rem; margin: .75rem 0 .35rem; }
+.preverbial .worked-solution h4 { font-size: .95rem; margin: .75rem 0 .35rem; }
 .preverbial .solution-content li + li { margin-top: .25rem; }
 .preverbial .solution-content .answer-review { padding-inline-start: 0; list-style: none; }
 .preverbial .answer-review li { display: grid; grid-template-columns: minmax(0, 1fr) 2fr; gap: .6rem; padding: .3rem .55rem; border-radius: .4rem; background: var(--wash); font-size: .88rem; }
@@ -211,3 +219,5 @@ html[data-theme="oled"].preverbial-theme {
 .preverbial .preverbial-modes a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .preverbial #practice-unit-wrap[hidden] { display: none; }
+.preverbial :is(#practice-content, #round-study)[hidden] { display: none; }
+.preverbial :is(input, select, button, summary, a):focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }

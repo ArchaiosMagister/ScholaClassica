@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { families, rounds, latin1Units } from '../public/apps/modificacion-preverbial/banco.mjs';
 import { teacherInventory } from '../public/apps/modificacion-preverbial/cobertura-docente.mjs';
 import { studyFamilies, familyOrigins } from '../public/apps/modificacion-preverbial/study.mjs';
+import { modeUrl, readState } from '../public/apps/modificacion-preverbial/state.mjs';
 
 test('el estudio consulta todas las familias del mismo banco de práctica, en orden alfabético', () => {
   const keys = studyFamilies().map(([key]) => key);
@@ -36,8 +37,15 @@ test('la navegación enlaza estudio y práctica y conserva Latín I', async () =
   const [practice, study, practiceJs, studyJs] = await Promise.all(['index.html','estudio.html','practica.mjs','estudio.mjs'].map(load));
   assert.match(practice,/href="\.\/estudio\.html" id="study-link"/);
   assert.match(study,/href="\.\/index\.html" id="practice-link"/);
-  assert.ok(practiceJs.includes('./estudio.html?subject=lat1'));
-  assert.ok(studyJs.includes('./index.html?subject=lat1'));
+  const state = readState('?subject=lat1&unit=4&family=capio');
+  for (const mode of ['study', 'practice']) {
+    const target = new URL(modeUrl(mode, state), 'https://example.test/ScholaClassica/apps/modificacion-preverbial/');
+    assert.equal(target.searchParams.get('subject'), 'lat1');
+    assert.equal(target.searchParams.get('unit'), '4');
+    assert.equal(target.searchParams.get('family'), 'capio');
+  }
+  assert.ok(practiceJs.includes('modeUrl'));
+  assert.ok(studyJs.includes('modeUrl'));
   assert.match(study,/aria-current="page">Estudiar/);
 });
 

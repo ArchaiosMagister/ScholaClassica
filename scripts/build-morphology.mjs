@@ -3,6 +3,7 @@
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
 import assert from 'node:assert/strict';
+import {correctReviewedGreekMorphology} from './grammar-morphology-editorial.mjs';
 import {compileAdditionalMorphology} from './morphology-expansion.mjs';
 import {compileMorphologyUd67} from './morphology-ud6-ud7.mjs';
 import {compileMorphologyUd8to14} from './morphology-ud8-14.mjs';
@@ -414,9 +415,9 @@ export async function buildMorphology({out,lock}){
   // se ANEXAN tras la última decisión nominal ya consolidada.
   const earlyLatin1=compileLatin1EarlyAttested(curriculum);
   assert.equal(earlyLatin1.length,2);
-  const fullRecords=[...originalRecords,...latin2,...additions,...curricularGaps,
+  const fullRecords=correctReviewedGreekMorphology([...originalRecords,...latin2,...additions,...curricularGaps,
     ...latinFollowup,...greekFollowup,...greekExigible,pais,athenae,cantus,liber,domus,
-    ...earlyLatin1];
+    ...earlyLatin1]);
   const finalBank={...data,vocabulaSha:lock.sources.vocabula.sha,
     coverage:{...data.coverage,latin4:[1,2,3,4,5,6,7,8],latin2:[0]},
     records:fullRecords};

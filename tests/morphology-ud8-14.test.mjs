@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {compileMorphologyUd8to14} from '../scripts/morphology-ud8-14.mjs';
+import {correctReviewedGreekMorphology} from '../scripts/grammar-morphology-editorial.mjs';
 import {availableRecords,makeQuestions,evaluate,validateBank} from '../public/morfologia/engine.mjs';
 import {makeWrittenQuestions,correctWritten,makeTableExercises,evaluateTable} from '../public/morfologia/written.mjs';
 
@@ -16,7 +17,7 @@ const rng=()=>.47;
 test('Cobertura total de Latín I UD1–10 y Griego I UD1–14, recompilada por fuente SHA',()=>{
   validateBank(bank);
   assert.equal(added.length,52);
-  assert.deepEqual(bank.records.slice(84,136),added);
+  assert.deepEqual(bank.records.slice(84,136),correctReviewedGreekMorphology(added));
   assert.ok(bank.records.length>220);
   assert.equal(new Set(bank.records.map(r=>r.id)).size,bank.records.length);
   assert.deepEqual(bank.coverage.latin,Array.from({length:10},(_,i)=>i+1));

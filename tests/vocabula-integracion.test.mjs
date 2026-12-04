@@ -9,6 +9,7 @@ import {reconcileLatin4ExamUd8,LATIN4_UD8_EXAM_REVIEW} from '../scripts/latin4-u
 import {applyGreek1KindynosUd5,GREEK1_KINDYNOS_GENERAL_ID,GREEK1_KINDYNOS_EXAM_ID} from '../scripts/greek1-kindynos-ud5-decision.mjs';
 import {adaptVocabulaAllHtml,adaptVocabulaAllApp,adaptVocabulaAllReport} from '../scripts/adapt-vocabula-all.mjs';
 import {adaptVocabulaOfflineHtml,adaptVocabulaOfflineTeacher} from '../scripts/adapt-vocabula-offline.mjs';
+import {adaptSharedNavigationHtml} from '../scripts/build-shared-navigation.mjs';
 const root=resolve(import.meta.dirname,'..');
 const source=join(root,'vendor/vocabula'),target=join(root,'dist/apps/vocabulario');
 const names=['choice.js','config.js','scope.js'];
@@ -43,7 +44,8 @@ test('la copia estudiantil adapta la navegación y los textos técnicos sin toca
     .replace('teacher.js?v=20261113-alumnos','teacher.js?v=20261116-schola1')
     .replace('app.js?v=20261112','app.js?v=20261113-alumnos1');
   assert.notEqual(from,to);
-  assert.equal(to,adaptVocabulaOfflineHtml(adaptVocabulaAllHtml(expected)));
+  assert.equal(to,adaptSharedNavigationHtml(adaptVocabulaOfflineHtml(adaptVocabulaAllHtml(expected)),
+    {moduleId:'vocabulario',path:'index.html'}));
   assert.ok(!to.includes('id="open-teacher"'));
   assert.ok(!to.includes('id="teacher-dialog"'));
   const nativeTeacher=readFileSync(join(source,'teacher.js'),'utf8');
@@ -72,7 +74,7 @@ test('la copia estudiantil adapta la navegación y los textos técnicos sin toca
 test('no se publica la morfología anterior ni backend o datos internos',()=>{
   for(const file of ['gramatica.html','morfologia.html','gramatica.js','morfologia.js','gramatica-importada.js','backend','data','scripts','tests','docs'])
     assert.equal(existsSync(join(target,file)),false,'Se copió inesperadamente '+file);
-  assert.deepEqual(readdirSync(target).sort(),['index.html','app.js','choice.js','config.js','data.js','scope.js','style.css','teacher.js','theme.js','schola-bridge.js','schola-all.js','schola-offline.js','sw.js','manifest.webmanifest','icons'].sort());
+  assert.deepEqual(readdirSync(target).sort(),['index.html','app.js','choice.js','config.js','data.js','scope.js','style.css','teacher.js','theme.js','schola-bridge.js','schola-all.js','schola-offline.js','schola-navigation.js','schola-navigation.css','sw.js','manifest.webmanifest','icons'].sort());
 });
 
 test('Cuatro enmiendas de 4.º se corrigen en la copia, preservando el origen completo',()=>{

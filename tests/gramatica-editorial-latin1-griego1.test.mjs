@@ -10,6 +10,7 @@ import {adaptLatin4App} from '../scripts/adapt-appendix-latin4-ui.mjs';
 import {adaptLatin1App} from '../scripts/adapt-appendix-latin1-ui.mjs';
 import {adaptGreek1App} from '../scripts/adapt-appendix-griego1-ui.mjs';
 import {GRAMMAR_CORE} from '../scripts/build-gramatica-pwa.mjs';
+import {reviewGrammarCurriculum} from '../scripts/grammar-reviewed-edition.mjs';
 
 const root=resolve(import.meta.dirname,'..');
 const input=join(root,'vendor/appendix');
@@ -33,20 +34,21 @@ test('Las cinco intervenciones A3–A7 se derivan de las dos fuentes inmutables'
  for(const {locale,folder,curriculum,lat,greek} of cfg){
   const base=join(input,folder),out=join(output,folder);
   const original=JSON.parse(read(base,curriculum));
+  const reviewedOriginal=reviewGrammarCurriculum(original,{locale});
   const originalSnapshot=JSON.stringify(original);
   const latin=JSON.parse(read(out,lat));
   const graecum=JSON.parse(read(out,greek));
-  const reconstructed=afterLatin(original,base,locale);
+  const reconstructed=reviewGrammarCurriculum(afterLatin(original,base,locale),{locale});
   assert.deepEqual(latin,reconstructed);
-  assert.deepEqual(graecum,makeGreek1TypographyCurriculum(original,locale));
+  assert.deepEqual(graecum,reviewGrammarCurriculum(makeGreek1TypographyCurriculum(original,locale),{locale}));
   assert.equal(JSON.stringify(original),originalSnapshot,
    'El adaptador no debe mutar el objeto de la fuente');
-  assert.equal(read(out,curriculum),read(base,curriculum),
-   'No modificar el currículo bloqueado de Appendix');
-  assert.deepEqual(latin.griego,original.griego,
-   'Las enmiendas de Latín I no afectan Griego I');
-  assert.deepEqual(graecum.latin,original.latin,
-   'Las enmiendas griegas no afectan Latín I');
+  assert.deepEqual(JSON.parse(read(out,curriculum)),reviewedOriginal,
+   'La consulta de base recibe únicamente la edición autorizada');
+  assert.deepEqual(latin.griego,reviewedOriginal.griego,
+   'La edición griega compartida no cambia la secuenciación de Latín I');
+  assert.deepEqual(graecum.latin,reviewedOriginal.latin,
+   'La edición latina compartida no cambia la secuenciación de Griego I');
   const editedSet=new Set(['1:0','3:0','6:0','7:2']);
   const beforeLatin=structuredClone(latin);
   for(let u=1;u<=10;u++)for(let t=0;t<latin.latin.units[u-1].topics.length;t++){
@@ -54,7 +56,7 @@ test('Las cinco intervenciones A3–A7 se derivan de las dos fuentes inmutables'
    if(editedSet.has(u+':'+t))assert.notEqual(now.html,old.html,
      'No se aplicó la enmienda tipográfica '+locale+' UD'+u);
    else if(!new Set(['3:1','4:0','4:1','5:0']).has(u+':'+t))
-    assert.deepEqual(now,old,'Modificación no autorizada '+locale+' UD'+u);
+    assert.deepEqual(now,unit(reviewedOriginal,'latin',u,t),'Modificación no autorizada '+locale+' UD'+u);
   }
   const noun=unit(latin,'latin',1,0).html;
   assert.match(noun,/<i lang="la">puer<\/i>/);
@@ -102,8 +104,8 @@ test('Las cinco intervenciones A3–A7 se derivan de las dos fuentes inmutables'
   assert.ok(!third.includes('πάτ<strong>η</strong>ρ'));
   for(let u=1;u<=14;u++)for(let t=0;t<graecum.griego.units[u-1].topics.length;t++)
    if(!new Set(['5:0','5:1','8:2']).has(u+':'+t))assert.deepEqual(unit(graecum,'griego',u,t),
-    unit(original,'griego',u,t),'Alteración griega fuera de UD5 '+locale);
-  assert.deepEqual(beforeLatin.griego,original.griego);
+    unit(reviewedOriginal,'griego',u,t),'Alteración griega fuera de la edición autorizada '+locale);
+  assert.deepEqual(beforeLatin.griego,reviewedOriginal.griego);
  }
 });
 test('Enmiendas fallan ante un origen que ha cambiado, sin realizar sustituciones silenciosas',()=>{

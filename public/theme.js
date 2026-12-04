@@ -1,4 +1,4 @@
-/* Aspecto de la portada. No propagar preferencias a las aplicaciones integradas. */
+/* Aspecto local del portal; la navegación común coordina las nuevas preferencias. */
 (function(){
   'use strict';
   const KEY='scholaclassica-aspecto-v1';

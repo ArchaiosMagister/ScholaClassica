@@ -39,15 +39,24 @@
   </nav>
 
   <noscript><p>Activa JavaScript para hacer y corregir los ejercicios.</p></noscript>
-  <section id="practice" aria-label="Práctica PAU" hidden>
+  <section id="practice" aria-label="Práctica de modificación preverbial" hidden>
     <div class="round-bar">
       <label class="round-picker" id="practice-unit-wrap" for="practice-unit" hidden><span>Hasta la unidad</span>
         <select id="practice-unit"><option value="all">Todas</option></select>
       </label>
+      <label class="round-picker" for="practice-family"><span>Familia</span>
+        <select id="practice-family"><option value="all">Todas las familias</option></select>
+      </label>
       <label class="round-picker" for="round"><span>Ejercicio</span> <select id="round"></select></label>
       <a id="round-source" href="#" target="_blank" rel="noopener" aria-label="Enunciado PAU (se abre en otra pestaña)" hidden>Enunciado PAU</a>
     </div>
+    <div class="round-study-links">
+      <a id="round-study" href="./estudio.html?view=pau" hidden>Ver este ejercicio resuelto</a>
+      <nav id="family-study-links" aria-label="Estudiar las familias del ejercicio"></nav>
+    </div>
+    <p id="practice-empty" class="prompt" role="status" hidden>No hay ejercicios para esta selección. Elige otra familia o unidad.</p>
 
+    <div id="practice-content">
     <ol class="stages" aria-label="Pasos de la práctica">
       <li aria-current="step"><span class="step-number">1</span> Bases</li>
       <li><span class="step-number">2</span> Compuestos</li>
@@ -103,8 +112,9 @@
       <summary>Cómo se resuelve</summary>
       <p>Identifica la base simple de la forma dada. De <i lang="la">recessit</i> llegamos a <i lang="la">recedo</i> y de ahí a <i lang="la">cedo</i>, «ir, retirarse». Escribe <i lang="la">cedo</i> como primera respuesta.</p>
       <p>Forma nuevos verbos. <i lang="la">sub- + cedo → succedo</i> muestra la asimilación de <i lang="la">b</i> a <i lang="la">c</i>. Con <i lang="la">prae- + cedo</i> obtienes <i lang="la">praecedo</i>.</p>
-      <p>De esos compuestos puedes obtener <strong>sucesión</strong>, un sustantivo, y <strong>preceder</strong>, un verbo. La nota orientativa suma un décimo por cada compuesto o derivado acertado.</p>
+      <p>De esos compuestos puedes obtener <strong><i>sucesión</i></strong>, un sustantivo, y <strong><i>preceder</i></strong>, un verbo. La nota orientativa suma un décimo por cada compuesto o derivado acertado.</p>
     </details>
+    </div>
   </section>
 </main>
 </body>

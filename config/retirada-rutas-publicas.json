@@ -162,7 +162,7 @@
       "integrated": "/ScholaClassica/apps/repaso-gramatica/index.html?subject=lat1",
       "markers": {
         "legacy": "Vocabulario clásico",
-        "integrated": "Repaso gramatical · ScholaClassica"
+        "integrated": "<script src=\"grammar-review-init.js\" defer></script>"
       }
     }
   ],
@@ -320,8 +320,8 @@
     {
       "id": "schola-repaso-gramatica-griego1",
       "integrated": "/ScholaClassica/apps/repaso-gramatica/index.html?subject=gr1",
-      "contains": "Repaso gramatical · ScholaClassica",
-      "note": "Repaso separado de Vocabula"
+      "contains": "<script src=\"grammar-review-init.js\" defer></script>",
+      "note": "Repaso separado de Vocabula; su inicializador propio identifica el módulo antes y después del cambio de título"
     }
   ]
 }

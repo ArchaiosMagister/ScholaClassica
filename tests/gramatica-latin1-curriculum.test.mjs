@@ -11,6 +11,7 @@ import {adaptLatin4App}
  from '../scripts/adapt-appendix-latin4-ui.mjs';
 import {GRAMMAR_CORE}
  from '../scripts/build-gramatica-pwa.mjs';
+import {reviewGrammarCurriculum} from '../scripts/grammar-reviewed-edition.mjs';
 
 const root=resolve(import.meta.dirname,'..');
 const from=join(root,'vendor/appendix'),out=join(root,'dist/apps/gramatica');
@@ -28,15 +29,16 @@ test('Latín I: cuatro lecciones completas con equivalencia ES/VAL y sin depende
  const targets=[];
  for(const {locale,source,original,generated} of tests){
   const originalBank=JSON.parse(read(join(from,source),original));
+  const reviewedOriginal=reviewGrammarCurriculum(originalBank,{locale});
   const built=JSON.parse(read(join(out,source),generated));
-  const adapt=makeLatin1Curriculum({curriculum:originalBank,locale,
+  const adapt=reviewGrammarCurriculum(makeLatin1Curriculum({curriculum:originalBank,locale,
    nouns:read(join(from,source),'sustantivos.html'),
    adjectives:read(join(from,source),'adjetivos.html'),
-   indicative:read(join(from,source),'indicativo.html')});
+   indicative:read(join(from,source),'indicativo.html')}),{locale});
   assert.deepEqual(built,adapt,'Derivación no reproducible '+locale);
   assert.equal(built.latin.units.length,10);
   assert.equal(built.griego.units.length,14);
-  assert.deepEqual(built.griego,originalBank.griego);
+  assert.deepEqual(built.griego,reviewedOriginal.griego);
   assert.equal(JSON.stringify(built.latin.units.map(x=>x.topics.map(t=>t.title))),
     JSON.stringify(originalBank.latin.units.map(x=>x.topics.map(t=>t.title))),
     'No cambiar ni adelantar los epígrafes de las diez unidades');
@@ -44,7 +46,7 @@ test('Latín I: cuatro lecciones completas con equivalencia ES/VAL y sin depende
   for(let u=1;u<=10;u++)
    for(let i=0;i<originalBank.latin.units[u-1].topics.length;i++)
     if(!updates.has(u+':'+i))
-     assert.deepEqual(find(built,u,i),find(originalBank,u,i),
+     assert.deepEqual(find(built,u,i),find(reviewedOriginal,u,i),
       'Se modificó una unidad no afectada: '+locale+' UD'+u);
   for(const [u,t,n] of [[3,1,0],[4,0,1],[4,1,4],[5,0,5]]){
    const topic=find(built,u,t);
@@ -66,9 +68,11 @@ test('Latín I: cuatro lecciones completas con equivalencia ES/VAL y sin depende
   assert.equal(count(perfect,/<table\b/gu),4);
   assert.doesNotMatch(perfect,/amatus sum|amatus eram|voz pasiva|veu passiva|voz passiva/iu);
   // El material sobre pasiva de perfectum sigue disponible en UD9.
-  assert.deepEqual(built.latin.units[8],originalBank.latin.units[8]);
-  assert.equal(read(join(out,source),original),
-    read(join(from,source),original),'Fuente curricular Appendix alterada');
+  assert.deepEqual(built.latin.units[8],reviewedOriginal.latin.units[8]);
+  assert.deepEqual(JSON.parse(read(join(out,source),original)),reviewedOriginal,
+    'La consulta de base debe aplicar la misma edición sin cambiar el temario');
+  assert.deepEqual(JSON.parse(read(join(from,source),original)),originalBank,
+    'La revisión no puede escribir el currículo fuente');
   targets.push(built);
  }
  assert.deepEqual(

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {compileMorphology} from '../scripts/build-morphology.mjs';
+import {correctReviewedGreekMorphology} from '../scripts/grammar-morphology-editorial.mjs';
 import {validateBank,availableRecords,makeQuestions,evaluate} from '../public/morfologia/engine.mjs';
 const root=resolve(import.meta.dirname,'..');
 const lock=JSON.parse(readFileSync(join(root,'config/sources.lock.json'),'utf8'));
@@ -12,11 +13,11 @@ const latinNounsHtml=readFileSync(join(root,'vendor/appendix/sustantivos.html'),
 const latinIndicativeHtml=readFileSync(join(root,'vendor/appendix/indicativo.html'),'utf8');
 const latinAdjectivesHtml=readFileSync(join(root,'vendor/appendix/adjetivos.html'),'utf8');
 const sampleRng=()=>.37;
-test('el banco tiene SHA del Appendix fijado y se recompila exactamente desde sus tablas',()=>{
+test('el banco tiene SHA del Appendix fijado y se recompila exactamente desde sus tablas y enmiendas documentadas',()=>{
   assert.equal(compiled.appendixSha,lock.sources.appendix.sha);
   const core=compileMorphology(source,lock.sources.appendix.sha,{
     latinNounsHtml,latinIndicativeHtml,latinAdjectivesHtml});
-  assert.deepEqual(compiled.records.slice(0,core.records.length),core.records);
+  assert.deepEqual(compiled.records.slice(0,core.records.length),correctReviewedGreekMorphology(core.records));
   assert.equal(compiled.vocabulaSha,lock.sources.vocabula.sha);
   validateBank(compiled);
   assert.ok(compiled.records.length>220);

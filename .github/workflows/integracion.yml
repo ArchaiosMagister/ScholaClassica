@@ -117,6 +117,12 @@ jobs:
         run: npm run test:browser
       - name: Probar despliegue en la subruta real de GitHub Pages
         run: npm run test:browser:pages
+      - name: Probar regreso al portal, unidad conservada y preferencias de aspecto
+        run: node tests/shared-navigation-browser.mjs
+      - name: Probar consulta gramatical, cursivas, tablas y enlaces por unidad
+        run: node tests/grammar-reviewed-browser.mjs
+      - name: Probar PAU resueltas y contexto entre estudio y práctica preverbial
+        run: PREVERBIAL_TEST_ROOT=dist node tests/preverbial-context-browser.mjs
       - name: Probar navegación real y modo offline de Etymologicon Griego I
         run: npm run test:browser:etymologicon
       - name: Probar morfología curricular, corrección y caché offline

@@ -2,6 +2,7 @@
 const CACHE_PREFIX='schola-morphology-';
 const CACHE_NAME=CACHE_PREFIX+'__MORPHOLOGY_CACHE_VERSION__';
 const CORE=[
+  './schola-navigation.js','./schola-navigation.css',
   './','./index.html','./style.css','./app.mjs','./engine.mjs',
   './written.mjs','./review.mjs','./latin-typography.mjs','./greek-keyboard.mjs','./sintagmas.mjs',
   './greek-noun-phrases.mjs','./data/paradigmas.json',

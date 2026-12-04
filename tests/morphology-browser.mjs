@@ -27,6 +27,14 @@ try{
  browser=await chromium.launch({headless:true});
  const page=await browser.newPage();
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+ await page.goto(app+'index.html?subject=lat1&unit=5&kind=adjetivo',{waitUntil:'networkidle'});
+ assert.equal(await page.locator('#subject').inputValue(),'latin');
+ assert.equal(await page.locator('#unit').inputValue(),'5');
+ assert.equal(await page.locator('#kind').inputValue(),'adjetivo');
+ assert.equal(await page.locator('#session').isVisible(),false,'La lección prepara la selección sin comenzar una tanda');
+ await page.goto(app+'index.html?subject=lat4&unit=999&kind=participio',{waitUntil:'networkidle'});
+ assert.equal(await page.locator('#unit').inputValue(),'1');
+ assert.equal(await page.locator('#kind').inputValue(),'todos');
  const result=await page.goto(app+'index.html?subject=gr1',{waitUntil:'networkidle'});
  assert.equal(result.status(),200);
  assert.equal(await page.locator('#subject').inputValue(),'griego');

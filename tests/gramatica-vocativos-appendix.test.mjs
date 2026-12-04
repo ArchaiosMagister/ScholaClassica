@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
+import {reviewGrammarCurriculum} from '../scripts/grammar-reviewed-edition.mjs';
 
 // El build no modifica Appendix: comprueba las copias finales que ve el alumno.
 const root=resolve(import.meta.dirname,'..');
@@ -30,9 +31,9 @@ for(const {locale,folder,currLatin,currGreek,original,search} of [
    const base=join(target,folder);
    const l=JSON.parse(read(base,currLatin));
    const g=JSON.parse(read(base,currGreek));
-   const latinHtml=l.latin.units[4].topics.find(t=>t.html?.includes('<caption>acer, acris, acre'))?.html;
+   const latinHtml=l.latin.units[4].topics.find(t=>t.html?.includes('aria-label="acer, acris, acre'))?.html;
    assert.ok(latinHtml,'Falta acer en Latín I UD5');
-   const latinVoc=row(latinHtml,'<caption>acer, acris, acre',
+   const latinVoc=row(latinHtml,'aria-label="acer, acris, acre',
      locale==='es'?'Vocativo':'Vocatiu');
    const cells=[...latinVoc.matchAll(/<td><i lang="la">([^<]+)<\/i><\/td>/gu)]
      .map(m=>m[1]);
@@ -47,8 +48,9 @@ for(const {locale,folder,currLatin,currGreek,original,search} of [
    assert.ok(greekHtml.includes('–ιδ') && greekHtml.includes('ἐλπίς') &&
       greekHtml.includes('ἐλπί'));
    const greekOriginal=read(base,original);
-   assert.equal(greekOriginal,read(join(source,folder),original),
-      'El currículo original no debe ser transformado');
+   assert.deepEqual(JSON.parse(greekOriginal),reviewGrammarCurriculum(
+      JSON.parse(read(join(source,folder),original)),{locale}),
+      'La consulta original conserva sus casos y aplica la edición compartida');
    const indexed=JSON.parse(read(base,search)).find(x=>x.url==='griego-sustantivos.html');
    assert.ok(indexed?.text.includes((locale==='es'?'Vocativo':'Vocatiu')+' ἐλπί* ἐλπίδ ες'),
      'El buscador debe reflejar el vocativo anotado');

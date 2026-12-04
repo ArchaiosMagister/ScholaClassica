@@ -7,7 +7,8 @@ const output=resolve(root,process.env.SCHOLA_DOCENTE_OUTPUT||'dist-docente');
 assert.ok(output.startsWith(root+sep));
 const config=JSON.parse(readFileSync(join(output,'auth-config.json'),'utf8'));
 assert.deepEqual(config,{enabled:false},'El artefacto de CI siempre está desactivado');
-const files=new Set(['index.html','404.html','robots.txt','portal.css','style.css','theme.js','app.mjs','auth-config.json','_headers']);
+const files=new Set(['index.html','404.html','robots.txt','portal.css','style.css','theme.js','app.mjs','auth-config.json','_headers',
+ 'schola-navigation.js','schola-navigation.css']);
 for(const entry of readdirSync(output,{recursive:true,withFileTypes:true})){
   assert.ok(entry.isFile()||entry.isDirectory(),'No admitir enlaces simbólicos');
   if(!entry.isFile())continue;
@@ -15,6 +16,10 @@ for(const entry of readdirSync(output,{recursive:true,withFileTypes:true})){
   assert.ok(files.has(path),'Archivo inesperado en salida docente: '+path);
 }
 for(const name of files)assert.ok(existsSync(join(output,name)),name);
+for(const [published,source] of [['schola-navigation.js','shared-navigation-client.js'],
+ ['schola-navigation.css','shared-navigation.css']])
+ assert.equal(readFileSync(join(output,published),'utf8'),readFileSync(join(root,'scripts',source),'utf8'),
+  'La navegación docente debe ser la copia exacta del recurso común revisado');
 const headers=readFileSync(join(output,'_headers'),'utf8');
 const html=readFileSync(join(output,'index.html'),'utf8');
 const js=readFileSync(join(output,'app.mjs'),'utf8');

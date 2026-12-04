@@ -1,6 +1,7 @@
 import {cp,mkdir,rm,readFile,writeFile,stat,realpath} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {resolve,join,sep} from 'node:path';
+import {buildSharedNavigation} from './build-shared-navigation.mjs';
 
 // El portal público se construye con npm run build.
 // La aplicación docente SEPARADA únicamente puede habilitarse en un origen HTTPS aislado.
@@ -85,6 +86,7 @@ const csp=[
 ].join('; ');
 html=html.replace('<head>','<head>\n  <meta http-equiv="Content-Security-Policy" content="'+csp+'">');
 await writeFile(join(output,'index.html'),html);
+await buildSharedNavigation({root,destination:output,moduleId:'docente',portalUrl});
 await writeFile(join(output,'auth-config.json'),JSON.stringify(config)+'\n');
 const headers=[
   '/*',

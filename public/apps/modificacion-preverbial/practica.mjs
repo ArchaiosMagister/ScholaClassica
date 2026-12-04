@@ -1,11 +1,16 @@
-import { families, rounds, latin1Units } from './banco.mjs';
+import { families, rounds } from './banco.mjs';
 import { checkBase, correctRound } from './corrector.mjs';
+import { eligibleRounds, groupRounds, sessionKey } from './catalog.mjs';
+import { baseAnalysis, renderModel } from './solution.mjs';
+import { readState, stateSearch, modeUrl } from './state.mjs';
 
 const byId = id => document.getElementById(id);
 const practice = byId('practice');
 const form = byId('exercise');
 const roundPicker = byId('round');
 const roundSource = byId('round-source');
+const familyPicker = byId('practice-family');
+const unitPicker = byId('practice-unit');
 const bases = byId('bases');
 const compounds = byId('compounds');
 const derivatives = byId('derivatives');
@@ -22,7 +27,8 @@ const panels = [...form.querySelectorAll(':scope > section')];
 const steps = [...practice.querySelectorAll('.stages li')];
 const actions = ['Comprobar bases', 'Ir a derivados', 'Corregir ejercicio'];
 const numberFormat = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1 });
-const isLatinI = new URLSearchParams(location.search).get('subject') === 'lat1';
+const state = readState(location.search);
+const isLatinI = state.subject === 'lat1';
 
 let activeRounds = rounds;
 let round;
@@ -106,18 +112,51 @@ function setPhase(next, focus = true) {
 }
 
 function renderRound(focus = false) {
-  round = activeRounds[roundPicker.selectedIndex];
+  round = activeRounds.find(candidate => candidate.id === roundPicker.value);
+  byId('practice-empty').hidden = Boolean(round);
+  byId('practice-content').hidden = !round;
+  if (!round) return;
+  state.round = round.id;
   consulted.clear();
   baseChecks = [];
   baseStatus.textContent = '';
   solutionContent.replaceChildren();
   roundSource.hidden = !round.source;
-  if (round.source) roundSource.href = round.source;
+  if (round.source) {
+    roundSource.href = round.source;
+    roundSource.textContent = round.kind === 'model' ? 'Enunciado del modelo' : 'Enunciado PAU';
+    roundSource.setAttribute('aria-label', roundSource.textContent + ' (se abre en otra pestaña)');
+  }
   bases.replaceChildren(...round.prompts.map(baseField));
   compounds.replaceChildren(...round.prompts.map(compoundFields));
   derivatives.replaceChildren(...Array.from({ length: 5 }, (_, index) =>
     answerField('word-' + index, 'Derivado ' + (index + 1), undefined, 'word-instructions')));
   setPhase(0, focus);
+  syncLocation();
+  studyLinks();
+}
+
+function syncLocation() {
+  const query = stateSearch(state);
+  history.replaceState(null, '', location.pathname + (query ? '?' + query : ''));
+  byId('study-link').href = modeUrl('study', state);
+  byId('practice-mode-link').href = modeUrl('practice', state);
+}
+
+function studyLinks() {
+  const worked = byId('round-study');
+  worked.hidden = !round.exam;
+  if (round.exam) worked.href = modeUrl('study', state, { view: 'pau',
+    year: String(round.exam.year), session: sessionKey(round), kind: round.kind,
+    family: 'all', q: '' }) + '#' + round.id;
+  const links = byId('family-study-links');
+  links.replaceChildren(element('span', 'Estudiar las familias:'));
+  for (const { base } of round.prompts) {
+    const link = element('a');
+    link.append(element('i', families[base].lemma ?? base, 'la'));
+    link.href = modeUrl('study', state, { family: base, view: 'familias', q: '', prefix: 'all' });
+    links.append(link);
+  }
 }
 
 const baseMessages = {
@@ -152,9 +191,11 @@ function renderWordContext() {
   const answers = enteredCompounds();
   wordContext.replaceChildren(...round.prompts.map(({ base }, i) => {
     const row = element('p');
-    row.append(element('strong', base, 'la'));
+    const name = element('strong');
+    name.append(element('i', base, 'la'));
+    row.append(name);
     const proposed = answers[i].filter(Boolean).join(', ');
-    if (proposed) row.append(' · ', element('span', proposed, 'la'));
+    if (proposed) row.append(' · ', element('i', proposed, 'la'));
     return row;
   }));
 }
@@ -182,26 +223,26 @@ function reviewFeedback(item, latin) {
     unknown: 'Pendiente de revisar en el diccionario',
   };
   detail.textContent = messages[item.status];
+  if (item.status === 'origin') detail.replaceChildren('Requiere el compuesto ', element('i', item.entry[0], 'la'));
   return detail;
 }
 
-function reviewList(title, answers, checks, latin = false) {
+function reviewList(title, answers, checks, latin = false, headingLemma = '') {
   const group = element('div');
-  group.append(element('h3', title));
+  const heading = element('h3', title);
+  if (headingLemma) heading.append(element('i', headingLemma, 'la'));
+  group.append(heading);
   const list = element('ul');
   list.className = 'answer-review';
   answers.forEach((answer, i) => {
     const row = element('li');
-    row.append(element('strong', answer.trim() || '—', latin ? 'la' : undefined), reviewFeedback(checks[i], latin));
+    const answerText = element('strong');
+    answerText.append(element('i', answer.trim() || '—', latin ? 'la' : undefined));
+    row.append(answerText, reviewFeedback(checks[i], latin));
     list.append(row);
   });
   group.append(list);
   return group;
-}
-
-function baseAnalysis({ form, lemma, base }) {
-  const forms = lemma === base ? [form, base] : [form, lemma, base];
-  return element('strong', forms.join(' → '), 'la');
 }
 
 function reviewBases() {
@@ -229,35 +270,12 @@ function reviewBases() {
   return group;
 }
 
-function renderModel() {
-  const model = element('details');
-  model.append(element('summary', 'Una solución posible'));
-  const examples = element('ul');
-  for (const prompt of round.prompts) {
-    const { base, model: examplesForBase } = prompt;
-    const row = element('li');
-    row.append(baseAnalysis(prompt), ' («' + families[base].meaning + '»). ',
-      'Compuestos como ', element('i', examplesForBase.join(', '), 'la'), '.');
-    examples.append(row);
-  }
-  model.append(examples);
-  const exampleWords = correctRound(round, round.prompts.map(prompt => prompt.model), round.words).words;
-  const words = element('ul');
-  for (const [index, { entry: [origin, wordClass, es] }] of exampleWords.entries()) {
-    const word = round.words[index];
-    const row = element('li');
-    row.append(element('strong', word, word === es ? 'es' : 'ca-valencia'),
-      ' · ' + wordClass + ' de ', element('i', origin, 'la'));
-    words.append(row);
-  }
-  model.append(words);
-  return model;
-}
-
 function familyDetails(base) {
   const family = families[base];
   const details = element('details');
-  details.append(element('summary', 'Consultar la familia de ' + base));
+  const summary = element('summary', 'Consultar la familia de ');
+  summary.append(element('i', base, 'la'));
+  details.append(summary);
   const list = element('ul');
   for (const [lemma, infinitive, prefix, gloss] of [[base], ...family.compounds]) {
     const row = element('li');
@@ -269,8 +287,8 @@ function familyDetails(base) {
       const derivatives = element('ul');
       for (const [, wordClass, es, val] of words) {
         const item = element('li');
-        item.append(element('span', es, 'es'));
-        if (val && val !== es) item.append(' / ', element('span', val, 'ca-valencia'));
+        item.append(element('i', es, 'es'));
+        if (val && val !== es) item.append(' / ', element('i', val, 'ca-valencia'));
         item.append(' (' + wordClass + ')');
         derivatives.append(item);
       }
@@ -299,24 +317,38 @@ function showResult() {
   review.open = correction.points < compoundChecks.length + correction.words.length || identified < round.prompts.length;
   review.append(element('summary', 'Revisar mis respuestas'), reviewBases());
   for (const [i, { base }] of round.prompts.entries()) {
-    review.append(reviewList('Compuestos de ' + base, compoundAnswers[i], correction.compounds[i], true));
+    review.append(reviewList('Compuestos de ', compoundAnswers[i], correction.compounds[i], true, base));
   }
   review.append(reviewList('Derivados', wordAnswers, correction.words));
-  solutionContent.replaceChildren(review, renderModel(), ...round.prompts.map(({ base }) => familyDetails(base)));
+  solutionContent.replaceChildren(review, renderModel(round), ...round.prompts.map(({ base }) => familyDetails(base)));
   setPhase(3);
 }
 
-const unitPicker = byId('practice-unit');
 function populateRounds() {
-  activeRounds = isLatinI ? rounds.filter(candidate => !candidate.source &&
-    candidate.prompts.every(({base}) => latin1Units[base] &&
-      (unitPicker.value === 'all' || latin1Units[base] <= Number(unitPicker.value)))) : rounds;
-  roundPicker.replaceChildren(...activeRounds.map(({label}) => element('option', label)));
+  activeRounds = eligibleRounds({ latinI: isLatinI, unit: state.unit, family: state.family });
+  roundPicker.replaceChildren(...groupRounds(activeRounds).map(group => {
+    const optgroup = element('optgroup');
+    optgroup.label = group.label;
+    for (const candidate of group.rounds) {
+      const option = element('option', candidate.label);
+      option.value = candidate.id;
+      optgroup.append(option);
+    }
+    return optgroup;
+  }));
+  if (activeRounds.some(candidate => candidate.id === state.round)) roundPicker.value = state.round;
   renderRound();
 }
+
+function populateFamilies() {
+  const available = [...new Set(eligibleRounds({ latinI: isLatinI, unit: state.unit })
+    .flatMap(candidate => candidate.prompts.map(({ base }) => base)))].sort((a, b) => a.localeCompare(b, 'la'));
+  familyPicker.replaceChildren(new Option('Todas las familias', 'all'),
+    ...available.map(base => new Option((families[base].lemma ?? base) + ' · ' + families[base].meaning, base)));
+  if (!available.includes(state.family)) state.family = 'all';
+  familyPicker.value = state.family;
+}
 if (isLatinI) {
-  byId('study-link').href = './estudio.html?subject=lat1';
-  byId('practice-mode-link').href = './index.html?subject=lat1';
   byId('module-context').textContent = 'Latín I · Formación de palabras';
   byId('practice-unit-wrap').hidden = false;
   for (let unit = 2; unit <= 10; unit++) {
@@ -324,8 +356,14 @@ if (isLatinI) {
     option.value = String(unit);
     unitPicker.append(option);
   }
-  unitPicker.addEventListener('change', populateRounds);
+  unitPicker.value = state.unit;
+  unitPicker.addEventListener('change', () => {
+    state.unit = unitPicker.value;
+    populateFamilies();
+    populateRounds();
+  });
 }
+familyPicker.addEventListener('change', () => { state.family = familyPicker.value; populateRounds(); });
 roundPicker.addEventListener('change', () => renderRound());
 byId('edit').addEventListener('click', () => setPhase(1));
 byId('retry').addEventListener('click', () => renderRound(true));
@@ -366,5 +404,6 @@ form.addEventListener('submit', event => {
   }
 });
 
+populateFamilies();
 populateRounds();
 practice.hidden = false;

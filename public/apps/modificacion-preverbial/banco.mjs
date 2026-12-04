@@ -289,6 +289,9 @@ export const families = {
 
 export const rounds = [
   {
+    id: 'pau-cv-2025-junio',
+    kind: 'exam',
+    exam: { year: 2025, session: 'junio', reserve: false, region: 'Comunitat Valenciana' },
     label: 'Junio 2025',
     source: 'https://aula.academialallibreta.es/pluginfile.php/25647/mod_folder/content/0/016B%20-%20Lat%C3%ADn%20-%20junio%202025.pdf',
     prompts: [
@@ -298,6 +301,9 @@ export const rounds = [
     words: ['conferir', 'diferencia', 'preferente', 'atraure', 'extracció'],
   },
   {
+    id: 'pau-cv-2025-julio-reserva',
+    kind: 'exam',
+    exam: { year: 2025, session: 'julio', reserve: true, region: 'Comunitat Valenciana' },
     label: 'Julio 2025 · reserva',
     source: 'https://aula.academialallibreta.es/pluginfile.php/25647/mod_folder/content/0/016D%20-%20Lat%C3%ADn%20-%20julio%202025%20-%20reserva.pdf',
     prompts: [
@@ -307,6 +313,9 @@ export const rounds = [
     words: ['acceptar', 'recepción', 'incipient', 'impugnar', 'repugnància'],
   },
   {
+    id: 'pau-cv-2026-modelo',
+    kind: 'model',
+    exam: { year: 2026, session: 'modelo', reserve: false, region: 'Comunitat Valenciana' },
     label: 'Modelo PAU 2026',
     source: 'https://aula.academialallibreta.es/pluginfile.php/217651/mod_folder/content/0/LATI%20Model%20dEx%C3%A0men%20PAU%202026.pdf',
     prompts: [
@@ -437,4 +446,13 @@ for (const [index,[base,form,lemma,model,words]] of [...latin2Models,...latin2Bl
     prompts:[first.prompt,{base,form,lemma,model}],
     words:[...first.words,...words],
   });
+}
+
+// Los enlaces identifican cada ejercicio por sus formas, no por su posición.
+// Solo los tres documentos anteriores tienen procedencia PAU registrada.
+const roundSlug = value => value.normalize('NFD').replace(/\p{M}/gu, '')
+  .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+for (const round of rounds) {
+  round.id ??= 'practica-' + round.prompts.map(({ base, form }) => roundSlug(base + '-' + form)).join('--');
+  round.kind ??= 'practice';
 }
