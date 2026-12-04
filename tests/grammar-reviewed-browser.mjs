@@ -67,6 +67,41 @@ try{
  const fifth=new URL(await page.locator('#u5-tema1 .grammar-practice-link').getAttribute('href'));
  assert.equal(fifth.searchParams.get('unit'),'5');assert.equal(fifth.searchParams.get('kind'),'adjetivo');
  assert.equal(await page.locator('#u5-tema1 .grammar-practice-link').count(),1,'No duplicar enlaces al reconstruir el curso');
+ // Un enlace copiado de una unidad anterior debe abrir su acordeón al entrar directamente.
+ await page.locator('#unit-buttons [data-unit="6"]').click();
+ await page.locator('#u6-tema1 .grammar-copy-link').first().waitFor();
+ assert.equal(await page.locator('#u5-tema1').evaluate(x=>x.open),false,'La UD5 empieza cerrada al consultar la UD6');
+ await page.locator('#u5-tema1 > summary').click({position:{x:20,y:20}});
+ const subsection=page.locator('#u5-tema1 h3').first();
+ await subsection.locator(':scope > .grammar-copy-link').click();
+ const copiedSubsection=await page.evaluate(()=>navigator.clipboard.readText());
+ const anchor=await subsection.getAttribute('id');
+ assert.equal(new URL(copiedSubsection).hash,'#'+anchor);
+ assert.equal(new URL(copiedSubsection).searchParams.get('unidad'),'6');
+ const direct=await context.newPage();direct.on('pageerror',error=>errors.push(error.message));
+ await direct.goto(copiedSubsection);
+ await direct.locator('[id="'+anchor+'"]').waitFor({state:'attached'});
+ await direct.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ const landing=await direct.locator('[id="'+anchor+'"]').evaluate(target=>{
+  const rect=target.getBoundingClientRect();let current=target,ancestorsOpen=true;
+  while(current){if(current.matches('details')&&!current.open)ancestorsOpen=false;current=current.parentElement;}
+  return{ancestorsOpen,visible:rect.bottom>0&&rect.top<innerHeight,scrollY};
+ });
+ assert.equal(landing.ancestorsOpen,true,'El enlace directo abre todos los details del subapartado de UD5');
+ assert.equal(landing.visible,true,'El enlace directo desplaza hasta el encabezado creado por JS');
+ assert.ok(landing.scrollY>0,'El enlace directo no deja la página en su inicio');
+ await direct.locator('#u5-tema1 > summary').click({position:{x:20,y:20}});
+ await direct.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ assert.equal(await direct.locator('#u5-tema1').evaluate(x=>x.open),false,'La restauración no impide cerrar después el acordeón');
+ const nextAnchor=await direct.locator('#u5-tema2 h3').first().getAttribute('id');
+ await direct.evaluate(id=>{location.hash=id;},nextAnchor);
+ await direct.waitForFunction(()=>document.querySelector('#u5-tema2').open);
+ assert.equal(await direct.locator('[id="'+nextAnchor+'"]').evaluate(x=>{
+  const rect=x.getBoundingClientRect();return rect.bottom>0&&rect.top<innerHeight;
+ }),true,'Cambiar el fragmento también abre y muestra el subapartado');
+ await direct.close();
+ await page.locator('#unit-buttons [data-unit="5"]').click();
+ await page.locator('#u5-tema1 .grammar-practice-link').waitFor();
  // Sin API de portapapeles: el enlace sigue disponible en un campo seleccionable.
  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true}));
  await page.locator('#u5-tema1 > summary > .grammar-copy-link').click();
@@ -81,7 +116,7 @@ try{
  await page.locator('.grammar-toc').waitFor();
  assert.equal(await page.locator('.grammar-practice-link').count(),0,'No enlazar Griego II con ejercicios de otro curso');
  assert.deepEqual(errors,[]);
- console.log('Gramática: móvil, tablas, cursivas, copia/fallback, cambios de unidad y ES/VAL verificados.');
+ console.log('Gramática: móvil, tablas, cursivas, copia/fallback, enlaces directos a subapartados, cambios de unidad y ES/VAL verificados.');
 }finally{
  await browser?.close();
  if(server)await new Promise(ok=>server.close(ok));

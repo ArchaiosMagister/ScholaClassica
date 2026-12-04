@@ -53,6 +53,7 @@ function initializeGrammarReader(){
  const course=document.getElementById('course-content');
  const page=location.pathname.split('/').pop()||'index.html';
  const tableStates=new WeakMap(),copyFallbacks=new WeakMap();let queued=false,copyNotice;
+ let restoredFragmentTarget=null,restoredFragmentHash='';
 
  function labelOf(element){return element.querySelector('.lesson-title')?.textContent.trim()||
   [...element.childNodes].filter(node=>node.nodeType===3||!node.classList?.contains('grammar-copy-link'))
@@ -75,6 +76,22 @@ function initializeGrammarReader(){
   const base=(prefix?prefix+'-':'')+grammarHeadingId(label);let id=base,n=2;
   while(document.getElementById(id))id=base+'-'+n++;
   target.id=id;return id;
+ }
+
+ // Los subapartados reciben su ID después de cargar el currículo: el salto nativo
+ // puede haber ocurrido antes. Abrimos los acordeones una vez por destino creado.
+ function openFragmentTarget(){
+  const hash=location.hash;
+  if(!hash){restoredFragmentTarget=null;restoredFragmentHash='';return null;}
+  let id;try{id=decodeURIComponent(hash.slice(1));}catch{return null;}
+  const target=document.getElementById(id);
+  if(!target||!main.contains(target)||
+    (target===restoredFragmentTarget&&hash===restoredFragmentHash))return null;
+  restoredFragmentTarget=target;restoredFragmentHash=hash;
+  for(let ancestor=target;ancestor;ancestor=ancestor.parentElement){
+   if(ancestor.matches('details'))ancestor.open=true;
+  }
+  return target;
  }
 
  async function copySection(target,button){
@@ -178,13 +195,16 @@ function initializeGrammarReader(){
     practice(article,{language:document.documentElement.dataset.language||'latin',year:'2',page});
    }
   }
+  const fragmentTarget=openFragmentTarget();
   for(const wrap of main.querySelectorAll('.table-wrap'))tableHint(wrap);
+  fragmentTarget?.scrollIntoView({block:'start',behavior:'instant'});
   observer?.observe(main,{childList:true,subtree:true});
  }
  function schedule(){if(!queued){queued=true;requestAnimationFrame(enhance);}}
  const resize=typeof ResizeObserver==='function'?new ResizeObserver(schedule):null;
  const observer=typeof MutationObserver==='function'?new MutationObserver(schedule):null;
  window.addEventListener('resize',schedule,{passive:true});
+ window.addEventListener('hashchange',()=>{restoredFragmentTarget=null;schedule();});
  main.addEventListener('toggle',schedule,true);
  document.fonts?.ready.then(schedule);
  enhance();
