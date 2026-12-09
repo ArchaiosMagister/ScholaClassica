@@ -1,5 +1,5 @@
 import { families, rounds } from './banco.mjs';
-import { availablePrefixes, normalizePrefix, pauRounds, sessionKey } from './catalog.mjs';
+import { availablePrefixes, normalizePrefix, studyPauRounds, sessionKey } from './catalog.mjs';
 
 const defaults = Object.freeze({ subject: 'lat2', unit: 'all', family: 'all', prefix: 'all',
   q: '', view: 'familias', year: 'all', session: 'all', kind: 'all', round: '' });
@@ -14,10 +14,11 @@ export function readState(search = '') {
   if (availablePrefixes().includes(prefix)) state.prefix = prefix;
   state.q = (params.get('q') ?? '').slice(0, 160);
   if (state.subject !== 'lat1' && params.get('view') === 'pau') state.view = 'pau';
-  if (pauRounds().some(round => String(round.exam.year) === params.get('year'))) state.year = params.get('year');
-  if (pauRounds().some(round => sessionKey(round) === params.get('session'))) state.session = params.get('session');
+  if (studyPauRounds().some(round => String(round.exam.year) === params.get('year'))) state.year = params.get('year');
+  if (studyPauRounds().some(round => sessionKey(round) === params.get('session'))) state.session = params.get('session');
   if (['exam', 'model'].includes(params.get('kind'))) state.kind = params.get('kind');
-  if (rounds.some(round => round.id === params.get('round'))) state.round = params.get('round');
+  if (rounds.some(round => round.id === params.get('round')) ||
+      (state.view === 'pau' && studyPauRounds().some(round => round.id === params.get('round')))) state.round = params.get('round');
   return state;
 }
 

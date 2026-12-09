@@ -11,20 +11,25 @@ export function renderExamContext(round, { practice = false, document: doc = glo
   const groups = round.exam?.sourceGroups;
   const alternatives = groups?.some(group => group.options.length > 1);
   const reading = round.exam?.reading;
-  if (!alternatives && !reading) return null;
+  const flexible = round.exam?.flexibleTotal;
+  if (!alternatives && !reading && !flexible) return null;
   const context = el(doc, 'section');
   context.className = 'exam-context';
   context.setAttribute('aria-label', 'Contexto del enunciado PAU');
   const heading = el(doc, 'p');
   heading.append(el(doc, 'strong', 'Sobre el enunciado'));
   context.append(heading);
+  if (flexible) {
+    context.append(el(doc, 'p', 'El enunciado pide al menos cinco compuestos en total, sin fijar el reparto por base, y cinco palabras evolucionadas. El reparto de esta solución es una propuesta.'));
+  }
   if (alternatives) {
     const list = el(doc, 'ul');
-    for (const { count, options } of groups) {
-      const item = el(doc, 'li', count + ' compuestos a partir de ');
-      options.forEach(({ form }, index) => {
+    for (const { count, options, minimum } of groups) {
+      const item = el(doc, 'li', (minimum ? 'Al menos ' : '') + count + ' compuestos a partir de ');
+      options.forEach(({ form, text }, index) => {
         if (index) item.append(' y/o ');
         item.append(el(doc, 'i', form, 'la'));
+        if (text) item.append(' (texto ' + text + ')');
       });
       item.append('.');
       list.append(item);
@@ -34,7 +39,7 @@ export function renderExamContext(round, { practice = false, document: doc = glo
       if (index) choice.append(' y ');
       choice.append(el(doc, 'i', form, 'la'));
     });
-    choice.append('; son también las formas de la práctica guiada.');
+    choice.append(round.studyOnly ? '.' : '; son también las formas de la práctica guiada.');
     context.append(list, choice);
   }
   if (reading) {

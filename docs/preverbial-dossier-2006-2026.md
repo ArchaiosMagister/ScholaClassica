@@ -1,0 +1,18 @@
+# Archivo PAU 2006–2026: dossier docente
+
+El PDF aportado por el profesor contiene 56 páginas, correspondientes a 44 exámenes. Huella SHA-256: `b1b3b640e3418096e0bdc19a197cc76fe93ae5fd2188596adcc7d59fa2d74578`. No se publica el PDF ni se reproducen íntegramente los textos de los exámenes. La página que figura en cada ficha es la página del dossier, no la numeración impresa.
+
+- 2006–2019: 28 convocatorias, dos opciones por convocatoria (56 fichas).
+- 2020–2024: diez convocatorias con dos grupos de formas elegibles (10 fichas). Se conservan los números de texto, incluidos los dos del texto 1 de julio de 2022 y los dos del mismo texto en cada grupo de julio de 2023.
+- 2025–2026: seis exámenes, incluidas las dos reservas de 2025 (6 fichas).
+- Total: 72 fichas procedentes del dossier. Dieciocho ya existían; se mantienen su URL original y su solución. Se añaden 54 fichas de estudio; con el modelo y el solapamiento de 2026, 74 fichas en el catálogo, correspondientes a 46 documentos, 45 exámenes y un modelo. No se amplía el sorteo de 125 rondas.
+
+Los exámenes de 2006–2009 piden cinco compuestos en total, sin reparto fijo. Se ofrece una distribución de ejemplo. Desde 2010 se respeta el reparto 3 + 2. Para las preguntas con cuatro formas, el catálogo proporciona ejemplos individuales y parejas completas cuando es posible; las parejas de una misma familia no se fuerzan a cumplir la diversidad de clases. Se conserva la formulación original en casos de discrepancia entre la pregunta y el fragmento (premeret / premeretur, veniret).
+
+## Casos especiales y complementos de consulta
+
+- *duplicavit*: denominativo de *duplex*, relacionado con *plico*; véanse [duplico](https://logeion.org/duplico), [duplex](https://logeion.org/duplex), [complico](https://logeion.org/complico), DLE [aplicación](https://dle.rae.es/aplicación), [explicar](https://dle.rae.es/explicar), [complicar](https://dle.rae.es/complicar). No se presenta du- como preverbio.
+- *incensis*: *incendo*, familia de la raíz histórica cand- / cend-; cf. [incendo](https://classics.andrewgadsden.com/lewisandshort/entry/n22294), [accendo](https://www.alatius.com/ls/index.php?l=accendo), [succendo](https://logeion.org/succendo), Gaffiot 2016, s. vv. El DLE registra [encender](https://dle.rae.es/encender) de *incendĕre* e [incendio](https://dle.rae.es/incendio) de *incendium*. Se evita inventar una base simple de uso corriente. 
+- *imperant*: *impero* históricamente in- + *paro* ([Lewis & Short](https://cld.bbaw.de/lemma/lat/impero)).
+- Para completar las cinco palabras con diversidad de clases se añaden al léxico de consulta, sin modificar el inventario general de práctica, los siguientes derivados contrastados con el DLE: [portátil](https://dle.rae.es/portátil) (*porto* → *portatus* → lat. mediev. *portatilis*); [consecuente](https://dle.rae.es/consecuente) (*consequor* → *consequens*); [conveniente](https://dle.rae.es/conveniente) (*convenio* → *conveniens*); [evasivo](https://dle.rae.es/evasivo) (*evado* → *evasus* + -ivo); [aditivo](https://dle.rae.es/aditivo) (*addo* → *additus* → lat. tardío *additivus*); [constitutivo](https://dle.rae.es/constitutivo) (*constituo* → *constitutus* → *constitutivus*); [devastador](https://dle.rae.es/devastador) (*devasto* → *devastator*). [móvil](https://dle.rae.es/móvil) (*moveo* → *mobilis*) completa la alternativa de septiembre de 2020. No se inventan equivalentes valencianos no cotejados.
+- Los modelos son propuestas docentes, no solucionarios oficiales. El verificador de estudio comprueba cinco compuestos distintos, cinco palabras distintas, pertenencia a las familias y diversidad de clases dentro de cada familia. La comprobación de la procedencia se apoya en el banco existente y los complementos documentados.
