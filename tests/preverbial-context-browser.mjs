@@ -37,14 +37,14 @@ try {
 
   await page.goto(base + 'estudio.html?view=pau');
   await waitStudy();
-  assert.equal(await page.locator('#pau-entries article').count(), 15);
-  assert.equal(await page.locator('#pau-entries details[open]').count(), 15);
+  assert.equal(await page.locator('#pau-entries article').count(), 20);
+  assert.equal(await page.locator('#pau-entries details[open]').count(), 20);
   const documentKinds = await page.locator('.pau-kind').allTextContents();
-  assert.equal(documentKinds.filter(kind => kind === 'Examen PAU').length, 14);
+  assert.equal(documentKinds.filter(kind => kind === 'Examen PAU').length, 19);
   assert.equal(documentKinds.filter(kind => kind === 'Modelo PAU').length, 1);
   assert.deepEqual(await page.locator('#pau-year option').evaluateAll(options =>
     options.map(option => option.value).filter(value => value !== 'all').sort()),
-  ['2021', '2022', '2023', '2024', '2025', '2026']);
+  ['2018', '2020', '2021', '2022', '2023', '2024', '2025', '2026']);
   await noOverflow();
   await page.selectOption('#pau-year', '2025');
   assert.equal(await page.locator('#pau-entries article').count(), 4);
@@ -202,8 +202,8 @@ try {
       await offlineContext.setOffline(true);
       await offlinePage.goto(base + 'estudio.html?view=pau');
       await offlinePage.waitForFunction(() => document.getElementById('study-count')?.textContent);
-      assert.equal(await offlinePage.locator('#pau-entries article').count(), 15);
-      assert.equal(await offlinePage.locator('#pau-entries .worked-solution[open]').count(), 15);
+      assert.equal(await offlinePage.locator('#pau-entries article').count(), 20);
+      assert.equal(await offlinePage.locator('#pau-entries .worked-solution[open]').count(), 20);
       const assets = await offlinePage.evaluate(async () => Promise.all(
         ['../../style.css', '../../theme.js', '../../icons/icon.svg'].map(async path => {
           const response = await fetch(new URL(path, location.href), { cache: 'reload' });
@@ -215,7 +215,7 @@ try {
       await offlinePage.waitForSelector('#practice:not([hidden])');
       assert.equal(await offlinePage.locator('#bases .base-field').count(), 2);
       assert.equal(await offlinePage.locator('#round option').count(), 125);
-      console.log('Preverbial offline: 15 soluciones, 125 rondas, estilo, tema, icono y regreso a práctica sin worker del portal comprobados.');
+      console.log('Preverbial offline: 20 soluciones de estudio, 125 rondas, estilo, tema, icono y regreso a práctica sin worker del portal comprobados.');
     } finally { await offlineContext.close(); }
   }
   assert.deepEqual(errors, []);

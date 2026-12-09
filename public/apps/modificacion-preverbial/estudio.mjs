@@ -1,7 +1,9 @@
+import { formationNotesFor } from './formation-notes.mjs';
+import { renderAlternativeModels } from './pau-alternatives.mjs';
 import { latin1Units } from './banco.mjs';
 import { studyFamilies, familyOrigins } from './study.mjs';
 import { availablePrefixes, eligibleRounds, familyExercises, normalizeStudy,
-  pauRounds, sessionKey, sessionLabel } from './catalog.mjs';
+  studyPauRounds as pauRounds, sessionKey, sessionLabel } from './catalog.mjs';
 import { baseAnalysis, renderModel } from './solution.mjs';
 import { readState, stateSearch, modeUrl } from './state.mjs';
 import { installStudyActions } from './study-actions.mjs';
@@ -35,7 +37,7 @@ function el(tag, text, lang) {
   return node;
 }
 
-function originCard(origin) {
+function originCard(origin, base) {
   const card = el('li');
   card.className = 'study-origin';
   const heading = el('h3');
@@ -47,6 +49,8 @@ function originCard(origin) {
     formation.append(origin.compositionLabel + ': ', el('i', origin.prefix + (origin.compositionLabel === 'Preverbio' ? '-' : ''), 'la'));
     card.append(formation);
   }
+  const notes = formationNotesFor({ base, lemma: origin.lemma });
+  if (notes.length) { const note = el('p', notes.join(' ')); note.className = 'formation-note'; card.append(note); }
   card.append(el('p', origin.meaning));
   if (!origin.derivatives.length) {
     card.append(el('p', 'Sin derivados recogidos en este banco.'));
@@ -95,7 +99,7 @@ function familyCard(base, family) {
   }
   const origins = el('ul');
   origins.className = 'study-origins';
-  origins.append(...familyOrigins(base, family).map(originCard));
+  origins.append(...familyOrigins(base, family).map(origin => originCard(origin, base)));
   details.append(origins);
   if (family.reservedCompounds?.length) {
     const section = el('section');
@@ -132,11 +136,15 @@ function pauCard(round) {
   source.target = '_blank';
   source.rel = 'noopener';
   source.setAttribute('aria-label', 'Ver enunciado de ' + round.label + ' (se abre en otra pestaña)');
-  actions.append(practice, source);
+  if (!round.studyOnly) actions.append(practice);
+  actions.append(source);
+  if (round.studyOnly) card.append(el('p', 'Archivo histórico · solo estudio. Transcripción textual del PDF oficial.'));
   card.append(actions);
   const examContext = renderExamContext(round);
   if (examContext) card.append(examContext);
   card.append(renderModel(round, { expanded: true, headingLevel: 4 }));
+  const alternatives = renderAlternativeModels(round);
+  if (alternatives) card.append(alternatives);
   return card;
 }
 
@@ -168,6 +176,10 @@ function syncLocation() {
 
 function render() {
   const pau = state.view === 'pau';
+  for (const item of document.querySelectorAll('#preverbial-theory [data-base]')) {
+    const ud = latin1Units[item.dataset.base];
+    item.hidden = latinI && (!ud || (state.unit !== 'all' && ud > Number(state.unit)));
+  }
   byId('families-view').setAttribute('aria-pressed', String(!pau));
   byId('pau-view').setAttribute('aria-pressed', String(pau));
   byId('study-prefix-wrap').hidden = pau;
@@ -176,7 +188,7 @@ function render() {
   byId('pau-results').hidden = !pau;
   byId('study-title').textContent = pau ? 'PAU resueltas' : 'Estudia las familias verbales';
   byId('study-intro').textContent = pau
-    ? 'Consulta los ejercicios documentados disponibles, con una solución posible para cada uno. Los modelos se identifican por separado. Esta consulta no puntúa.'
+    ? 'Consulta los ejercicios por año, convocatoria y opción. Las alternativas del enunciado también tienen ejemplos de resolución. Los modelos se identifican por separado. Esta consulta no puntúa.'
     : 'Consulta los verbos simples, sus compuestos con preverbio y sus derivados en castellano y valenciano. Esta consulta no puntúa.';
   if (pau) {
     const matches = pauRounds({ year: state.year, session: state.session, kind: state.kind,

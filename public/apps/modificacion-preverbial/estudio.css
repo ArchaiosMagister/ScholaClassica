@@ -77,3 +77,12 @@
   #study-print-output .study-print-selection-link { padding-top: .5rem; border-top: 1px solid #bbb; }
   #study-print-output a { text-decoration: none; }
 }
+
+.preverbial .preverbial-theory { margin: .75rem 0; }
+.preverbial .preverbial-theory > summary, .preverbial .pau-alternatives > summary { cursor: pointer; font-weight: 700; }
+.preverbial .preverbial-theory h3 { margin: .7rem 0 .25rem; }
+.preverbial .preverbial-theory p, .preverbial .preverbial-theory li, .preverbial .pau-alternatives li, .preverbial .pau-alternatives p { overflow-wrap: anywhere; }
+.preverbial .formation-note { font-size: .9em; }
+.preverbial .pau-alternatives { margin-top: .65rem; border-top: 1px solid var(--line); padding-top: .65rem; }
+.preverbial .pau-alternatives h4 { margin: .6rem 0 .25rem; }
+.preverbial .pau-alternatives li > p { margin: .2rem 0 .5rem; }

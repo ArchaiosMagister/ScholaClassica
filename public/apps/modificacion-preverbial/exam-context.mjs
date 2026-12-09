@@ -22,9 +22,10 @@ export function renderExamContext(round, { practice = false, document: doc = glo
     const list = el(doc, 'ul');
     for (const { count, options } of groups) {
       const item = el(doc, 'li', count + ' compuestos a partir de ');
-      options.forEach(({ form }, index) => {
+      options.forEach(({ form, text }, index) => {
         if (index) item.append(' y/o ');
         item.append(el(doc, 'i', form, 'la'));
+        if (text) item.append(' (texto ' + text + ')');
       });
       item.append('.');
       list.append(item);
@@ -34,7 +35,7 @@ export function renderExamContext(round, { practice = false, document: doc = glo
       if (index) choice.append(' y ');
       choice.append(el(doc, 'i', form, 'la'));
     });
-    choice.append('; son también las formas de la práctica guiada.');
+    choice.append(round.studyOnly ? '.' : '; son también las formas de la práctica guiada.');
     context.append(list, choice);
   }
   if (reading) {

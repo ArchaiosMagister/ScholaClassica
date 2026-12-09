@@ -1,3 +1,4 @@
+import { archivedPauRounds } from './pau-archive.mjs';
 import { families, rounds, latin1Units } from './banco.mjs';
 
 export const normalizeStudy = value => String(value ?? '').normalize('NFD')
@@ -22,13 +23,13 @@ export function groupRounds(items) {
 }
 
 export const sessionKey = round => round.exam ?
-  round.exam.session + (round.exam.variant === 'solapamiento' ? '-solapamiento' : round.exam.reserve ? '-reserva' : '') : '';
+  round.exam.session + (round.exam.variant === 'solapamiento' ? '-solapamiento' : round.exam.reserve ? '-reserva' : '') + (round.exam.option ? '-' + round.exam.option.toLowerCase() : '') : '';
 
 export function sessionLabel(round) {
   if (!round.exam) return '';
   const session = round.exam.session;
   return session.charAt(0).toUpperCase() + session.slice(1) +
-    (round.exam.variant === 'solapamiento' ? ' · solapamiento' : round.exam.reserve ? ' · reserva' : '');
+    (round.exam.variant === 'solapamiento' ? ' · solapamiento' : round.exam.reserve ? ' · reserva' : '') + (round.exam.option ? ' · opción ' + round.exam.option : '');
 }
 
 export function sourceOptions(round) {
@@ -36,9 +37,9 @@ export function sourceOptions(round) {
   return [...new Map(options.map(option => [option.form + ':' + option.base, option])).values()];
 }
 
-export function pauRounds({ year = 'all', session = 'all', kind = 'all', family = 'all', query = '' } = {}) {
+function filterPauRounds(items, { year = 'all', session = 'all', kind = 'all', family = 'all', query = '' } = {}) {
   const terms = normalizeStudy(query).split(/\s+/).filter(Boolean);
-  return rounds.filter(round => {
+  return items.filter(round => {
     if (!round.source || !round.exam || !['exam', 'model'].includes(round.kind)) return false;
     if (year !== 'all' && round.exam.year !== Number(year)) return false;
     if (session !== 'all' && sessionKey(round) !== session) return false;
@@ -55,8 +56,11 @@ export function pauRounds({ year = 'all', session = 'all', kind = 'all', family 
     Number(Boolean(a.exam.reserve || a.exam.variant)) - Number(Boolean(b.exam.reserve || b.exam.variant)));
 }
 
+export function pauRounds(filters) { return filterPauRounds(rounds, filters); }
+export function studyPauRounds(filters) { return filterPauRounds([...rounds, ...archivedPauRounds], filters); }
+
 export function familyExercises(base) {
-  return rounds.flatMap(round => sourceOptions(round).filter(prompt => prompt.base === base)
+  return [...rounds, ...archivedPauRounds].flatMap(round => sourceOptions(round).filter(prompt => prompt.base === base)
     .map(prompt => ({ round, prompt })));
 }
 

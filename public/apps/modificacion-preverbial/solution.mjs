@@ -1,3 +1,4 @@
+import { formationNotesFor } from './formation-notes.mjs';
 import { families } from './banco.mjs';
 import { correctRound } from './corrector.mjs';
 
@@ -60,6 +61,8 @@ export function renderModel(round, { expanded = false, headingLevel = 3, documen
         el(doc, 'i', prompt.formation.prefix + (prompt.formation.kind === 'preverb' ? '-' : ''), 'la'), '.');
       row.append(formation, ' ');
     }
+    const notes = formationNotesFor(prompt);
+    if (notes.length) row.append(el(doc, 'span', notes.join(' ') + ' '));
     row.append('Compuestos como ', el(doc, 'i', prompt.model.join(', '), 'la'), '.');
     examples.append(row);
   }
