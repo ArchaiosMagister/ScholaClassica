@@ -98,13 +98,14 @@ function rememberStudyAccess(course,id){
 // Registrar solo el curso y el identificador de la herramienta, nunca respuestas.
 document.addEventListener('click',event=>{
   const anchor=event.target?.closest?.('#accesos a[href], #panel-lenguas a[href], #panel-herramientas a[href]');
-  if(!anchor||anchor.origin!==window.location.origin)return;
+  if(!anchor)return;
   const selectedUrl=new URL(anchor.href);
   const matches=[];
   for(const [course,modules] of Object.entries(STUDY_CATALOG)){
     for(const module of modules){
       if(module.external&&module.id!=='syntaxis')continue;
       const moduleUrl=new URL(module.href,window.location.href);
+      if(moduleUrl.origin!==anchor.origin)continue;
       // Tanto el acceso al glosario como a practicar pertenecen al itinerario.
       const withinStudyModule=['etymologicon','modificacion-preverbial'].includes(module.id)&&
         anchor.pathname.startsWith(moduleUrl.pathname.replace(/index\.html$/,''));

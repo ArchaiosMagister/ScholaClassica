@@ -37,8 +37,11 @@ try{
  assert.equal(await page.locator('#panel-herramientas .card').count(),9);
  const quickLinks=page.getByRole('navigation',{name:'Recursos de estudio'});
  const quickPreverbial=quickLinks.getByRole('link',{name:/Modificación preverbial/});
+ const quickSyntaxis=quickLinks.getByRole('link',{name:/Syntaxis Análisis de textos/});
+ assert.equal(await quickSyntaxis.getAttribute('href'),'https://archaiosmagister.github.io/Syntaxis/');
+ assert.equal(await quickSyntaxis.getAttribute('target'),'_blank');
  const portalUpdate=page.getByRole('button',{name:'Actualizar ScholaClassica',exact:true});
- assert.equal(await quickLinks.getByRole('link').count(),9);
+ assert.equal(await quickLinks.getByRole('link').count(),10);
  await page.locator('.hero-image').evaluate(image=>image.decode());
  for(const [width,height] of [[320,760],[390,844],[768,900]]){
    await page.setViewportSize({width,height});
@@ -86,7 +89,7 @@ try{
  const offline=await page.goto(base+prefix,{waitUntil:'load'});
  assert.equal(offline.status(),200,'Portada inaccesible sin red en subruta Pages');
  assert.equal(await page.locator('#study-course').count(),1);
- assert.equal(await quickLinks.getByRole('link').count(),9);
+ assert.equal(await quickLinks.getByRole('link').count(),10);
  const modes=page.locator('#portal-theme');
  await modes.selectOption('oled');
  assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).backgroundColor),
@@ -95,6 +98,11 @@ try{
  // Latín I abre una ronda de práctica y conserva su propio último acceso.
  await page.locator('#study-course').selectOption('lat1');
  assert.equal(new URL(await quickPreverbial.getAttribute('href'),base+prefix).searchParams.get('subject'),'lat1');
+ assert.equal(await quickSyntaxis.getAttribute('href'),'https://archaiosmagister.github.io/Syntaxis/?course=la');
+ // Record the actual quick shortcut without navigating to the independent live app.
+ await quickSyntaxis.evaluate(a=>a.addEventListener('click',e=>e.preventDefault(),{once:true}));
+ await quickSyntaxis.click();
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('scholaclassica-itinerario-v1')).last.lat1),'syntaxis');
  await page.locator('[data-study-tool="modificacion-preverbial"]').click();
  await page.waitForURL(url=>url.pathname===prefix+'apps/modificacion-preverbial/index.html'&&url.searchParams.get('subject')==='lat1');
  assert.match(await page.locator('#module-context').textContent(),/Latín I · Formación de palabras/);
