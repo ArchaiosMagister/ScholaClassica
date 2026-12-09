@@ -147,3 +147,7 @@ Se ha conciliado un **lote cerrado de ocho sustantivos de Griego I** (`ἵππο
 Desde **Griego I UD5** se habilitan «Escribir artículo + sustantivo + adjetivo» y «Declinar artículo + sustantivo + adjetivo». Las formas se construyen solo cruzando casillas de tres paradigmas documentados con igual género, caso y número, y aceptan las **dos posiciones atributivas correctas**, por ejemplo `ὁ ἀγαθὸς ἵππος` y `ὁ ἵππος ὁ ἀγαθός`. No se admite como atributiva la secuencia `ὁ ἵππος ἀγαθός` sin artículo repetido. El sistema respeta la conversión contextual de agudo en grave, y distingue los errores ortográficos al escribir.
 
 Los datos de UniMorph conservan su atribución y licencia **CC BY-SA 3.0**, con [aviso de licencia propio](public/morfologia/data/LICENSE-SUSTANTIVOS-GRIEGOS.md). El contraste es verificable automáticamente, pero **no equivale a una revisión docente individual**: la procedencia y esa limitación permanecen registradas en cada ficha. Los repositorios de origen se consultan solo en lectura. Las nuevas modalidades funcionan sin conexión después de instalar la actualización.
+
+### Syntaxis
+
+[Syntaxis](https://archaiosmagister.github.io/Syntaxis/) se enlaza desde la portada, el catálogo y los itinerarios de Latín I y Griego I. Conserva su propia PWA, datos y caché; no es un módulo de la flota de actualizaciones de ScholaClassica. Los accesos por curso abren la última actividad de la lengua elegida.

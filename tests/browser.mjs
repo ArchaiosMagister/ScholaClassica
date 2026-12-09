@@ -121,7 +121,8 @@ try{
   assert.equal(await coursePicker.inputValue(),'','No debe haber asignatura por defecto la primera vez');
   assert.equal(await page.locator('.path-links a').count(),0);
   await coursePicker.selectOption('gr1');
-  assert.equal(await page.locator('.path-links a').count(),6);
+  assert.equal(await page.locator('.path-links a').count(),7);
+  assert.equal(await page.locator('[data-study-tool="syntaxis"]').getAttribute('href'),'https://archaiosmagister.github.io/Syntaxis/?course=grc');
   const quickVocab=page.locator('[data-quick-tool="vocabulario"]');
   assert.match(await quickVocab.getAttribute('href'),/subject=gr1$/);
   assert.ok((await page.locator('.path-links').textContent()).includes('Sintaxis y conceptos · Griego I'));
@@ -143,7 +144,8 @@ try{
   assert.equal(await page.locator('[data-study-tool="modificacion-preverbial"]').count(),1);
   assert.ok((await page.locator('.path-links').textContent()).includes('Práctica de morfología · Latín II'));
   await coursePicker.selectOption('lat1');
-  assert.equal(await page.locator('.path-links a').count(),8);
+  assert.equal(await page.locator('.path-links a').count(),9);
+  assert.equal(await page.locator('[data-study-tool="syntaxis"]').getAttribute('href'),'https://archaiosmagister.github.io/Syntaxis/?course=la');
   assert.equal(await page.locator('.path-links a[data-study-tool="latinismos"]').count(),1);
   await page.locator('.path-links a[data-study-tool="gramatica"]').click();
   await page.waitForURL(/\/apps\/gramatica\/curso\.html\?lengua=latin/);

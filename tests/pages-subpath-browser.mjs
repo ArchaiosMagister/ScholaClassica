@@ -34,7 +34,7 @@ try{
  const home=await page.goto(base+prefix,{waitUntil:'networkidle'});
  assert.equal(home.status(),200);
  assert.match(await page.title(),/ScholaClassica/);
- assert.equal(await page.locator('#panel-herramientas .card').count(),8);
+ assert.equal(await page.locator('#panel-herramientas .card').count(),9);
  const quickLinks=page.getByRole('navigation',{name:'Recursos de estudio'});
  const quickPreverbial=quickLinks.getByRole('link',{name:/Modificación preverbial/});
  const portalUpdate=page.getByRole('button',{name:'Actualizar ScholaClassica',exact:true});
@@ -248,7 +248,7 @@ try{
  assert.equal(await page.locator('#study-resume').getAttribute('href'),
    'apps/etymologicon/index.html');
  await page.locator('#study-course').selectOption('gr1');
- assert.equal(await page.locator('.path-links a').count(),6);
+ assert.equal(await page.locator('.path-links a').count(),7);
   assert.ok((await page.locator('.path-links').textContent()).includes('Sintaxis y conceptos · Griego I'));
  await page.locator('.path-links a[data-study-tool="etymologicon"]').click();
  await page.waitForURL(/\/ScholaClassica\/apps\/etymologicon\/index\.html$/);
