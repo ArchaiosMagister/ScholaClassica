@@ -6,8 +6,9 @@ const out=resolve(import.meta.dirname,'../dist');
 const read=p=>readFileSync(join(out,p),'utf8');
 test('Portada distingue recursos grecolatinos, latinos y griegos',()=>{
  const html=read('index.html'),css=read('style.css');
- assert.equal((html.match(/class="card mixed"/g)||[]).length,4);
- assert.equal((html.match(/class="mixed" href=/g)||[]).length,4);
+ assert.equal((html.match(/class="card mixed"/g)||[]).length,5);
+ assert.equal((html.match(/class="mixed" href=/g)||[]).length,5);
+ assert.match(html,/class="card mixed">\s*<p class="overline">Latín I y Griego I<\/p><h3>Syntaxis<\/h3>/);
  assert.match(html,/class="card latin">\s*<p class="overline">Evolución fonética/);
  assert.match(html,/class="card greek">\s*<p class="overline">Etimología/);
  const portal=css.split('/* Portada: identidad editorial neutra;')[1];

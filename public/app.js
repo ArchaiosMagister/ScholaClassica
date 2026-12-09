@@ -36,6 +36,7 @@ const STUDY_CATALOG=Object.freeze({
     {id:'vocabulario',label:'Vocabulario · Latín I',href:'apps/vocabulario/index.html?subject=lat1'},
     {id:'evolutio',label:'Evolución fonética',href:'apps/evolucion-fonetica/index.html'},
     {id:'repaso-gramatica',label:'Sintaxis y conceptos · Latín I',href:'apps/repaso-gramatica/index.html?subject=lat1'},
+    {id:'syntaxis',label:'Syntaxis · Análisis de textos · Latín I',href:'https://archaiosmagister.github.io/Syntaxis/?course=la',external:true},
     {id:'morfologia',label:'Práctica de morfología · Latín I',href:'apps/morfologia/index.html?subject=lat1'},
     {id:'modificacion-preverbial',label:'Modificación preverbial · Latín I',href:'apps/modificacion-preverbial/index.html?subject=lat1'},
     {id:'latinismos',label:'Latinismos · Latín I',href:'apps/latinismos/index.html'},
@@ -53,6 +54,7 @@ const STUDY_CATALOG=Object.freeze({
     {id:'vocabulario',label:'Vocabulario · Griego I (ático)',href:'apps/vocabulario/index.html?subject=gr1'},
     {id:'etymologicon',label:'Etymologicon · Griego I',href:'apps/etymologicon/index.html'},
     {id:'repaso-gramatica',label:'Sintaxis y conceptos · Griego I',href:'apps/repaso-gramatica/index.html?subject=gr1'},
+    {id:'syntaxis',label:'Syntaxis · Análisis de textos · Griego I',href:'https://archaiosmagister.github.io/Syntaxis/?course=grc',external:true},
     {id:'morfologia',label:'Práctica de morfología · Griego I',href:'apps/morfologia/index.html?subject=gr1'},
     {id:'palabra-dia',label:'Palabra del día · 1.º Bachillerato (sitio externo)',href:'https://archaiosmagister.github.io/Palabra-del-dia/',external:true}
   ],
@@ -96,18 +98,19 @@ function rememberStudyAccess(course,id){
 // Registrar solo el curso y el identificador de la herramienta, nunca respuestas.
 document.addEventListener('click',event=>{
   const anchor=event.target?.closest?.('#accesos a[href], #panel-lenguas a[href], #panel-herramientas a[href]');
-  if(!anchor||anchor.origin!==window.location.origin)return;
+  if(!anchor)return;
   const selectedUrl=new URL(anchor.href);
   const matches=[];
   for(const [course,modules] of Object.entries(STUDY_CATALOG)){
     for(const module of modules){
-      if(module.external)continue;
+      if(module.external&&module.id!=='syntaxis')continue;
       const moduleUrl=new URL(module.href,window.location.href);
+      if(moduleUrl.origin!==anchor.origin)continue;
       // Tanto el acceso al glosario como a practicar pertenecen al itinerario.
       const withinStudyModule=['etymologicon','modificacion-preverbial'].includes(module.id)&&
         anchor.pathname.startsWith(moduleUrl.pathname.replace(/index\.html$/,''));
       const sameCourse=(!selectedUrl.searchParams.has('subject')||selectedUrl.searchParams.get('subject')===course)&&
-        ['subject','lengua','curso'].every(key=>!moduleUrl.searchParams.has(key)||
+        ['subject','lengua','curso','course'].every(key=>!moduleUrl.searchParams.has(key)||
           selectedUrl.searchParams.get(key)===moduleUrl.searchParams.get(key));
       // La unidad recordada y los filtros no cambian la identidad de la herramienta.
       if(sameCourse&&(moduleUrl.pathname===anchor.pathname||withinStudyModule))
