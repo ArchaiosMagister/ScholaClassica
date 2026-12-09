@@ -17,7 +17,8 @@ export function readState(search = '') {
   if (studyPauRounds().some(round => String(round.exam.year) === params.get('year'))) state.year = params.get('year');
   if (studyPauRounds().some(round => sessionKey(round) === params.get('session'))) state.session = params.get('session');
   if (['exam', 'model'].includes(params.get('kind'))) state.kind = params.get('kind');
-  if (rounds.some(round => round.id === params.get('round'))) state.round = params.get('round');
+  if (rounds.some(round => round.id === params.get('round')) ||
+      (state.view === 'pau' && studyPauRounds().some(round => round.id === params.get('round')))) state.round = params.get('round');
   return state;
 }
 

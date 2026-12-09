@@ -130,16 +130,23 @@ function pauCard(round) {
   const practice = el('a', 'Practicar este ejercicio');
   practice.href = modeUrl('practice', state, { round: round.id, family: 'all',
     year: String(round.exam.year), session: sessionKey(round), kind: round.kind, q: '' });
-  const source = el('a', 'Ver enunciado PAU');
-  source.className = 'pau-source';
-  source.href = round.source;
-  source.target = '_blank';
-  source.rel = 'noopener';
-  source.setAttribute('aria-label', 'Ver enunciado de ' + round.label + ' (se abre en otra pestaña)');
   if (!round.studyOnly) actions.append(practice);
-  actions.append(source);
-  if (round.studyOnly) card.append(el('p', 'Archivo histórico · solo estudio. Transcripción textual del PDF oficial.'));
-  card.append(actions);
+  if (round.source) {
+    const source = el('a', 'Ver enunciado PAU');
+    source.className = 'pau-source';
+    source.href = round.source;
+    source.target = '_blank';
+    source.rel = 'noopener';
+    source.setAttribute('aria-label', 'Ver enunciado de ' + round.label + ' (se abre en otra pestaña)');
+    actions.append(source);
+  }
+  if (round.sourceRecord?.kind === 'dossier') {
+    const reference = el('p', 'Dossier PAU 2006–2026 · pág. ' + round.sourceRecord.page +
+      (round.studyOnly ? ' · solo estudio' : ''));
+    reference.className = 'study-print-reference dossier-source';
+    card.append(reference);
+  } else if (round.studyOnly) card.append(el('p', 'Archivo histórico · solo estudio.'));
+  if (actions.childElementCount) card.append(actions);
   const examContext = renderExamContext(round);
   if (examContext) card.append(examContext);
   card.append(renderModel(round, { expanded: true, headingLevel: 4 }));

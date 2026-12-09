@@ -1,3 +1,4 @@
+import { dossierEvidence, dossierNewRounds, dossierFamilies } from './pau-dossier.mjs';
 import { archivedPauRounds } from './pau-archive.mjs';
 import { families, rounds, latin1Units } from './banco.mjs';
 
@@ -40,14 +41,14 @@ export function sourceOptions(round) {
 function filterPauRounds(items, { year = 'all', session = 'all', kind = 'all', family = 'all', query = '' } = {}) {
   const terms = normalizeStudy(query).split(/\s+/).filter(Boolean);
   return items.filter(round => {
-    if (!round.source || !round.exam || !['exam', 'model'].includes(round.kind)) return false;
+    if ((!round.source && !round.sourceRecord) || !round.exam || !['exam', 'model'].includes(round.kind)) return false;
     if (year !== 'all' && round.exam.year !== Number(year)) return false;
     if (session !== 'all' && sessionKey(round) !== session) return false;
     if (kind !== 'all' && round.kind !== kind) return false;
     const options = sourceOptions(round);
     if (family !== 'all' && !options.some(({ base }) => base === family)) return false;
     const corpus = normalizeStudy([round.label, round.exam.region, round.exam.year,
-      ...options.flatMap(prompt => [prompt.form, prompt.lemma, prompt.base, families[prompt.base]?.meaning]),
+      ...options.flatMap(prompt => [prompt.form, prompt.lemma, prompt.base, (families[prompt.base] ?? dossierFamilies[prompt.base])?.meaning]),
       ...round.prompts.flatMap(prompt => prompt.model), ...round.words].join(' '));
     return terms.every(term => corpus.includes(term));
   }).sort((a, b) => b.exam.year - a.exam.year ||
@@ -57,10 +58,27 @@ function filterPauRounds(items, { year = 'all', session = 'all', kind = 'all', f
 }
 
 export function pauRounds(filters) { return filterPauRounds(rounds, filters); }
-export function studyPauRounds(filters) { return filterPauRounds([...rounds, ...archivedPauRounds], filters); }
+// Las 18 fichas ya presentes conservan su URL original y su solución.
+// Se añade la página del dossier, sin duplicarlas ni tocar la práctica.
+function withDossierEvidence(round) {
+  const evidence = dossierEvidence[round.id];
+  if (!evidence || !round.exam) return round;
+  const sourceGroups = round.exam.sourceGroups.map((group, i) => ({
+    ...group, options: group.options.map(option => {
+      const match = evidence.groups[i]?.find(p => p.form === option.form);
+      return match?.text ? {...option, text: match.text} : option;
+    }),
+  }));
+  return {...round, sourceRecord: {kind: 'dossier', page: evidence.page,
+    sha256: 'b1b3b640e3418096e0bdc19a197cc76fe93ae5fd2188596adcc7d59fa2d74578'}, exam: {...round.exam, sourceGroups}};
+}
+export function studyPauRounds(filters) {
+  return filterPauRounds([...rounds, ...archivedPauRounds, ...dossierNewRounds]
+    .map(withDossierEvidence), filters);
+}
 
 export function familyExercises(base) {
-  return [...rounds, ...archivedPauRounds].flatMap(round => sourceOptions(round).filter(prompt => prompt.base === base)
+  return [...rounds, ...archivedPauRounds, ...dossierNewRounds].flatMap(round => sourceOptions(round).filter(prompt => prompt.base === base)
     .map(prompt => ({ round, prompt })));
 }
 

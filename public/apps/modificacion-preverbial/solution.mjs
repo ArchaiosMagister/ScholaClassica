@@ -1,3 +1,4 @@
+import { dossierFamily } from './dossier-lexicon.mjs';
 import { formationNotesFor } from './formation-notes.mjs';
 import { families } from './banco.mjs';
 import { correctRound } from './corrector.mjs';
@@ -5,7 +6,7 @@ import { correctRound } from './corrector.mjs';
 // La forma flexionada no se segmenta: la composición procede del lema
 // documentado en su familia, incluidos los componentes que no son preverbios.
 export function formationFor({ base, lemma }) {
-  const family = families[base];
+  const family = dossierFamily(base);
   if (!family) return null;
   if (lemma === (family.lemma ?? base)) return { kind: 'simple' };
   const compound = family.compounds.find(([entry]) => entry === lemma);
@@ -15,11 +16,12 @@ export function formationFor({ base, lemma }) {
 }
 
 export function solutionData(round) {
-  const corrected = correctRound(round, round.prompts.map(prompt => prompt.model), round.words);
+  const corrected = round.archiveDerivatives ? null : correctRound(round, round.prompts.map(prompt => prompt.model), round.words);
+  const entries = round.archiveDerivatives ?? corrected.words.map(({ entry }) => entry);
   return {
-    bases: round.prompts.map(prompt => ({ ...prompt, meaning: families[prompt.base].meaning,
+    bases: round.prompts.map(prompt => ({ ...prompt, meaning: dossierFamily(prompt.base).meaning,
       formation: formationFor(prompt) })),
-    words: corrected.words.map(({ entry: [origin, wordClass, es] }, index) => ({
+    words: entries.map(([origin, wordClass, es], index) => ({
       text: round.words[index], origin, wordClass,
       lang: round.words[index] === es ? 'es' : 'ca-valencia',
     })),
@@ -35,7 +37,8 @@ function el(doc, tag, text, lang) {
 
 export function baseAnalysis({ form, lemma, base }, doc = globalThis.document) {
   const result = el(doc, 'strong');
-  const forms = lemma === base ? [form, base] : [form, lemma, base];
+  const baseLabel = base === 'cand-historica' ? 'cand- / cend-' : base;
+  const forms = [form, lemma, baseLabel].filter((value, index, list) => index === 0 || value !== list[index - 1]);
   forms.forEach((value, index) => {
     if (index) result.append(' → ');
     result.append(el(doc, 'i', value, 'la'));
@@ -76,5 +79,6 @@ export function renderModel(round, { expanded = false, headingLevel = 3, documen
     words.append(row);
   }
   model.append(words);
+  for (const note of round.archiveNotes ?? []) model.append(el(doc, 'p', note));
   return model;
 }

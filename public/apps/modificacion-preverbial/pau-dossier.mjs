@@ -1,5 +1,5 @@
-// Source: teacher-supplied compilation, 56 pages, 2006–2026. No PDF is distributed.
-// Evidence records index the actual page containing question 3 / D.
+// Dossier docente: 56 páginas, 2006–2026. No se distribuye el PDF original.
+// Cada ficha conserva la página de la pregunta 3 / D y las formas del enunciado.
 export const dossierEvidence = {
   "pau-cv-2006-junio-a": {
     "page": 1,
@@ -1590,6 +1590,64 @@ export const dossierFamilies = {
     ]
   }
 };
+export const dossierSupplementDerivatives = {
+  "porto": [
+    [
+      "porto",
+      "adjetivo",
+      "portátil",
+      ""
+    ]
+  ],
+  "sequor": [
+    [
+      "consequor",
+      "adjetivo",
+      "consecuente",
+      ""
+    ]
+  ],
+  "venio": [
+    [
+      "convenio",
+      "adjetivo",
+      "conveniente",
+      ""
+    ]
+  ],
+  "vado": [
+    [
+      "evado",
+      "adjetivo",
+      "evasivo",
+      ""
+    ]
+  ],
+  "do": [
+    [
+      "addo",
+      "adjetivo",
+      "aditivo",
+      ""
+    ]
+  ],
+  "statuo": [
+    [
+      "constituo",
+      "adjetivo",
+      "constitutivo",
+      ""
+    ]
+  ],
+  "vasto": [
+    [
+      "devasto",
+      "adjetivo",
+      "devastador",
+      ""
+    ]
+  ]
+};
 export const dossierNewRounds = [
   {
     "id": "pau-cv-2006-junio-a",
@@ -1657,7 +1715,7 @@ export const dossierNewRounds = [
     "words": [
       "portar",
       "deportación",
-      "aportar",
+      "portátil",
       "expulsión",
       "repeler"
     ],
@@ -1675,10 +1733,10 @@ export const dossierNewRounds = [
         "deportació"
       ],
       [
-        "apporto",
-        "verbo",
-        "aportar",
-        "aportar"
+        "porto",
+        "adjetivo",
+        "portátil",
+        ""
       ],
       [
         "expello",
@@ -1693,10 +1751,8 @@ export const dossierNewRounds = [
         "repel·lir"
       ]
     ],
-    "archiveDistinctClasses": false,
-    "archiveNotes": [
-      "El enunciado transcrito exige cinco palabras, sin especificar que sean de clases diferentes. Esta propuesta las aporta; no se presenta como modelo de los criterios posteriores de diversidad de clases."
-    ],
+    "archiveDistinctClasses": true,
+    "archiveNotes": [],
     "archiveChecked": false
   },
   {
@@ -3667,7 +3723,7 @@ export const dossierNewRounds = [
     "words": [
       "seguir",
       "consecuencia",
-      "ejecución",
+      "consecuente",
       "agredir",
       "agresión"
     ],
@@ -3685,10 +3741,10 @@ export const dossierNewRounds = [
         "conseqüència"
       ],
       [
-        "exsequor",
-        "sustantivo",
-        "ejecución",
-        "execució"
+        "consequor",
+        "adjetivo",
+        "consecuente",
+        ""
       ],
       [
         "aggredior",
@@ -3703,10 +3759,8 @@ export const dossierNewRounds = [
         "agressió"
       ]
     ],
-    "archiveDistinctClasses": false,
-    "archiveNotes": [
-      "El enunciado transcrito exige cinco palabras, sin especificar que sean de clases diferentes. Esta propuesta las aporta; no se presenta como modelo de los criterios posteriores de diversidad de clases."
-    ],
+    "archiveDistinctClasses": true,
+    "archiveNotes": [],
     "archiveChecked": false
   },
   {
@@ -3877,7 +3931,7 @@ export const dossierNewRounds = [
     "words": [
       "venir",
       "adviento",
-      "convenir",
+      "conveniente",
       "ausencia",
       "ausente"
     ],
@@ -3896,9 +3950,9 @@ export const dossierNewRounds = [
       ],
       [
         "convenio",
-        "verbo",
-        "convenir",
-        "convenir"
+        "adjetivo",
+        "conveniente",
+        ""
       ],
       [
         "absum",
@@ -3913,10 +3967,8 @@ export const dossierNewRounds = [
         "absent"
       ]
     ],
-    "archiveDistinctClasses": false,
-    "archiveNotes": [
-      "El enunciado transcrito exige cinco palabras, sin especificar que sean de clases diferentes. Esta propuesta las aporta; no se presenta como modelo de los criterios posteriores de diversidad de clases."
-    ],
+    "archiveDistinctClasses": true,
+    "archiveNotes": [],
     "archiveChecked": false
   },
   {
@@ -4193,7 +4245,7 @@ export const dossierNewRounds = [
     "words": [
       "venir",
       "adviento",
-      "convenir",
+      "conveniente",
       "cláusula",
       "concluir"
     ],
@@ -4212,9 +4264,9 @@ export const dossierNewRounds = [
       ],
       [
         "convenio",
-        "verbo",
-        "convenir",
-        "convenir"
+        "adjetivo",
+        "conveniente",
+        ""
       ],
       [
         "claudo",
@@ -4229,10 +4281,8 @@ export const dossierNewRounds = [
         "concloure"
       ]
     ],
-    "archiveDistinctClasses": false,
-    "archiveNotes": [
-      "El enunciado transcrito exige cinco palabras, sin especificar que sean de clases diferentes. Esta propuesta las aporta; no se presenta como modelo de los criterios posteriores de diversidad de clases."
-    ],
+    "archiveDistinctClasses": true,
+    "archiveNotes": [],
     "archiveChecked": false
   },
   {
@@ -4715,7 +4765,7 @@ export const dossierNewRounds = [
     "words": [
       "evadir",
       "evasión",
-      "invadir",
+      "evasivo",
       "ausencia",
       "ausente"
     ],
@@ -4733,10 +4783,10 @@ export const dossierNewRounds = [
         "evasió"
       ],
       [
-        "invado",
-        "verbo",
-        "invadir",
-        "envair"
+        "evado",
+        "adjetivo",
+        "evasivo",
+        ""
       ],
       [
         "absum",
@@ -4751,10 +4801,8 @@ export const dossierNewRounds = [
         "absent"
       ]
     ],
-    "archiveDistinctClasses": false,
-    "archiveNotes": [
-      "El enunciado transcrito exige cinco palabras, sin especificar que sean de clases diferentes. Esta propuesta las aporta; no se presenta como modelo de los criterios posteriores de diversidad de clases."
-    ],
+    "archiveDistinctClasses": true,
+    "archiveNotes": [],
     "archiveChecked": false
   },
   {
@@ -6282,7 +6330,7 @@ export const dossierNewRounds = [
     ],
     "words": [
       "dar",
-      "dato",
+      "aditivo",
       "adición",
       "verter",
       "verso"
@@ -6295,9 +6343,9 @@ export const dossierNewRounds = [
         ""
       ],
       [
-        "do",
-        "sustantivo",
-        "dato",
+        "addo",
+        "adjetivo",
+        "aditivo",
         ""
       ],
       [
@@ -6319,10 +6367,9 @@ export const dossierNewRounds = [
         "vers"
       ]
     ],
-    "archiveDistinctClasses": false,
+    "archiveDistinctClasses": true,
     "archiveNotes": [
-      "Animadverto contiene animum + adverto; la base verbal es verto. No se toma anim- como preverbio.",
-      "El enunciado transcrito exige cinco palabras, sin especificar que sean de clases diferentes. Esta propuesta las aporta; no se presenta como modelo de los criterios posteriores de diversidad de clases."
+      "Animadverto contiene animum + adverto; la base verbal es verto. No se toma anim- como preverbio."
     ],
     "archiveChecked": false
   },
@@ -6390,7 +6437,7 @@ export const dossierNewRounds = [
     "words": [
       "venir",
       "adviento",
-      "convenir",
+      "conveniente",
       "estatuto",
       "constituir"
     ],
@@ -6409,9 +6456,9 @@ export const dossierNewRounds = [
       ],
       [
         "convenio",
-        "verbo",
-        "convenir",
-        "convenir"
+        "adjetivo",
+        "conveniente",
+        ""
       ],
       [
         "statuo",
@@ -6426,10 +6473,8 @@ export const dossierNewRounds = [
         "constituir"
       ]
     ],
-    "archiveDistinctClasses": false,
-    "archiveNotes": [
-      "El enunciado transcrito exige cinco palabras, sin especificar que sean de clases diferentes. Esta propuesta las aporta; no se presenta como modelo de los criterios posteriores de diversidad de clases."
-    ],
+    "archiveDistinctClasses": true,
+    "archiveNotes": [],
     "archiveChecked": false
   },
   {
@@ -6496,7 +6541,7 @@ export const dossierNewRounds = [
     "words": [
       "ausencia",
       "ausente",
-      "presencia",
+      "constitutivo",
       "estatuto",
       "constituir"
     ],
@@ -6514,10 +6559,10 @@ export const dossierNewRounds = [
         "absent"
       ],
       [
-        "praesum",
-        "sustantivo",
-        "presencia",
-        "presència"
+        "constituo",
+        "adjetivo",
+        "constitutivo",
+        ""
       ],
       [
         "statuo",
@@ -6532,10 +6577,8 @@ export const dossierNewRounds = [
         "constituir"
       ]
     ],
-    "archiveDistinctClasses": false,
-    "archiveNotes": [
-      "El enunciado transcrito exige cinco palabras, sin especificar que sean de clases diferentes. Esta propuesta las aporta; no se presenta como modelo de los criterios posteriores de diversidad de clases."
-    ],
+    "archiveDistinctClasses": true,
+    "archiveNotes": [],
     "archiveChecked": false
   },
   {

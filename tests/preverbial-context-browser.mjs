@@ -37,15 +37,23 @@ try {
 
   await page.goto(base + 'estudio.html?view=pau');
   await waitStudy();
-  assert.equal(await page.locator('#pau-entries article').count(), 20);
-  assert.equal(await page.locator('#pau-entries details[open]').count(), 20);
+  assert.equal(await page.locator('#pau-entries article').count(), 74);
+  assert.equal(await page.locator('#pau-entries details[open]').count(), 74);
   const documentKinds = await page.locator('.pau-kind').allTextContents();
-  assert.equal(documentKinds.filter(kind => kind === 'Examen PAU').length, 19);
+  assert.equal(documentKinds.filter(kind => kind === 'Examen PAU').length, 73);
   assert.equal(documentKinds.filter(kind => kind === 'Modelo PAU').length, 1);
   assert.deepEqual(await page.locator('#pau-year option').evaluateAll(options =>
     options.map(option => option.value).filter(value => value !== 'all').sort()),
-  ['2018', '2020', '2021', '2022', '2023', '2024', '2025', '2026']);
+  Array.from({length: 21}, (_, i) => String(2006 + i)));
   await noOverflow();
+  await page.selectOption('#pau-year', '2008');
+  await page.selectOption('#pau-session', 'septiembre-a');
+  assert.equal(await page.locator('#pau-entries article').count(), 1);
+  assert.match(await page.locator('.dossier-source').textContent(), /pág\. 6/);
+  assert.match(await page.locator('.worked-solution').textContent(), /duplicavit.*plico/);
+  assert.equal(await page.locator('#pau-entries .pau-source').count(), 0);
+  assert.equal(await page.getByRole('link', {name:'Practicar este ejercicio'}).count(), 0);
+  await page.locator('#study-reset').click();
   await page.selectOption('#pau-year', '2025');
   assert.equal(await page.locator('#pau-entries article').count(), 4);
   await page.selectOption('#pau-session', 'julio-reserva');
@@ -68,12 +76,12 @@ try {
 
   await page.locator('#study-reset').click();
   await page.selectOption('#pau-year', '2026');
-  assert.equal(await page.locator('#pau-entries article').count(), 3);
+  assert.equal(await page.locator('#pau-entries article').count(), 4);
   const kinds2026 = await page.locator('.pau-kind').allTextContents();
-  assert.equal(kinds2026.filter(kind => kind === 'Examen PAU').length, 2);
+  assert.equal(kinds2026.filter(kind => kind === 'Examen PAU').length, 3);
   assert.equal(kinds2026.filter(kind => kind === 'Modelo PAU').length, 1);
   await page.selectOption('#pau-kind', 'exam');
-  assert.equal(await page.locator('#pau-entries article').count(), 2);
+  assert.equal(await page.locator('#pau-entries article').count(), 3);
   await page.selectOption('#pau-session', 'junio-solapamiento');
   assert.equal(await page.locator('#pau-entries article').count(), 1);
   assert.equal(await page.locator('#pau-entries article').getAttribute('id'), 'pau-cv-2026-junio-solap');
@@ -202,8 +210,8 @@ try {
       await offlineContext.setOffline(true);
       await offlinePage.goto(base + 'estudio.html?view=pau');
       await offlinePage.waitForFunction(() => document.getElementById('study-count')?.textContent);
-      assert.equal(await offlinePage.locator('#pau-entries article').count(), 20);
-      assert.equal(await offlinePage.locator('#pau-entries .worked-solution[open]').count(), 20);
+      assert.equal(await offlinePage.locator('#pau-entries article').count(), 74);
+      assert.equal(await offlinePage.locator('#pau-entries .worked-solution[open]').count(), 74);
       const assets = await offlinePage.evaluate(async () => Promise.all(
         ['../../style.css', '../../theme.js', '../../icons/icon.svg'].map(async path => {
           const response = await fetch(new URL(path, location.href), { cache: 'reload' });
@@ -215,7 +223,7 @@ try {
       await offlinePage.waitForSelector('#practice:not([hidden])');
       assert.equal(await offlinePage.locator('#bases .base-field').count(), 2);
       assert.equal(await offlinePage.locator('#round option').count(), 125);
-      console.log('Preverbial offline: 20 soluciones de estudio, 125 rondas, estilo, tema, icono y regreso a práctica sin worker del portal comprobados.');
+      console.log('Preverbial offline: 74 soluciones de estudio, 125 rondas, estilo, tema, icono y regreso a práctica sin worker del portal comprobados.');
     } finally { await offlineContext.close(); }
   }
   assert.deepEqual(errors, []);

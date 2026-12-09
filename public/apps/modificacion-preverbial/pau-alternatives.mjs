@@ -1,3 +1,4 @@
+import { dossierFamily, verifyStudySolution } from './dossier-lexicon.mjs';
 import { families } from './banco.mjs';
 import { correctRound } from './corrector.mjs';
 import { baseAnalysis, renderModel } from './solution.mjs';
@@ -11,7 +12,7 @@ function* combinations(items, count, start = 0, selected = []) {
 // Busca únicamente en el banco existente y maximiza las clases de palabra
 // disponibles para cada forma. Ningún ejemplo se crea por analogía.
 function optionExamples(option, count, preferred) {
-  const family = families[option.base];
+  const family = dossierFamily(option.base);
   if (!family) return null;
   const compounds = family.compounds.map(([lemma]) => lemma);
   const candidates = function* () {
@@ -54,9 +55,11 @@ export function alternativeModelsFor(round) {
       continue;
     }
     const prompts = [first, second].map(({ form, lemma, base, model }) => ({ form, lemma, base, model }));
-    const words = [...first.words.slice(0, take), ...second.words.slice(0, 5 - take)].map(entry => entry[2]);
+    const entries = [...first.words.slice(0, take), ...second.words.slice(0, 5 - take)];
+    const words = entries.map(entry => entry[2]);
     const model = { prompts, words };
     if (correctRound(model, prompts.map(prompt => prompt.model), words).points === 10) pairs.push({ label, model });
+    else if (verifyStudySolution({...model, archiveDerivatives: entries})) pairs.push({ label, model: {...model, archiveDerivatives: entries} });
     else pairs.push({ label, reason: 'Esta pareja requiere revisión léxica adicional.' });
   }
   return { examples, pairs };
