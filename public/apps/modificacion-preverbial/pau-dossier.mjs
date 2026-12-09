@@ -1646,6 +1646,14 @@ export const dossierSupplementDerivatives = {
       "devastador",
       ""
     ]
+  ],
+  "moveo": [
+    [
+      "moveo",
+      "adjetivo",
+      "móvil",
+      ""
+    ]
   ]
 };
 export const dossierNewRounds = [

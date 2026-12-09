@@ -82,3 +82,9 @@ test('el dossier completo aporta 72 fichas únicas, 54 nuevas, todas con cinco c
     assert.equal(record.archiveDistinctClasses, true);
   }
 });
+
+test('la única limitación de las parejas alternativas es repetir una sola familia', () => {
+  const pairs = studyPauRounds().flatMap(round => alternativeModelsFor(round)?.pairs ?? []);
+  assert.equal(pairs.filter(pair => pair.model).length, 28);
+  assert.deepEqual(pairs.filter(pair => !pair.model).map(pair => pair.label).sort(), ['dimissi / commisso', 'permittebat / committi']);
+});
