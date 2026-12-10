@@ -22,6 +22,7 @@ import {correctLatin4Vocabula} from './latin4-lexical-editorial.mjs';
 import {reconcileLatin4ExamUd8} from './latin4-ud8-reconciliation.mjs';
 import {applyGreek1KindynosUd5} from './greek1-kindynos-ud5-decision.mjs';
 import {adaptVocabulaAll} from './adapt-vocabula-all.mjs';
+import {scholaStudentVocabularyWords} from './vocabula-all-model.mjs';
 import {buildVocabulaOffline} from './adapt-vocabula-offline.mjs';
 import {buildVocabulaPwa} from './build-vocabula-pwa.mjs';
 import {buildGrammarReview} from './build-repaso-gramatica.mjs';
@@ -166,7 +167,13 @@ if(!Array.isArray(originalWords)||originalWords.length<1000)
   throw Error('Banco original de Vocabula incompleto: no publicar');
 // Enmiendas filológicas reproducibles: la fuente inmovilizada y sus originales
 // siguen intactos; ambas vistas integradas muestran los mismos lemas.
-const studentWords=applyGreek1KindynosUd5(reconcileLatin4ExamUd8(correctLatin4Vocabula(originalWords)));
+const auditedWords=applyGreek1KindynosUd5(reconcileLatin4ExamUd8(correctLatin4Vocabula(originalWords)));
+const archiveDir=join(root,'build/academic-audits/vocabulario');
+await mkdir(archiveDir,{recursive:true});
+await writeFile(join(archiveDir,'data.js'),'window.VOCAB='+JSON.stringify(auditedWords)+';\n');
+const studentWords=scholaStudentVocabularyWords(auditedWords);
+const publicIds=new Set(studentWords.map(e=>e.id));
+const reservedProgressIds=auditedWords.filter(e=>!publicIds.has(e.id)).map(e=>e.id);
 await writeFile(join(vocabulaDestination,'data.js'),
   'window.VOCAB='+JSON.stringify(studentWords)+';\n');
 const docenteWords=studentWords.map(({id,subject,mode,form,meaning,answers,units})=>
@@ -202,7 +209,7 @@ vocabulaHTML=vocabulaHTML.replace(sourceTab,'<a class="study-tab" href="../grama
   .replace('href="style.css?v=20261109-tabs1"','href="style.css?v=20261109-tabs1-oled1"');
 await writeFile(vocabulaIndex,vocabulaHTML);
 await adaptVocabulaStudentCopy(vocabulaDestination);
-await adaptVocabulaAll(vocabulaDestination,root);
+await adaptVocabulaAll(vocabulaDestination,root,reservedProgressIds);
 await cp(join(root,'scripts/vocabula-bridge.js'),join(vocabulaDestination,'schola-bridge.js'));
 await buildVocabulaOffline(vocabulaDestination,root);
 await styleSharedPractice(vocabulaDestination);

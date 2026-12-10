@@ -25,7 +25,7 @@ export function adaptVocabulaOfflineHtml(html){
 }
 export function adaptVocabulaOfflineTeacher(js){
  js=once(js,'let custom=[],reportContext=null;',
-   'let custom=scholaVocabulaOffline.loadWords()||[],reportContext=null;',
+   'let custom=scholaStudentVocabularyWords(scholaVocabulaOffline.loadWords()||[]),reportContext=null;',
    'restauración de palabras');
  const originalSync=" async function sync(){try{const r=await api('public_words');custom=r.words;applyWords();$('cloud-status').textContent='Vocabulario actualizado · Las palabras añadidas por el profesor están disponibles.';return true}catch(e){$('cloud-status').innerHTML='No se pudieron cargar las últimas palabras. Puedes practicar con el vocabulario inicial. <button class=\"text\" id=\"retry-cloud\">Reintentar</button>';$('retry-cloud').onclick=sync;return false}}\n";
  const adaptedSync=String.raw` function pendingStatus(){
@@ -54,7 +54,7 @@ export function adaptVocabulaOfflineTeacher(js){
    try{
      const r=await api('public_words');
      if(!scholaVocabulaOffline.validateWords(r.words))throw Error('Respuesta de vocabulario inválida');
-     custom=r.words;scholaVocabulaOffline.saveWords(custom);applyWords();
+     custom=scholaStudentVocabularyWords(r.words);scholaVocabulaOffline.saveWords(custom);applyWords();
      $('cloud-status').textContent='Vocabulario actualizado · Las palabras añadidas por el profesor están disponibles.';
      pendingStatus();await resendReports();return true;
    }catch(e){

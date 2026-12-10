@@ -57,7 +57,25 @@ export function scholaVocabularyAll(entries,subject,units=null,failedProgress=nu
   }
   return output;
 }
-// Solo controla la visibilidad del selector de Latín de 4.º, nunca el banco.
+// Proyección pública: la copia histórica se conserva fuera del artefacto.
+export function scholaStudentVocabularyWords(entries){
+  if(!Array.isArray(entries))throw Error('Banco no disponible');
+  return entries.flatMap(entry=>{
+    const limit=entry.subject==='lat4'?8:entry.subject==='lat1'?10:null;
+    if(limit===null)return [entry];
+    if(!Array.isArray(entry.units))throw Error('Ficha sin unidades');
+    const units=entry.units.filter(unit=>{
+      const label=String(unit).trim();
+      const m=/^UD\s*(\d+)(?:\s*(?:[-–—]|y)\s*(\d+))?$/iu.exec(label);
+      if(!m)return !/^UD/i.test(label);
+      const first=Number(m[1]),last=Number(m[2]||m[1]);
+      return first>=1&&last>=first&&last<=limit;
+    });
+    if(!units.length)return [];
+    return [units.length===entry.units.length?entry:{...entry,units}];
+  });
+}
+// Función histórica para los informes de conciliación. La interfaz usa la proyección pública.
 export function scholaVocabularyVisibleUnits(subject,units,showExtra=false){
   if(!Array.isArray(units))throw Error('Lista de unidades inválida');
   return subject==='lat4'&&!showExtra?
@@ -85,9 +103,9 @@ export function scholaVocabularyUnitCaption(subject,unit){
 }
 export function scholaVocabularyScopeDescription(subject,mode,original){
   if(subject==='lat4'){
-    const supplement='Las UD9 y UD10 quedan fuera de las ocho unidades habituales; puedes recuperarlas activando «Mostrar ampliación».';
+    const supplement='El vocabulario disponible corresponde a las ocho unidades habituales del curso.';
     if(mode==='all')return 'Todo el vocabulario reúne General y Examen, con procedencias y acepciones separadas. '+supplement;
-    if(mode==='examen')return 'Vocabulario de examen del temario habitual; las fichas complementarias conservan su clasificación original. '+supplement;
+    if(mode==='examen')return 'Vocabulario de examen del temario habitual. '+supplement;
     return 'Vocabulario general de 4.º organizado por unidades. '+supplement;
   }
   if(!['lat1','gr1'].includes(subject))return mode==='all'?
@@ -99,7 +117,7 @@ export function scholaVocabularyScopeDescription(subject,mode,original){
   if(mode==='all')
     return 'Todo el vocabulario reúne General y Examen. Los grupos de ampliación siguen siendo complementarios, no exigibles automáticamente. Cada ficha indica su procedencia.';
   return subject==='lat1'?
-    'Vocabulario general de estudio, con unidades y un grupo de ampliación fuera del temario habitual. General no equivale a exigible en examen.':
+    'Vocabulario general de estudio por unidades. General no equivale a exigible en examen.':
     'Vocabulario general para estudiar y repasar. Incluye un grupo complementario sin unidad asignada, que no se convierte en exigible para examen.';
 }
 export function scholaVocabularyProvenance(entry,chosenUnits=null){

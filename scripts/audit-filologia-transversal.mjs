@@ -226,7 +226,7 @@ export function loadTransversal(root){
     sourceVocabulary:parseVocabulaData(readFileSync(join(root,
       'vendor/vocabula/data.js'),'utf8')),
     integratedVocabulary:parseVocabulaData(readFileSync(join(root,
-      'dist/apps/vocabulario/data.js'),'utf8')),
+      'build/academic-audits/vocabulario/data.js'),'utf8')),
     lock:readJson(join(root,'config/sources.lock.json'))
   };
 }
