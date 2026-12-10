@@ -53,7 +53,7 @@ export function mountCoursePopup({host,engine,api,snapshot,onFailure}){
   overlay.append(canvas,list);document.body.append(overlay);host.append(trigger);select.hidden=true;
   const abort=new AbortController(),signal=abort.signal;
   const on=(el,type,fn,opts={})=>el?.addEventListener(type,fn,{...opts,signal});
-  let disposed=false,goal=0,view=null,layout=null,anchor=null,items=[],active=-1,search='',typedAt=0,paintKey='';
+  let disposed=false,goal=0,view=null,layout=null,anchor=null,items=[],active=-1,search='',typedAt=0,paintKey='',contentHeight=0,layoutWidth=0,positionFrame=0;
   const spring={x:0,v:0};
   const color=css=>engine.resolveColor(css).slice(0,3);
   const available=i=>i>=0&&i<select.options.length&&!select.options[i].disabled&&!select.options[i].hidden&&!select.options[i].parentElement?.disabled;
@@ -75,6 +75,7 @@ export function mountCoursePopup({host,engine,api,snapshot,onFailure}){
     else if(item.offsetTop+item.offsetHeight>list.scrollTop+list.clientHeight)list.scrollTop=item.offsetTop+item.offsetHeight-list.clientHeight;
   }
   function finish(){
+    if(positionFrame){cancelAnimationFrame(positionFrame);positionFrame=0;}
     if(view){engine.remove(view);view=null;}
     overlay.hidden=true;delete overlay.dataset.phase;delete overlay.dataset.ready;delete host.dataset.scholaPopupOpen;
     spring.x=spring.v=0;paintKey='';
@@ -147,10 +148,42 @@ export function mountCoursePopup({host,engine,api,snapshot,onFailure}){
       lost(){onFailure();}
     };return own;
   }
+  function position(){
+    const nextAnchor=trigger.getBoundingClientRect(),v=viewport(),width=popupWidth(nextAnchor,v);
+    if(width<160)return false;
+    if(width!==layoutWidth||!contentHeight){
+      const offset=list.scrollTop;
+      list.style.width=width+'px';list.style.height='auto';
+      contentHeight=list.scrollHeight+2;layoutWidth=width;list.scrollTop=offset;
+    }
+    const next=popupLayout(nextAnchor,v,contentHeight);
+    if(!next)return false;
+    const previous=layout;
+    const unchanged=previous&&anchor&&['left','top','width','height'].every(k=>Math.abs(nextAnchor[k]-anchor[k])<.25)&&
+      ['left','top','width','height'].every(k=>Math.abs(next.box[k]-previous.box[k])<.25)&&
+      ['left','top','width','height'].every(k=>Math.abs(next.panel[k]-previous.panel[k])<.25);
+    if(unchanged)return true;
+    anchor=nextAnchor;layout=next;
+    const {box,panel}=layout;
+    Object.assign(overlay.style,{left:box.left+'px',top:box.top+'px',width:box.width+'px',height:box.height+'px'});
+    Object.assign(list.style,{left:(panel.left-box.left)+'px',top:(panel.top-box.top)+'px',width:panel.width+'px',height:panel.height+'px'});
+    paintKey='';
+    if(view){view.dirty=true;engine.wake();}
+    return true;
+  }
+  // Safari puede emitir scroll/resize al terminar la pulsación que abrió el
+  // menú (incluido un scrollIntoView previo). No cerrar por el mero evento:
+  // seguir la geometría real del control y cerrar si deja de ser visible.
+  function schedulePosition(){
+    if(!goal||!view||positionFrame)return;
+    positionFrame=requestAnimationFrame(()=>{
+      positionFrame=0;
+      if(goal&&!disposed&&!position())close(true);
+    });
+  }
   function open(){
     if(disposed||trigger.disabled||goal)return;
-    anchor=trigger.getBoundingClientRect();const v=viewport(),width=popupWidth(anchor,v);
-    if(width<160){nativeFallback();return;}
+    anchor=trigger.getBoundingClientRect();layout=null;layoutWidth=0;contentHeight=0;
     list.replaceChildren();items=[];
     [...select.options].forEach((option,i)=>{
       if(option.hidden)return;
@@ -159,13 +192,9 @@ export function mountCoursePopup({host,engine,api,snapshot,onFailure}){
       if(!available(i))item.setAttribute('aria-disabled','true');
       items.push(item);list.append(item);
     });
-    overlay.hidden=false;list.style.width=width+'px';list.style.height='auto';list.style.clipPath='none';
+    overlay.hidden=false;list.style.clipPath='none';
     list.style.opacity='0';list.scrollTop=0;
-    layout=popupLayout(anchor,v,list.scrollHeight+2);
-    if(!layout){nativeFallback();return;}
-    const {box,panel}=layout;
-    Object.assign(overlay.style,{left:box.left+'px',top:box.top+'px',width:box.width+'px',height:box.height+'px'});
-    Object.assign(list.style,{left:(panel.left-box.left)+'px',top:(panel.top-box.top)+'px',width:panel.width+'px',height:panel.height+'px'});
+    if(!position()){nativeFallback();return;}
     goal=1;overlay.dataset.phase='opening';list.removeAttribute('aria-hidden');trigger.setAttribute('aria-expanded','true');
     paintKey='';mark(available(select.selectedIndex)?select.selectedIndex:first());
     try{if(!view){view=makeView();engine.add(view);}else{view.dirty=true;engine.wake();}}catch{onFailure();}
@@ -174,7 +203,7 @@ export function mountCoursePopup({host,engine,api,snapshot,onFailure}){
     const next=[...select.options].map((_,i)=>i).filter(available),pos=next.indexOf(active);
     mark(next[clamp(pos+delta,0,next.length-1)]);
   }
-  on(trigger,'click',()=>goal?close():open());
+  on(trigger,'click',()=>{if(goal)close();else{trigger.focus({preventScroll:true});open();}});
   on(trigger,'focus',syncValue);on(select,'change',syncValue);on(window,'pageshow',syncValue);
   on(trigger,'keydown',event=>{
     const k=event.key;
@@ -197,11 +226,15 @@ export function mountCoursePopup({host,engine,api,snapshot,onFailure}){
   on(list,'mousedown',event=>{if(event.target.closest('[role="option"]'))event.preventDefault();});
   on(list,'pointermove',event=>{if(event.pointerType==='mouse'&&goal){const option=event.target.closest('[role="option"]');if(option)mark(Number(option.dataset.index));}});
   on(document,'pointerdown',event=>{if(goal&&!trigger.contains(event.target)&&!list.contains(event.target))close();},{capture:true});
-  on(document,'focusin',event=>{if(goal&&event.target!==trigger&&!list.contains(event.target))close();});
-  on(window,'scroll',event=>{if(view&&event.target!==list&&!list.contains(event.target instanceof Node?event.target:null))close(true);},{capture:true,passive:true});
-  on(window,'resize',()=>{if(view)close(true);},{passive:true});
-  on(window.visualViewport,'resize',()=>{if(view)close(true);},{passive:true});
-  on(window.visualViewport,'scroll',()=>{if(view)close(true);},{passive:true});
+  on(document,'focusin',event=>{
+    if(goal&&event.target!==document.body&&!trigger.contains(event.target)&&!list.contains(event.target))close();
+  });
+  on(window,'scroll',event=>{
+    if(event.target!==list&&!list.contains(event.target instanceof Node?event.target:null))schedulePosition();
+  },{capture:true,passive:true});
+  on(window,'resize',schedulePosition,{passive:true});
+  on(window.visualViewport,'resize',schedulePosition,{passive:true});
+  on(window.visualViewport,'scroll',schedulePosition,{passive:true});
   on(document,'visibilitychange',()=>{if(document.hidden&&view)close(true);});
   const observer=new MutationObserver(()=>{syncValue();if(goal)close(true);});
   observer.observe(select,{subtree:true,attributes:true,childList:true,characterData:true});

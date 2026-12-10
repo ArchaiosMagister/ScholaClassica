@@ -172,6 +172,22 @@ export async function testPortalOpticsWebKit(browser,base){
    if(renderer==='webgl'){
     const combo=page.locator('#study-course-glass-trigger');
     await combo.scrollIntoViewIfNeeded();await combo.tap();
+    try{
+     await page.waitForFunction(()=>document.querySelector('.schola-course-popup')?.dataset.phase==='open');
+    }catch(error){
+     const details=await page.evaluate(()=>({
+      renderer:document.documentElement.dataset.portalOptics,
+      phase:document.querySelector('.schola-course-popup')?.dataset.phase,
+      hidden:document.querySelector('.schola-course-popup')?.hidden,
+      expanded:document.querySelector('#study-course-glass-trigger')?.getAttribute('aria-expanded'),
+      active:document.activeElement?.id,
+      anchor:document.querySelector('#study-course-glass-trigger')?.getBoundingClientRect().toJSON(),
+      viewport:{width:innerWidth,height:innerHeight,x:scrollX,y:scrollY}
+     }));
+     throw new Error('WebKit: el menú no terminó de abrirse. '+JSON.stringify({details,errors}),{cause:error});
+    }
+    // Un scroll tardío con el ancla todavía visible no debe cerrar el menú.
+    await page.evaluate(()=>window.dispatchEvent(new Event('scroll')));
     await page.waitForFunction(()=>document.querySelector('.schola-course-popup')?.dataset.phase==='open');
     await page.locator('#study-course-glass-options-4').tap();
     await page.waitForFunction(()=>document.querySelector('.schola-course-popup')?.hidden);
