@@ -1,3 +1,4 @@
+import {SEARCH_OPENING} from '../public/portal/glass/search-growth.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -74,7 +75,7 @@ test('óptica original fijada y local, compilada como JS y fuera de las aplicaci
  assert.equal(lock.license,'MIT');
  assert.match(read('portal/glass/LICENSE.txt'),/Bilal Abdullah/);
  const worker=read('sw.js'),html=read('index.html');
- for(const path of ['adapter.js','surface.js','course-popup.js','touch-activation.js','help-accordion.js','button-group.js','detail-popover.js','engine.js','dom-snapshot.js','LICENSE.txt','upstream.json']){
+ for(const path of ['adapter.js','surface.js','search-growth.js','course-popup.js','touch-activation.js','help-accordion.js','button-group.js','detail-popover.js','engine.js','dom-snapshot.js','LICENSE.txt','upstream.json']){
    assert.ok(read('portal/glass/'+path).length>100,path);
    assert.ok(worker.includes("'./portal/glass/"+path+"'"),path);
  }
@@ -146,4 +147,14 @@ test('el toque no depende del click de compatibilidad ni de mutaciones incidenta
  assert.match(popup,/bindTouchActivation\(\{/);
  assert.match(popup,/value\.textContent!==next/);
  assert.match(popup,/optionSignature!==next/);
+});
+
+test('GlassSearch abre la lista con el muelle quick, conservando el diálogo nativo',()=>{
+ assert.deepEqual(SEARCH_OPENING,{mass:1,stiffness:545,damping:47});
+ const source=read('portal/glass/search-growth.js');
+ assert.match(source,/engine\.drive/);
+ assert.match(source,/stepSpring\(spring,goal,tune/);
+ assert.match(read('portal/search.js'),/schola-search-open/);
+ assert.match(read('portal/search.js'),/schola-search-rendered/);
+ assert.match(read('index.html'),/<dialog id="portal-search-dialog"/);
 });

@@ -1,4 +1,4 @@
-/* ScholaGlass 0.7: respaldo CSS del motor original y controles de portada. */
+/* ScholaGlass 0.9: respaldo CSS del motor original y controles de portada. */
 .portal .portal-style-choice {
   display: inline-flex;
   width: fit-content;
@@ -469,3 +469,6 @@ html[data-portal-style="glass"] .portal #portal-toast-detail[data-schola-detail-
 @media (prefers-reduced-motion:reduce) {
  .portal .portal-sweep-option {display:none!important;}
 }
+
+/* GlassSearch quick: grow only the results, never a transformed input or dialog. */
+html[data-portal-style="glass"] .portal .portal-search-dialog[data-search-growth="opening"] .portal-search-results {overflow:hidden;}

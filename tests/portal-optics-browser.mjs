@@ -44,9 +44,22 @@ export async function testPortalOptics(base){
   assert.equal(await search.evaluate(el=>el===document.activeElement),true);
   await search.press('Home');assert.equal(await course.evaluate(el=>el===document.activeElement),true);
   await course.press('End');assert.equal(await search.evaluate(el=>el===document.activeElement),true);
-  await search.click();assert.equal(await dialog.evaluate(el=>el.open),true);
+  // Inspect the first synchronous frame, then let the actual engine drive
+  // the quick spring. No timer or CSS-only approximation substitutes the lens.
+  const growth=await search.evaluate(el=>{
+   el.click();
+   const d=document.querySelector('#portal-search-dialog'),list=document.querySelector('#portal-search-results');
+   return {phase:d.dataset.searchGrowth,height:list.offsetHeight,full:list.scrollHeight,focus:document.activeElement?.id};
+  });
+  assert.equal(await dialog.evaluate(el=>el.open),true);
+  assert.equal(growth.phase,'opening');
+  assert.ok(growth.full>growth.height);
+  assert.equal(growth.focus,'portal-search-input');
+  await page.waitForFunction(()=>!document.querySelector('#portal-search-dialog').hasAttribute('data-search-growth'));
+  assert.equal(await page.locator('#portal-search-results').evaluate(el=>el.style.height),'');
   const query=page.locator('#portal-search-input');
   await query.fill('aoristo');
+  assert.equal(await dialog.getAttribute('data-search-growth'),null,'No se anima cada pulsación');
   await dialog.locator('[data-search-filter="grammar"]').click();
   await page.waitForFunction(()=>document.querySelector('.portal-search-filters [role="group"]').dataset.scholaOpticsReady==='tabs');
   await page.waitForFunction(()=>!document.querySelector('.portal-search-filters [role="group"]').hasAttribute('data-schola-tabs-moving'));

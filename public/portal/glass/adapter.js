@@ -1,3 +1,4 @@
+import {mountSearchGrowth} from './search-growth.js';
 import {mountGlassSurface} from './surface.js';
 import {mountButtonGroup} from './button-group.js';
 import {mountDetailPopover} from './detail-popover.js';
@@ -31,15 +32,22 @@ async function sync(){
     if(!window.ResizeObserver||!window.IntersectionObserver)throw Error('Observadores no disponibles');
     const engine=api.getGlassEngine();
     if(!engine)throw Error('WebGL2 no disponible');
+    let searchSurface;
     for(const [selector,kind] of [['.site-head nav','navigation'],['.portal-hero-actions','button-group'],['#portal-update','button'],['.course-control','control'],['.tabs','tabs'],['.portal-search-sheet','panel'],['.portal-search-filters [role="group"]','filters'],['.portal-toast-content','toast']]){
       const host=document.querySelector(selector);
       if(!host)continue;
       const record=mountGlassSurface(host,kind,engine,api,snapshot,{
         action:host.id==='portal-update',onFailure:fallback,onReady:()=>{if(!failed)root.dataset.portalOptics='webgl';}
       });
-      if(record)records.push(record);
+      if(record){records.push(record);if(selector==='.portal-search-sheet')searchSurface=record;}
     }
     if(!records.length){fallback();return;}
+    if(searchSurface){
+      const growth=mountSearchGrowth({dialog:document.getElementById('portal-search-dialog'),
+        list:document.getElementById('portal-search-results'),engine,stepSpring:api.stepSpring,
+        invalidate:searchSurface.invalidate});
+      if(growth)records.unshift(growth);
+    }
     const group=document.querySelector('.portal-hero-actions[data-schola-optics-host="button-group"]');
     if(group){
       const toolbar=mountButtonGroup(group);

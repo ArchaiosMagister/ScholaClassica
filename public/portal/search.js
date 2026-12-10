@@ -42,6 +42,8 @@ function mountSearch(){
   const query=input.value.trim();
   results=searchEntries([...tools,...grammar],query,{kind,language:language.value});
   if(!query&&kind==='all')results=results.filter(entry=>entry.kind==='tool');
+  // Async index arrival must not throw the reader out of a focused result.
+  const active=list.contains(document.activeElement)?document.activeElement.closest('a[href]')?.getAttribute('href'):null;
   list.replaceChildren();
   const fragment=document.createDocumentFragment();
   for(const entry of results.slice(0,limit)){
@@ -54,6 +56,11 @@ function mountSearch(){
   list.append(fragment);more.hidden=results.length<=limit;
   status.textContent=(query?(results.length?results.length+' resultados':'Sin resultados'):'Recursos de ScholaClassica')+
     (pending?' · Cargando temas…':error?' · No se pudo cargar el índice gramatical; los accesos siguen disponibles.':'');
+  if(active){
+   const replacement=[...list.querySelectorAll('a[href]')].find(a=>a.getAttribute('href')===active);
+   (replacement||input).focus({preventScroll:true});
+  }
+  if(dialog.open)dialog.dispatchEvent(new Event('schola-search-rendered'));
  }
  async function load(){
   if(loaded||pending)return;
@@ -74,7 +81,7 @@ function mountSearch(){
   if(dialog.open){event.preventDefault();return;}
   try{syncViewport();render();dialog.showModal();}catch{return;}
   event.preventDefault();trigger.setAttribute('aria-expanded','true');
-  input.focus({preventScroll:true});void load();
+  input.focus({preventScroll:true});dialog.dispatchEvent(new Event('schola-search-open'));void load();
  }
  trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-expanded','false');
  trigger.addEventListener('click',open);
