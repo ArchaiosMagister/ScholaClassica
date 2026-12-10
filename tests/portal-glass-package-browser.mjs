@@ -60,9 +60,31 @@ export async function testPortableGlass(browser){
   await page.evaluate(()=>window.temporaryGlass.remove());
   await page.waitForFunction(()=>!window.temporaryGlass.hasAttribute('data-schola-optics-host')&&!window.temporaryGlass.querySelector('canvas'));
   await button.click();assert.equal(await page.locator('#count').textContent(),'2');
+  const group=page.locator('#filters');
+  await group.evaluate(el=>{el.style.position='sticky';el.style.top='12px';});
+  assert.equal(await group.evaluate(el=>getComputedStyle(el).position),'sticky');
+  // A toolbar registered when it was already sticky/fixed must not be moved
+  // by the optical stylesheet. Use a fresh registration for both kinds.
+  for(const position of ['sticky','fixed']){
+   await page.evaluate(position=>{
+    const bar=document.createElement('div');bar.id='position-test';bar.style.cssText='position:'+position+';top:8px;left:8px;min-width:100px;height:44px';
+    bar.textContent='Barra';document.querySelector('main').append(bar);
+    window.removePosition=window.demoGlass.session.register(bar,'navigation');
+   },position);
+   await page.waitForFunction(()=>document.querySelector('#position-test').dataset.scholaOpticsReady==='surface');
+   assert.equal(await page.locator('#position-test').evaluate(el=>getComputedStyle(el).position),position);
+   await page.evaluate(()=>{window.removePosition();document.querySelector('#position-test').remove();});
+  }
+  await group.evaluate(el=>{el.style.removeProperty('position');el.style.removeProperty('top');});
+  await group.evaluate(el=>el.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed','false')));
+  await page.waitForFunction(()=>!document.querySelector('#filters').hasAttribute('data-schola-optics-ready')&&document.querySelector('#filters > canvas').style.visibility==='hidden');
+  await group.evaluate(el=>[...el.querySelectorAll('button')].slice(0,2).forEach(button=>button.setAttribute('aria-pressed','true')));
+  assert.equal(await group.locator('button[aria-pressed="true"]').count(),2);
+  assert.equal(await group.getAttribute('data-schola-optics-ready'),null);
   await page.getByRole('button',{name:'Griego',exact:true}).click();
   assert.equal(await page.getByRole('button',{name:'Griego',exact:true}).getAttribute('aria-pressed'),'true');
   await page.waitForFunction(()=>document.querySelector('#filters').dataset.scholaOpticsReady==='tabs'&&!document.querySelector('#filters').hasAttribute('data-schola-tabs-moving'));
+  assert.equal(await group.locator('canvas').evaluate(canvas=>canvas.style.visibility),'');
   await page.locator('#theme').click();
   assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
   await page.setViewportSize({width:320,height:760});

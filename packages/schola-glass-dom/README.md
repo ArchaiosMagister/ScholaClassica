@@ -1,4 +1,4 @@
-# ScholaGlass DOM — 0.1.0-alpha.2
+# ScholaGlass DOM — 0.1.0-rc.1
 
 Paquete local experimental de Liquid Glass UI para webapps HTML/CSS/JavaScript. No depende del portal ScholaClassica, de un CDN, de React, de una API o del almacenamiento de otra aplicación. Se exporta un directorio completo; la app receptora conserva esa copia y su versión, y puede actualizarla cuando se decida. El motor y los shaders vienen del upstream fijado en `upstream.json`; `LICENSE.txt` y los encabezados MIT de Distortion Waves deben distribuirse con él.
 
@@ -53,3 +53,9 @@ Los adaptadores de curso, búsqueda, avisos y panel de actualización de Schola 
 Estado: experimental. Validar visualmente con los fondos, tipografías, tamaños, accesibilidad y rendimiento de cada app antes de activar por defecto.
 
 Las superficies se limitan a 6,5 millones de píxeles físicos (incluidos márgenes) y 4096 por lado; un panel muy grande conserva CSS sin crear una textura excesiva. Al reducir su tamaño puede recuperar WebGL. El límite es deliberadamente conservador para iPad; no cambia el contenido ni el tamaño del panel.
+
+## Integración en PWA
+
+La copia exportada no registra ningún service worker por su cuenta. Añade `manifest.cacheFiles` a la lista de recursos locales de tu aplicación durante su propia compilación; conserva el prefijo del directorio donde hayas copiado el paquete. La versión de caché debe cambiar si cambian los hashes. Elimina exclusivamente las versiones anteriores de la caché de esa aplicación, nunca todas las cachés del origen. La prueba `tests/portal-glass-offline-browser.mjs` monta dos aplicaciones independientes con un service worker mínimo de ensayo, bajo `/a/` y `/b/`, y comprueba recarga offline, importación tardía del motor y conservación de las cachés ajenas. No copies ese worker de ensayo como sustituto del tuyo.
+
+Los tipos tabs y filters representan una selección única: sin selección o con varias opciones activas se conserva el HTML/CSS nativo sin una lente engañosa. Al volver a una única selección se recupera la óptica. Las barras registradas con posición sticky, fixed o absolute conservan su posición original. Los controles deben tener una altura táctil adecuada definida por la app.

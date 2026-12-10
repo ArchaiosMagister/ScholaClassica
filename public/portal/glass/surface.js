@@ -18,6 +18,9 @@ export function mountGlassSurface(host,kind,engine,api,snapshot,options={}){
   if(!ctx)return null;
   canvas.setAttribute('aria-hidden','true');
   canvas.dataset.scholaOpticsCanvas='';
+  // Do not turn a sticky, absolute or fixed toolbar into a relative one.
+  const staticPosition=getComputedStyle(host).position==='static';
+  if(staticPosition)host.dataset.scholaPositionStatic='';
   host.dataset.scholaOpticsHost=kind;
   host.prepend(canvas);
   const filters=kind==='filters',accordion=kind==='accordion',tabs=kind==='tabs'||filters,button=kind==='button'||kind==='button-group',toast=kind==='toast',panel=kind==='panel'||toast||accordion,clear=kind==='navigation'||kind==='control'||panel;
@@ -34,8 +37,16 @@ export function mountGlassSurface(host,kind,engine,api,snapshot,options={}){
   const repaint=()=>{if(!disposed){paintKey='';view.repaint=true;engine.wake();}};
   const measureTabs=(snap=false)=>{
     if(!tabs)return;
-    const selected=host.querySelector(filters?'button[aria-pressed="true"]':'[role="tab"][aria-selected="true"]');
-    if(!selected)return;
+    const choices=host.querySelectorAll(filters?'button[aria-pressed="true"]':'[role="tab"][aria-selected="true"]');
+    // A single selection is represented by one lens. Zero/multiple selected
+    // options must not leave the previous optical pill on the screen.
+    if(choices.length!==1){
+      selection=null;target=null;traveling=false;ready=false;
+      delete host.dataset.scholaOpticsReady;delete host.dataset.scholaTabsMoving;
+      canvas.style.visibility='hidden';
+      return;
+    }
+    const selected=choices[0];
     const r=selected.getBoundingClientRect(),b=host.getBoundingClientRect();
     const next=[r.left-b.left+r.width/2,r.top-b.top+r.height/2,r.width/2,r.height/2];
     if(!target||snap||selected===selection){
@@ -203,6 +214,6 @@ export function mountGlassSurface(host,kind,engine,api,snapshot,options={}){
     if(disposed)return;
     disposed=true;controller.abort();ro.disconnect();io.disconnect();mo.disconnect();
     engine.remove(view);canvas.remove();host.style.removeProperty('--schola-toast-scale');
-    delete host.dataset.scholaOpticsHost;delete host.dataset.scholaOpticsReady;delete host.dataset.scholaTabsMoving;
+    delete host.dataset.scholaOpticsHost;delete host.dataset.scholaOpticsReady;delete host.dataset.scholaTabsMoving;delete host.dataset.scholaPositionStatic;
   }};
 }

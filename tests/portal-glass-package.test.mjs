@@ -7,6 +7,7 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {exportGlassPackage} from '../scripts/export-liquid-glass.mjs';
+import {makeOfflineWorker} from './portal-glass-offline-browser.mjs';
 
 test('exportación reproducible, autónoma y verificable; no sobrescribe otra instalación',async()=>{
  const work=await mkdtemp(join(tmpdir(),'schola-glass-test-'));
@@ -14,7 +15,7 @@ test('exportación reproducible, autónoma y verificable; no sobrescribe otra in
   const a=await exportGlassPackage({out:join(work,'app-a')});
   const b=await exportGlassPackage({out:join(work,'app-b')});
   assert.deepEqual(a.manifest,b.manifest);
-  assert.equal(a.manifest.version,'0.1.0-alpha.2');
+  assert.equal(a.manifest.version,'0.1.0-rc.1');
   const names=new Set(a.manifest.files.map(e=>e.path));
   assert.deepEqual((await readdir(a.path)).sort(),[...names,'manifest.json'].sort());
   for(const {path,bytes,sha256} of a.manifest.files){
@@ -31,6 +32,9 @@ test('exportación reproducible, autónoma y verificable; no sobrescribe otra in
    }
   }
   for(const path of a.manifest.cacheFiles)assert.ok(names.has(path)||path==='manifest.json');
+  // The actual manifest (including LICENSE.txt) must be accepted by the worker fixture.
+  const worker=makeOfflineWorker({name:'a',version:'a'.repeat(64),paths:['./index.html',...a.manifest.cacheFiles.map(path=>'./vendor/glass/'+path)]});
+  assert.ok(worker.includes('./vendor/glass/LICENSE.txt'));
   for(const path of ['adapter.js','course-popup.js','theme-sweep.js','app.js','sw.js','search-index.json','global-updates.json'])assert.ok(!names.has(path));
   const api=await import(pathToFileURL(join(a.path,'index.js')).href);
   for(const name of ['createGlassSession','mountGlassSurface','bindTouchActivation','loadGlassSweep'])assert.equal(typeof api[name],'function');
