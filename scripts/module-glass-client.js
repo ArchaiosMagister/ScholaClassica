@@ -41,7 +41,26 @@ const RULES=Object.freeze({
     cards:'.study-grid > article,#round',groups:'.mode-nav'
   }
 });
+// Animate only known presentation nodes; these are not the exercise controls.
+const FACE_RULES=Object.freeze({
+  vocabulario:[['#practice > .word','face'],['#answerarea > .original','reveal'],['#feedback > .original','result']],
+  'repaso-gramatica':[['.grammar-question','face'],['#grammar-feedback','result']],
+  'evolucion-fonetica':[['.practice-card .latin-word','face'],['.practice-card .completed-word','result'],['.practice-card .feedback','result']],
+  morfologia:[['#question-title','face'],['#feedback','result'],['#final-score','result']],
+  etymologicon:[['#exercise-title','face'],['.inverse-card-heading','face'],['#flashcard-back','reveal'],['#inverse-answer','reveal'],['#meaning-card','reveal']],
+  latinismos:[['#question','face'],['#explanation','result']],
+  'modificacion-preverbial':[['#result','result']]
+});
+const ACCORDIONS=Object.freeze({
+  gramatica:'details.lesson',
+  etymologicon:'details.lexicon-group',
+  'modificacion-preverbial':'details.study-family,details.preverbial-theory',
+  'evolucion-fonetica':'details.rule-reference'
+});
+const ACCORDION_SPRING=Object.freeze({omega:Math.sqrt(300),zeta:20/(2*Math.sqrt(300))});
 const INPUTS='input,textarea,select,table,[contenteditable="true"],iframe,video';
+const CONTROLS='button,a,input,textarea,select,summary,[contenteditable="true"],[role="button"],[role="tab"]';
+const MAX_MOTIONS=6;
 const BLOCKED='[hidden],[inert],dialog,.virtual-keyboard,.greek-keyboard,.answer-grid,.choices,.grammar-choices,.matching-columns';
 export function readStyle(storage){
   try{const value=storage?.getItem(STYLE_KEY);return MODES.has(value)?value:'classic';}
@@ -61,6 +80,32 @@ export function cardFrames(step,spring,count=28){
   }
   frames.push({transform:'none',opacity:1});
   return frames;
+}
+// The text becomes available at its native time. This is a shallow optical
+// turn, not a 180-degree duplicate face that could hide text or focus.
+export function faceFrames(step,spring,kind='face',count=26){
+  const state={x:0,v:0},frames=[],duration=kind==='accordion'?.42:.38;
+  for(let i=0;i<count;i++){
+    const x=state.x,tail=1-x,opacity=Math.min(1,.86+Math.max(0,x)*.14);
+    if(kind==='accordion'){
+      frames.push({clipPath:'inset(0 0 '+(Math.max(0,tail)*22).toFixed(3)+'% 0)',opacity});
+    }else{
+      const angle=kind==='reveal'?14:kind==='face'?8:0;
+      frames.push({transform:'perspective(900px) rotateY('+(-angle*tail).toFixed(3)+'deg) translateY('+(5*tail).toFixed(3)+'px) scale('+(.985+.015*x).toFixed(5)+')',opacity});
+    }
+    step(state,1,spring,duration/(count-1));
+  }
+  frames.push(kind==='accordion'?{clipPath:'none',opacity:1}:{transform:'none',opacity:1});
+  return frames;
+}
+export function accordionEasing(step,count=22){
+  const state={x:0,v:0},samples=[];
+  for(let i=0;i<count;i++){
+    samples.push(Math.min(1,Math.max(0,state.x)).toFixed(4));
+    step(state,1,ACCORDION_SPRING,.42/(count-1));
+  }
+  samples.push('1');
+  return 'linear('+samples.join(',')+')';
 }
 export function collectModuleSurfaces(doc,moduleId){
   const rules=RULES[moduleId];if(!rules)return new Map();
@@ -109,10 +154,16 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   let active=false,disposed=false,session=null,frame=0,dirty=false,theme='',engineModule=null,enginePromise=null;
   const marked=new Map(),intersecting=new Set(),records=new Map(),animations=new Map();
   const seen=new WeakMap(),recent=new Set();
+  const faceState=new Map(),accordionIntents=new Map();
+  const faceRules=FACE_RULES[moduleId]||[],faceSelectors=faceRules.map(([selector])=>selector).join(',');
+  const accordionSelector=ACCORDIONS[moduleId];
+  const nativeAccordion=Boolean(window.CSS?.supports?.('selector(details::details-content)')&&window.CSS?.supports?.('interpolate-size','allow-keywords')&&window.CSS?.supports?.('transition-behavior','allow-discrete'));
+  let scanFaces=true;
   const report=status=>root.dataset.moduleOptics=status;
   const eligible=()=>active&&!doc.hidden&&!doc.querySelector('dialog[open]');
-  const relevant=changes=>changes.some(change=>change.type==='attributes'||
-    [...change.addedNodes,...change.removedNodes].some(node=>!(node.nodeType===1&&node.hasAttribute('data-schola-optics-canvas'))));
+  const relevant=changes=>changes.some(change=>change.type==='characterData'?
+    Boolean(faceSelectors&&change.target.parentElement?.closest(faceSelectors)):
+    change.type==='attributes'||[...change.addedNodes,...change.removedNodes].some(node=>!(node.nodeType===1&&node.hasAttribute('data-schola-optics-canvas'))));
   const observer=new MutationObserver(changes=>{if(relevant(changes))schedule(true);});
   const intersection=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
     for(const entry of entries){
@@ -134,15 +185,42 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     session?.setEnabled(false);
     report(active?'fallback':'classic');
   }
-  function stopAnimations(){for(const animation of animations.values())animation.cancel();animations.clear();}
-  function unmark(host){release(host);intersection?.unobserve(host);intersecting.delete(host);delete host.dataset.scholaModuleGlass;marked.delete(host);}
+  function cancelMotion(node){
+    const animation=animations.get(node);if(!animation)return;
+    animations.delete(node);delete node.dataset.scholaModuleMotion;animation.cancel();
+  }
+  function settleAccordion(details){
+    const pending=accordionIntents.get(details);if(pending)clearTimeout(pending.timer);
+    accordionIntents.delete(details);delete details.dataset.scholaAccordionMotion;
+    details.style.removeProperty('--schola-accordion-easing');
+  }
+  function stopAnimations(){
+    for(const node of [...animations.keys()])cancelMotion(node);
+    for(const details of [...accordionIntents.keys()])settleAccordion(details);
+  }
+  function hasContainedOptics(node){return [...records.keys()].some(host=>node===host||node.contains(host));}
+  function hasMotion(node){return [...animations.keys()].some(target=>target===node||target.contains(node));}
+  function startMotion(node,frames,kind,duration){
+    if(!node.isConnected||!node.animate||animations.size>=MAX_MOTIONS||hasMotion(node)||hasContainedOptics(node))return false;
+    let animation;
+    try{animation=node.animate(frames,{duration,easing:'linear',fill:'none'});}catch{return false;}
+    node.dataset.scholaModuleMotion=kind;animations.set(node,animation);
+    animation.finished.catch(()=>{}).finally(()=>{
+      if(animations.get(node)===animation){animations.delete(node);delete node.dataset.scholaModuleMotion;}
+      schedule(false);
+    });
+    return true;
+  }
+  function unmark(host){cancelMotion(host);release(host);intersection?.unobserve(host);intersecting.delete(host);delete host.dataset.scholaModuleGlass;marked.delete(host);}
   function clear(){
     observer.disconnect();intersection?.disconnect();
     stopAnimations();stopOptics();
     for(const host of [...marked.keys()])unmark(host);
-    intersecting.clear();
+    intersecting.clear();faceState.clear();scanFaces=true;
   }
   function refresh(){
+    for(const node of [...animations.keys()])if(!node.isConnected||node.closest('[hidden],[inert]'))cancelMotion(node);
+    for(const details of [...accordionIntents.keys()])if(!details.isConnected)settleAccordion(details);
     const next=collectModuleSurfaces(doc,moduleId);
     for(const [host,kind] of [...marked])if(next.get(host)!==kind)unmark(host);
     for(const [host,kind] of next)if(!marked.has(host)){
@@ -151,7 +229,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     }
   }
   function loadEngine(){
-    if(!enginePromise)enginePromise=import('./engine.js').then(api=>{engineModule=api;schedule(false);return api;},()=>null);
+    if(!enginePromise)enginePromise=import('./engine.js').then(api=>{engineModule=api;root.dataset.moduleMotionReady='true';scanFaces=true;schedule(false);return api;},()=>null);
     return enginePromise;
   }
   function animationKey(host){
@@ -159,18 +237,86 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     return [host.id,host.getAttribute('class'),host.getAttribute('href'),title.trim().replace(/\s+/g,' ').slice(0,120)].join('|');
   }
   function animateCard(host,r){
-    if(!engineModule||!host.animate||host.matches('summary')||host.querySelector(INPUTS)||host.contains(doc.activeElement)||r.height>500||animations.has(host))return false;
+    if(!engineModule||host.matches('summary')||host.contains(doc.activeElement)||r.height>500||animations.has(host))return false;
+    const target=host.querySelector(INPUTS)?host.querySelector(':scope > h2,:scope > h3'):host;
+    if(!target||target.querySelector(INPUTS)||hasContainedOptics(target)||hasMotion(target))return false;
     const key=animationKey(host);
     if(seen.get(host)===key||recent.has(key))return false;
+    if(!startMotion(target,cardFrames(engineModule.stepSpring,engineModule.SPRINGS.press),'entry',480))return false;
     seen.set(host,key);recent.add(key);
     if(recent.size>128)recent.delete(recent.values().next().value);
-    const animation=host.animate(cardFrames(engineModule.stepSpring,engineModule.SPRINGS.press),{duration:480,easing:'linear',fill:'none'});
-    animations.set(host,animation);
-    animation.finished.catch(()=>{}).finally(()=>{
-      if(animations.get(host)===animation)animations.delete(host);
-      schedule(false);
-    });
     return true;
+  }
+  function present(node){
+    return node?.isConnected&&!node.closest('[hidden],[inert]')&&node.getClientRects().length>0;
+  }
+  function safeMotionTarget(node,kind){
+    if(!node||!present(node)||node.matches(CONTROLS)||node.querySelector(INPUTS)||hasContainedOptics(node))return false;
+    if(node.contains(doc.activeElement)&&node!==doc.activeElement)return false;
+    // Do not move actionable controls when turning the answer face.
+    if(kind!=='entry'&&node.querySelector(CONTROLS))return false;
+    const r=visibleRect(node);
+    return Boolean(r&&r.height<=650&&r.width*r.height<=320000);
+  }
+  function targetsFor(node,kind){
+    if(safeMotionTarget(node,kind))return [node];
+    return [...node.children].filter(child=>safeMotionTarget(child,kind)).slice(0,3);
+  }
+  function animateFace(node,kind){
+    // A native reveal has priority over an old card-entry animation.
+    for(const moving of [...animations.keys()])if(moving.contains(node)||node.contains(moving))cancelMotion(moving);
+    const spring=kind==='accordion'?ACCORDION_SPRING:engineModule.SPRINGS.press;
+    const frames=faceFrames(engineModule.stepSpring,spring,kind);
+    for(const child of targetsFor(node,kind))startMotion(child,frames,kind,kind==='accordion'?440:400);
+  }
+  function refreshFaces(){
+    if(!engineModule||!scanFaces)return;
+    scanFaces=false;
+    for(const [selector,kind] of faceRules){
+      const host=doc.querySelector(selector);
+      const text=present(host)?host.textContent.trim().replace(/\s+/g,' ').slice(0,240):'';
+      const previous=faceState.get(selector);
+      faceState.set(selector,text);
+      if(!text||text===previous||!visibleRect(host))continue;
+      animateFace(host,kind);
+    }
+  }
+  function requestAccordion(event){
+    if(!accordionSelector||!eligible()||motion.matches||!engineModule||event.defaultPrevented||event.button!==0)return;
+    const summary=event.target?.closest?.('summary'),details=summary?.parentElement;
+    if(!details?.matches(accordionSelector)||event.target?.closest?.('a,button,input,textarea,select,[contenteditable="true"]'))return;
+    if(!visibleRect(summary))return;
+    settleAccordion(details);
+    // Allow native size interpolation only for bounded, read-only sections.
+    // Others still retain the native disclosure and the spring reveal.
+    const short=details.textContent.length<2800&&!details.querySelector(INPUTS);
+    const useNative=nativeAccordion&&short;
+    const pending={wasOpen:details.open,useNative,timer:0};
+    pending.timer=setTimeout(()=>settleAccordion(details),650);
+    accordionIntents.set(details,pending);
+    if(useNative){
+      details.dataset.scholaAccordionMotion='native';
+      const curve=accordionEasing(engineModule.stepSpring);
+      if(CSS.supports('transition-timing-function',curve))details.style.setProperty('--schola-accordion-easing',curve);
+      // Establish the pre-toggle computed block size; do not prevent the click.
+      void getComputedStyle(details,'::details-content').blockSize;
+    }
+  }
+  function accordionChanged(event){
+    const details=event.target,pending=accordionIntents.get(details);
+    if(!pending)return;
+    if(details.open===pending.wasOpen||!eligible()||motion.matches){settleAccordion(details);return;}
+    if(pending.useNative)return;
+    settleAccordion(details);
+    if(!details.open)return; // Older browsers keep their native instant closing.
+    const body=[...details.children].filter(child=>!child.matches('summary'));
+    for(const child of body.slice(0,3))animateFace(child,'accordion');
+  }
+  function interruptMotion(event){
+    for(const node of [...animations.keys()])if(node.contains(event.target))cancelMotion(node);
+    if(event.type==='focusin'){
+      for(const details of [...accordionIntents.keys()])if(details.contains(event.target)&&!event.target.closest('summary'))settleAccordion(details);
+    }
   }
   function register(host,kind){
     const selected=kind==='filters'?host.querySelector('button[aria-pressed="true"]'):host;
@@ -196,11 +342,11 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   }
   function render(){
     frame=0;if(!active||disposed)return;
-    if(dirty){dirty=false;refresh();}
-    if(!eligible()||motion.matches){stopAnimations();stopOptics();return;}
+    if(dirty){dirty=false;refresh();scanFaces=true;}
+    if(!eligible()||motion.matches){stopAnimations();stopOptics();faceState.clear();scanFaces=true;return;}
     if(!intersection){report('fallback');return;}
     if(theme!==root.dataset.theme){theme=root.dataset.theme;for(const host of [...records.keys()])release(host);}
-    void loadEngine();
+    void loadEngine();refreshFaces();
     const available=[];
     for(const host of intersecting){
       const kind=marked.get(host),rect=kind&&visibleRect(host);
@@ -219,10 +365,11 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     let cards=0;
     for(const {host,kind,rect} of available){
       if(selected.length>=MAX_SURFACES)break;
-      if(host.matches('summary')||host.querySelector(INPUTS)||animations.has(host)||rect.height>500||rect.width*rect.height>280000)continue;
+      if(host.matches('summary')||host.querySelector(INPUTS)||hasMotion(host)||rect.height>500||rect.width*rect.height>280000)continue;
       if(kind==='card'&&cards>=MAX_CARDS)continue;
       if(kind==='card'&&host.matches('details')&&host.open)continue;
       if(selected.some(x=>x.host.contains(host)||host.contains(x.host)))continue;
+      if([...animations.keys()].some(node=>host.contains(node)))continue;
       selected.push({host,kind});if(kind==='card')cards++;
     }
     const keep=new Set(selected.map(x=>x.host));
@@ -247,7 +394,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     if(!next){active=false;if(frame)cancelAnimationFrame(frame);frame=0;clear();return;}
     if(!active){
       active=true;
-      observer.observe(doc.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','open','class','disabled','aria-pressed','aria-selected','aria-current']});
+      observer.observe(doc.body,{subtree:true,childList:true,attributes:true,characterData:true,attributeFilter:['hidden','open','class','disabled','aria-pressed','aria-selected','aria-current']});
       observer.observe(root,{attributes:true,attributeFilter:['data-theme']});
     }
     schedule(true);
@@ -257,6 +404,10 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     if(MODES.has(picker.value)){choice=picker.value;try{localStorage.setItem(STYLE_KEY,choice);}catch{}}
     apply();
   },{signal});
+  doc.addEventListener('click',requestAccordion,{capture:true,signal});
+  doc.addEventListener('toggle',accordionChanged,{capture:true,signal});
+  doc.addEventListener('pointerdown',interruptMotion,{capture:true,signal});
+  doc.addEventListener('focusin',interruptMotion,{capture:true,signal});
   for(const query of [motion,transparency,contrast,forced])query.addEventListener('change',apply,{signal});
   window.addEventListener('storage',event=>{if(event.key===STYLE_KEY)sync();},{signal});
   window.addEventListener('pageshow',sync,{signal});
@@ -264,7 +415,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   window.addEventListener('resize',()=>schedule(false),{signal,passive:true});
   doc.addEventListener('visibilitychange',()=>schedule(false),{signal});
   apply();
-  return {dispose(){disposed=true;controller.abort();if(frame)cancelAnimationFrame(frame);clear();session?.dispose();delete root.dataset.moduleStyle;delete root.dataset.moduleStyleChoice;delete root.dataset.moduleOptics;}};
+  return {dispose(){disposed=true;controller.abort();if(frame)cancelAnimationFrame(frame);clear();session?.dispose();delete root.dataset.moduleStyle;delete root.dataset.moduleStyleChoice;delete root.dataset.moduleOptics;delete root.dataset.moduleMotionReady;}};
 }
 if(typeof document!=='undefined'){
   const ready=()=>mountModuleGlass({moduleId:document.querySelector('script[data-schola-glass-module]')?.dataset.scholaGlassModule});

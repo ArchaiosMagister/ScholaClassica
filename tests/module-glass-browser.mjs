@@ -63,13 +63,67 @@ try{
    await page.locator('#practice-tab').click();
    await page.waitForFunction(()=>document.querySelector('#practice-tab').getAttribute('aria-pressed')==='true');
    await verify('latinismos/práctica');
+   // Exercise the real native actions, not a mock flip or a replacement button.
+   await page.setViewportSize({width:834,height:1194});
+   const recordMotion=async()=>{
+     await page.waitForFunction(()=>document.documentElement.dataset.moduleMotionReady==='true');
+     await page.evaluate(()=>{
+       window.__moduleMotions=[];
+       new MutationObserver(changes=>{
+         for(const change of changes){
+           const node=change.target,value=node.dataset.scholaModuleMotion||node.dataset.scholaAccordionMotion;
+           if(value)window.__moduleMotions.push({kind:value,id:node.id,within:node.closest('#flashcard-back,#inverse-answer,.lexicon-group,#answerarea')?.id||node.closest('.lexicon-group')?.className||''});
+         }
+       }).observe(document.body,{subtree:true,attributes:true,attributeFilter:['data-schola-module-motion','data-schola-accordion-motion']});
+     });
+   };
+   await page.goto(base+'apps/etymologicon/practicar.html');
+   await verify('Etymologicon tarjetas');
+   await page.waitForFunction(()=>document.querySelector('#exercise-content')?.hidden===false);
+   await recordMotion();
+   await page.locator('#activity-type').selectOption('cards');
+   await page.locator('#flashcard-reveal').click();
+   await page.waitForFunction(()=>!document.querySelector('#flashcard-back').hidden);
+   assert.equal(await page.locator('#flashcard-back').evaluate(node=>node.contains(document.activeElement)),true);
+   await page.waitForFunction(()=>window.__moduleMotions.some(m=>m.kind==='reveal'&&m.within==='flashcard-back'));
+   await page.locator('#flashcard-forgotten').click();
+   assert.match(await page.locator('#flashcard-feedback').textContent(),/marcado para repaso/);
+   await page.goto(base+'apps/etymologicon/estudio.html');
+   await verify('Etymologicon glosario');
+   await page.waitForFunction(()=>document.querySelector('#study-loading')?.hidden===true);
+   await recordMotion();
+   const summary=page.locator('.lexicon-group:not([open]) > summary').first();
+   await summary.click();
+   assert.equal(await summary.evaluate(node=>node.parentElement.open),true);
+   await page.waitForFunction(()=>window.__moduleMotions.some(m=>m.kind==='accordion'||m.kind==='native'));
+   await summary.press('Enter');
+   assert.equal(await summary.evaluate(node=>node.parentElement.open),false);
+   await page.locator('#study-inverse-toggle').click();
+   const previousWord=await page.locator('#inverse-word').textContent();
+   await page.locator('#inverse-reveal').click();
+   assert.equal(await page.locator('#inverse-reveal').getAttribute('aria-expanded'),'true');
+   await page.waitForFunction(()=>window.__moduleMotions.some(m=>m.kind==='reveal'&&m.within==='inverse-answer'));
+   await page.locator('#inverse-next').click();
+   assert.notEqual(await page.locator('#inverse-word').textContent(),previousWord);
+   assert.equal(await page.locator('#inverse-answer').isVisible(),false);
+   await page.goto(base+'apps/vocabulario/index.html?subject=lat1');
+   await verify('Vocabula tarjetas');
+   await recordMotion();
+   await page.locator('#activity').selectOption('cards');
+   await page.locator('#units input').first().check();
+   await page.locator('#start').click();
+   await page.locator('#reveal').click();
+   assert.equal(await page.locator('#answerarea > .original').isVisible(),true);
+   await page.waitForFunction(()=>window.__moduleMotions.some(m=>m.kind==='reveal'&&m.within==='answerarea'));
+   await page.locator('#yes').click();
+   assert.equal(await page.locator('#next').isEnabled(),true);
    await page.emulateMedia({reducedMotion:'reduce'});
    await picker.selectOption('auto');
    await page.waitForFunction(()=>document.documentElement.dataset.moduleStyle==='classic'&&!document.querySelector('[data-schola-optics-canvas]'));
    await picker.selectOption('glass');
    await page.waitForFunction(()=>document.documentElement.dataset.moduleStyle==='glass'&&document.documentElement.dataset.moduleOptics==='fallback'&&!document.querySelector('[data-schola-optics-canvas]'));
    await picker.selectOption('classic');
-   await page.waitForFunction(()=>document.documentElement.dataset.moduleStyle==='classic'&&!document.querySelector('[data-schola-module-glass]'));
+   await page.waitForFunction(()=>document.documentElement.dataset.moduleStyle==='classic'&&!document.querySelector('[data-schola-module-glass],[data-schola-module-motion],[data-schola-accordion-motion]'));
    await page.goto(base,{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>document.documentElement.dataset.portalStyleChoice==='classic');
    assert.deepEqual(errors,[]);

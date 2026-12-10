@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {MODULE_GLASS_FILES,GLASS_MODULES} from '../scripts/build-module-glass.mjs';
-import {readStyle,wantsGlass,cardFrames,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
+import {readStyle,wantsGlass,cardFrames,faceFrames,accordionEasing,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
 import {stepSpring,SPRINGS} from '../dist/apps/etymologicon/schola-glass/engine.js';
 const dist=resolve(import.meta.dirname,'../dist');
 const read=path=>readFile(join(dist,path),'utf8');
@@ -22,6 +22,17 @@ test('la entrada de tarjeta usa muestras del muelle original, termina sin transf
   assert.equal(frames[0].opacity,.76);assert.deepEqual(frames.at(-1),{transform:'none',opacity:1});
   assert.ok(frames.every(frame=>!frame.transform.includes('NaN')&&frame.opacity>=.76&&frame.opacity<=1));
   assert.ok(frames.some(frame=>frame.transform.includes('scale(1.00')),'El resorte debe sobrepasar suavemente su equilibrio');
+});
+test('el giro de las tarjetas y el despliegue muestrean los resortes sin invertir ni ocultar la respuesta',()=>{
+  for(const kind of ['face','reveal','result','accordion']){
+    const frames=faceFrames(stepSpring,SPRINGS.press,kind);
+    assert.ok(frames.every(frame=>frame.opacity>=.86&&frame.opacity<=1&&JSON.stringify(frame).includes('NaN')===false));
+    assert.deepEqual(frames.at(-1),kind==='accordion'?{clipPath:'none',opacity:1}:{transform:'none',opacity:1});
+    if(kind==='reveal')assert.match(frames[0].transform,/rotateY\(-14\.000deg\)/);
+    if(kind==='accordion')assert.match(frames[0].clipPath,/22\.000%/);
+  }
+  const curve=accordionEasing(stepSpring);
+  assert.match(curve,/^linear\(0\.0000,/);assert.match(curve,/,1\)$/);
 });
 test('cada módulo posee el motor original, licencia, recursos locales y precaché propio',async()=>{
   for(const id of GLASS_MODULES){

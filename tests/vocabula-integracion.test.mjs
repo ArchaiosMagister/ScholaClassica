@@ -1,3 +1,4 @@
+import {MODULE_GLASS_FILES} from '../scripts/build-module-glass.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync,readdirSync} from 'node:fs';
@@ -75,7 +76,8 @@ test('la copia estudiantil adapta la navegación y los textos técnicos sin toca
 test('no se publica la morfología anterior ni backend o datos internos',()=>{
   for(const file of ['gramatica.html','morfologia.html','gramatica.js','morfologia.js','gramatica-importada.js','backend','data','scripts','tests','docs'])
     assert.equal(existsSync(join(target,file)),false,'Se copió inesperadamente '+file);
-  assert.deepEqual(readdirSync(target).sort(),['index.html','app.js','choice.js','config.js','data.js','scope.js','style.css','teacher.js','theme.js','schola-bridge.js','schola-all.js','schola-offline.js','schola-navigation.js','schola-navigation.css','sw.js','manifest.webmanifest','icons'].sort());
+  assert.deepEqual(readdirSync(target).sort(),['index.html','app.js','choice.js','config.js','data.js','scope.js','style.css','teacher.js','theme.js','schola-bridge.js','schola-all.js','schola-offline.js','schola-navigation.js','schola-navigation.css','sw.js','manifest.webmanifest','icons','schola-glass'].sort());
+  assert.deepEqual(readdirSync(join(target,'schola-glass')).sort(),MODULE_GLASS_FILES.map(path=>path.split('/').at(-1)).sort(),'Solo se admite el inventario óptico explícito');
 });
 
 test('Cuatro enmiendas de 4.º se corrigen en la copia, preservando el origen completo',()=>{

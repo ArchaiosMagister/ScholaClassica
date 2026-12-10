@@ -41,15 +41,26 @@
  }
  @media (prefers-reduced-motion:no-preference){
    html[data-module-style="glass"] :is(button,a,summary)[data-schola-module-glass]:not([data-schola-optics-host]){
-     transition:box-shadow .24s cubic-bezier(.2,.8,.2,1),translate .28s cubic-bezier(.2,.9,.3,1.15);
+     transition:box-shadow .24s cubic-bezier(.2,.8,.2,1),translate .28s cubic-bezier(.2,.9,.3,1.15),scale .28s cubic-bezier(.2,.9,.3,1.15);
    }
    html[data-module-style="glass"] :is(button,a,summary)[data-schola-module-glass]:not([data-schola-optics-host]):active{
-     translate:0 1px;
+     translate:0 1px;scale:.985;
    }
    @media (hover:hover){
      html[data-module-style="glass"] :is(button,a,summary)[data-schola-module-glass]:not([data-schola-optics-host]):hover{
        box-shadow:inset 0 1px 0 rgb(255 255 255 / .55),0 7px 20px rgb(20 35 42 / .17);
      }
+   }
+ }
+ /* Native disclosure is still responsible for open/closed state. Size
+    interpolation is progressive; WebKit without it uses the spring reveal. */
+ @supports selector(details::details-content) and (interpolate-size:allow-keywords) and (transition-behavior:allow-discrete){
+   @media (prefers-reduced-motion:no-preference){
+     html[data-module-style="glass"] details[data-schola-accordion-motion="native"]::details-content{
+       interpolate-size:allow-keywords;block-size:0;overflow:clip;
+       transition:block-size 440ms var(--schola-accordion-easing,cubic-bezier(.2,.8,.2,1)),content-visibility 440ms allow-discrete;
+     }
+     html[data-module-style="glass"] details[data-schola-accordion-motion="native"][open]::details-content{block-size:auto}
    }
  }
  @media (prefers-reduced-motion:reduce),(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
