@@ -84,6 +84,63 @@
      transition:transform 450ms var(--schola-finish-curve,cubic-bezier(.2,.8,.2,1)),width 450ms var(--schola-finish-curve,cubic-bezier(.2,.8,.2,1)),height 450ms var(--schola-finish-curve,cubic-bezier(.2,.8,.2,1));
    }
  }
+ /* Configuration and study tools, not answer controls. These materials
+    preserve native colors and typography; they remain on when GPU is off. */
+ html[data-module-style="glass"]{
+   --schola-ui-rim:rgb(88 132 124 / .28);
+   --schola-ui-highlight:rgb(255 255 255 / .64);
+   --schola-ui-gloss:rgb(255 255 255 / .18);
+   --schola-ui-depth:rgb(23 55 60 / .15);
+ }
+ html[data-module-style="glass"]:is([data-theme="dark"],[data-theme="oled"]){
+   --schola-ui-rim:rgb(169 205 199 / .26);
+   --schola-ui-highlight:rgb(255 255 255 / .16);
+   --schola-ui-gloss:rgb(255 255 255 / .075);
+   --schola-ui-depth:rgb(0 0 0 / .28);
+ }
+ html[data-module-style="glass"] [data-schola-module-ui="panel"]{
+   border-radius:18px;
+   /* Explicit glass wins over old panel shadows, but only on the config shell. */
+   box-shadow:inset 0 1px 0 var(--schola-ui-highlight),inset 0 -1px 0 var(--schola-ui-gloss),0 6px 21px var(--schola-ui-depth)!important;
+ }
+ html[data-module-style="glass"] .schola-navigation[data-schola-module-ui="panel"]{
+   box-shadow:none!important;
+ }
+ html[data-module-style="glass"] [data-schola-module-ui="field"]{
+   border-radius:12px;
+   border-color:var(--schola-ui-rim);
+   box-shadow:inset 0 1px 3px var(--schola-ui-depth),0 1px 0 var(--schola-ui-highlight);
+ }
+ html[data-module-style="glass"] [data-schola-module-ui="field"]:not(:disabled):focus{
+   /* Optical growth of the rim, not layout growth or a custom keyboard. */
+   box-shadow:inset 0 1px 1px var(--schola-ui-highlight),0 0 0 3px var(--schola-ui-rim),0 4px 14px var(--schola-ui-depth);
+ }
+ html[data-module-style="glass"] [data-schola-module-ui="check"]{
+   /* Preserve the native checkbox/radio and its selected state. */
+   filter:drop-shadow(0 1px 1px var(--schola-ui-depth));
+ }
+ html[data-module-style="glass"] [data-schola-module-ui="notice"]{
+   border-radius:12px;
+   box-shadow:inset 0 1px 0 var(--schola-ui-highlight);
+ }
+ /* Only the real report dialog, opened/closed by its original controller.
+    No extra dialog or focus trap; the GPU is suspended behind it. */
+ html[data-module-style="glass"] dialog#report-dialog[open]{
+   border-radius:22px;border-color:var(--schola-ui-rim);
+   box-shadow:inset 0 1px 0 var(--schola-ui-highlight),0 12px 40px var(--schola-ui-depth);
+ }
+ @media (prefers-reduced-motion:no-preference){
+   html[data-module-style="glass"] [data-schola-module-ui="field"]{
+     transition:box-shadow .34s var(--schola-ui-spring,cubic-bezier(.2,.8,.2,1.15)),border-color .22s ease;
+   }
+   html[data-module-style="glass"] dialog#report-dialog[open]{
+     animation:schola-native-dialog-arrive 380ms var(--schola-ui-spring,cubic-bezier(.2,.8,.2,1.15)) both;
+   }
+   @keyframes schola-native-dialog-arrive{
+     from{opacity:.86;box-shadow:inset 0 1px 0 var(--schola-ui-highlight),0 2px 8px var(--schola-ui-depth)}
+     to{opacity:1;box-shadow:inset 0 1px 0 var(--schola-ui-highlight),0 12px 40px var(--schola-ui-depth)}
+   }
+ }
  /* Native disclosure is still responsible for open/closed state. Size
     interpolation is progressive; WebKit without it uses the spring reveal. */
  @supports selector(details::details-content) and (interpolate-size:allow-keywords) and (transition-behavior:allow-discrete){

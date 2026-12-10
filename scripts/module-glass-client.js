@@ -11,15 +11,15 @@ const RULES=Object.freeze({
     cards:'a.path,.lesson > summary',groups:'#unit-buttons'
   },
   vocabulario:{
-    buttons:'#start,#reveal,#next,#again,#retry,#yes,#no,.study-tab',
+    buttons:'#start,#reveal,#next,#again,#retry,#yes,#no,.study-tab,#open-report,#all,#none',
     cards:'#practice,.original',groups:''
   },
   'repaso-gramatica':{
-    buttons:'.grammar-actions button,#grammar-start,.study-tab',
+    buttons:'.grammar-actions button,#grammar-start,#start,.study-tab,#open-report,#all,#none',
     cards:'.grammar-practice,.grammar-result,.grammar-question',groups:''
   },
   'evolucion-fonetica':{
-    buttons:'.button-primary,.button-secondary,.back-button,.study-more',
+    buttons:'.button-primary,.button-secondary,.back-button,.study-more,#refresh-app,.experience-tab,.study-change-tab,.study-subtype',
     cards:'.study-word-button,.study-rule-button,.study-word-card,.practice-card',
     groups:'.experience-tabs,.study-change-tabs'
   },
@@ -28,7 +28,7 @@ const RULES=Object.freeze({
     cards:'#session,#summary',groups:''
   },
   etymologicon:{
-    buttons:'.primary-button,.secondary-button,.header-update,.header-link',
+    buttons:'.primary-button,.secondary-button,.header-update,.header-link,#flashcard-reveal,#flashcard-known,#flashcard-forgotten,#inverse-next',
     cards:'.home-choice,.lexical-word,.lexicon-group > summary,.flashcard-back',
     groups:''
   },
@@ -37,7 +37,7 @@ const RULES=Object.freeze({
     cards:'.practice-card,.study-family > summary,.pau-card',groups:'.study-views'
   },
   latinismos:{
-    buttons:'#start,#submit,#next,#retry,#again,#self-review button',
+    buttons:'#start,#submit,#next,#retry,#again,#self-review button,.mode-nav>button',
     cards:'.study-grid > article,#round',groups:'.mode-nav'
   }
 });
@@ -51,9 +51,57 @@ const FACE_RULES=Object.freeze({
   latinismos:[['#question','face'],['#explanation','result']],
   'modificacion-preverbial':[['#result','result']]
 });
+// UI controls are selected by module and role. In particular, never
+// decorate an answer text field, answer-choice radio or virtual keyboard.
+const UI_RULES=Object.freeze({
+  gramatica:{
+    panels:'.schola-navigation,.paradigm-controls',
+    fields:'#site-language,#theme-mode,#home-language,#home-year,input#search[type="search"]',
+    checks:'',notices:''
+  },
+  vocabulario:{
+    panels:'aside.panel,.header-actions',
+    fields:'#theme-select,#subject,#corpus,#activity,#length',
+    checks:'#errors,#units input[type="checkbox"]',notices:'#cloud-status,#storage'
+  },
+  'repaso-gramatica':{
+    panels:'aside.panel,.header-actions',
+    fields:'#theme-select,#subject,#category,#answer-mode,#length',
+    checks:'#errors,#units input[type="checkbox"],#include-imported,#include-online',
+    notices:'#imported-status,#online-status'
+  },
+  'evolucion-fonetica':{
+    panels:'.side-panel,.study-panel,.experience-tabs',
+    fields:'#theme-select,#focus-rule,input#study-search[type="search"]',
+    checks:'input[name="practice-scope"][type="radio"],input[name="mode"][type="radio"]',
+    notices:''
+  },
+  morfologia:{
+    panels:'section[aria-labelledby="selection-title"],.progress-tools',
+    fields:'#subject,#unit,#activity,#kind,#review-mode,#theme-select',
+    checks:'',notices:'#network-status'
+  },
+  etymologicon:{
+    panels:'.panel.settings,.lexicon-tools,.progress-panel',
+    fields:'#home-theme-select,#activity-type,#practice-mode,#unit-select,#theme-select,#etymon-select,#study-unit,#study-sort,#study-theme,input#study-search[type="search"]',
+    checks:'',notices:'#study-update-status,#offline-status,#progress-status'
+  },
+  'modificacion-preverbial':{
+    panels:'.study-filters,.preverbial-modes,.study-views',
+    fields:'#portal-theme,#practice-unit,#practice-family,#round,#study-family,#study-prefix,#study-unit,#pau-year,#pau-session,#pau-kind,input#study-search[type="search"]',
+    checks:'',notices:'#base-status,#study-action-status'
+  },
+  latinismos:{
+    panels:'.panel[aria-label="Selección de latinismos"],#stats-panel,.mode-nav',
+    fields:'#portal-theme,#filter,#kind,input#search[type="search"]',
+    checks:'#errors',notices:'#storage-status'
+  }
+});
+export const MAX_UI_DECORATIONS=48;
+const UI_CURVE='--schola-ui-spring';
 const ACCORDIONS=Object.freeze({
   gramatica:'details.lesson',
-  etymologicon:'details.lexicon-group',
+  etymologicon:'details.lexicon-group,details.progress-details,details.unit-progress,details.progress-management,details.lexicon-method',
   'modificacion-preverbial':'details.study-family,details.preverbial-theory',
   'evolucion-fonetica':'details.rule-reference'
 });
@@ -125,6 +173,35 @@ export function localSelectionBox(group,button,{clientLeft=0,clientTop=0,scrollL
   const box={x:button.left-group.left-clientLeft+scrollLeft,y:button.top-group.top-clientTop+scrollTop,w:button.width,h:button.height};
   return Object.values(box).every(Number.isFinite)&&box.w>=2&&box.h>=2?box:null;
 }
+// Press spring applied to the native checkbox/radio glyph only. No
+// replacement widget, click redirection, delayed state or answer access.
+export function checkFrames(step,spring,count=26){
+  const state={x:0,v:0},frames=[];
+  for(let i=0;i<count;i++){
+    const scale=.94+.06*state.x;
+    frames.push({scale:scale.toFixed(5)});
+    step(state,1,spring,.36/(count-1));
+  }
+  frames.push({scale:'1'});
+  return frames;
+}
+export function collectModuleUI(doc,moduleId){
+  const rules=UI_RULES[moduleId],result=new Map();
+  if(!rules)return result;
+  const add=(selector,kind)=>{
+    if(!selector)return;
+    for(const node of doc.querySelectorAll(selector)){
+      if(result.size>=MAX_UI_DECORATIONS)break;
+      if(!(node instanceof HTMLElement)||node.closest('table,[contenteditable="true"],.answer-grid,.choices,.grammar-choices,.matching-columns,.virtual-keyboard,.greek-keyboard'))continue;
+      if(kind==='field'&&!node.matches('select,input[type="search"]'))continue;
+      if(kind==='check'&&!node.matches('input[type="checkbox"],input[type="radio"]'))continue;
+      result.set(node,kind);
+    }
+  };
+  add('#schola-module-style,.schola-navigation select','field');
+  add(rules.fields,'field');add(rules.checks,'check');add(rules.panels,'panel');add(rules.notices,'notice');
+  return result;
+}
 export function collectModuleSurfaces(doc,moduleId){
   const rules=RULES[moduleId];if(!rules)return new Map();
   const candidates=new Map();
@@ -174,15 +251,17 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   const seen=new WeakMap(),recent=new Set();
   const finishes=new Map(),plainFinishes=new Set();let gleam=null,gleamFrame=0,gleamPoint=null,finishTheme='';
   const finishResize=typeof ResizeObserver==='function'?new ResizeObserver(()=>schedule(false)):null;
-  const faceState=new Map(),accordionIntents=new Map();
+  const faceState=new Map(),accordionIntents=new Map(),uiMarked=new Map(),noticeState=new WeakMap();
+  let uiCurveSaved=null,uiCurveReady=false;
   const faceRules=FACE_RULES[moduleId]||[],faceSelectors=faceRules.map(([selector])=>selector).join(',');
+  const noticeSelectors=UI_RULES[moduleId]?.notices||'';
   const accordionSelector=ACCORDIONS[moduleId];
   const nativeAccordion=Boolean(window.CSS?.supports?.('selector(details::details-content)')&&window.CSS?.supports?.('interpolate-size','allow-keywords')&&window.CSS?.supports?.('transition-behavior','allow-discrete'));
   let scanFaces=true,engineFailed=false;
   const report=status=>root.dataset.moduleOptics=status;
   const eligible=()=>active&&!doc.hidden&&!doc.querySelector('dialog[open]');
   const relevant=changes=>changes.some(change=>change.type==='characterData'?
-    Boolean(faceSelectors&&change.target.parentElement?.closest(faceSelectors)):
+    Boolean(faceSelectors&&change.target.parentElement?.closest(faceSelectors)||noticeSelectors&&change.target.parentElement?.closest(noticeSelectors)):
     change.type==='attributes'||[...change.addedNodes,...change.removedNodes].some(node=>!(node.nodeType===1&&node.hasAttribute('data-schola-optics-canvas'))));
   const observer=new MutationObserver(changes=>{if(relevant(changes))schedule(true);});
   const intersection=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
@@ -352,8 +431,52 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     return true;
   }
   function unmark(host){cancelMotion(host);release(host);removeFinish(host);intersection?.unobserve(host);intersecting.delete(host);delete host.dataset.scholaModuleGlass;marked.delete(host);}
+  function clearUI(){
+    for(const node of uiMarked.keys())delete node.dataset.scholaModuleUi;
+    uiMarked.clear();
+    if(uiCurveSaved)restoreVars(root,uiCurveSaved);
+    uiCurveSaved=null;uiCurveReady=false;
+  }
+  function refreshUI(){
+    const next=collectModuleUI(doc,moduleId);
+    for(const node of [...uiMarked.keys()])if(next.get(node)!==uiMarked.get(node)){
+      delete node.dataset.scholaModuleUi;uiMarked.delete(node);cancelMotion(node);
+    }
+    for(const [node,kind] of next)if(!uiMarked.has(node)){
+      uiMarked.set(node,kind);node.dataset.scholaModuleUi=kind;
+      if(kind==='notice')noticeState.set(node,node.textContent.trim());
+    }
+  }
+  function refreshNotices(){
+    if(!engineModule||!eligible()||motion.matches)return;
+    for(const [node,kind] of uiMarked){
+      if(kind!=='notice')continue;
+      const text=node.textContent.trim(),before=noticeState.get(node);
+      noticeState.set(node,text);
+      if(!text||text===before||!visibleRect(node))continue;
+      // Notifications only: never animate a score, answer, feedback live
+      // region or counter on each academic action.
+      cancelMotion(node);
+      startMotion(node,cardFrames(engineModule.stepSpring,engineModule.SPRINGS.press),'notice',420);
+    }
+  }
+  function springUI(){
+    if(uiCurveReady||!engineModule)return;
+    uiCurveSaved=rememberVars(root,[UI_CURVE]);
+    const curve=selectionEasing(engineModule.stepSpring,engineModule.SPRINGS.press);
+    if(CSS.supports('animation-timing-function',curve))root.style.setProperty(UI_CURVE,curve);
+    uiCurveReady=true;
+  }
+  function configChange(event){
+    const node=event.target;
+    if(!eligible()||motion.matches||!engineModule||node?.disabled||uiMarked.get(node)!=='check')return;
+    if(!visibleRect(node))return;
+    cancelMotion(node);
+    startMotion(node,checkFrames(engineModule.stepSpring,engineModule.SPRINGS.press),'check',380);
+  }
   function clear(){
     observer.disconnect();intersection?.disconnect();
+    clearUI();
     stopAnimations();stopOptics();clearFinishes();
     for(const host of [...marked.keys()])unmark(host);
     intersecting.clear();faceState.clear();scanFaces=true;
@@ -361,6 +484,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   function refresh(){
     for(const node of [...animations.keys()])if(!node.isConnected||node.closest('[hidden],[inert]'))cancelMotion(node);
     for(const details of [...accordionIntents.keys()])if(!details.isConnected)settleAccordion(details);
+    refreshUI();
     const next=collectModuleSurfaces(doc,moduleId);
     for(const [host,kind] of [...marked])if(next.get(host)!==kind)unmark(host);
     for(const [host,kind] of next)if(!marked.has(host)){
@@ -511,7 +635,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     void loadEngine();
     // Give newly visible cards their entry spring before allocating lenses.
     if(!engineModule){report(engineFailed?'fallback':'loading');return;}
-    refreshFaces();
+    springUI();refreshNotices();refreshFaces();
     const available=[];
     for(const host of intersecting){
       const kind=marked.get(host),rect=kind&&visibleRect(host);
@@ -526,7 +650,8 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     }
     const selected=[];
     const order={filters:0,card:1,button:2};
-    available.sort((a,b)=>order[a.kind]-order[b.kind]||a.rect.top-b.rect.top);
+    const primary=host=>host.matches('#start,#grammar-start,#reveal,#next,#flashcard-reveal,#inverse-reveal,#submit-stage')?0:1;
+    available.sort((a,b)=>order[a.kind]-order[b.kind]||(a.kind==='button'?primary(a.host)-primary(b.host):0)||a.rect.top-b.rect.top);
     let cards=0;
     for(const {host,kind,rect} of available){
       if(selected.length>=MAX_SURFACES)break;
@@ -574,6 +699,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   doc.addEventListener('toggle',accordionChanged,{capture:true,signal});
   doc.addEventListener('pointerdown',interruptMotion,{capture:true,signal});
   doc.addEventListener('focusin',interruptMotion,{capture:true,signal});
+  doc.addEventListener('change',configChange,{signal});
   for(const type of ['pointerover','pointermove','pointerdown'])doc.addEventListener(type,followGleam,{passive:true,capture:true,signal});
   for(const type of ['pointerout','pointerup','pointercancel'])doc.addEventListener(type,leaveGleam,{passive:true,capture:true,signal});
   window.addEventListener('blur',removeGleam,{signal});

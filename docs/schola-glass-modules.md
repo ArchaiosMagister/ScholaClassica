@@ -27,3 +27,16 @@ Rama superpuesta a la candidata 5a9cebc, para no cancelar su CI. El acabado de c
 Los grupos de selección nativos reciben un contorno CSS móvil si el motor no ofrece lente WebGL lista. El contorno sigue el muelle SPRINGS.slide original; conserva el fondo y el texto del botón seleccionado, de modo que no se altera su contraste, identidad ni estado. Se actualiza al seleccionar, redimensionar y retirar un grupo; máximo cuatro contornos visibles. Movimiento reducido conserva la selección sin transición. El modo clásico retira todas las marcas y restaura las variables inline. Los fondos que ya contienen una imagen o gradiente no se sustituyen. Se añaden pruebas Chromium/WebKit con WebGL deshabilitado deliberadamente, selección rápida, coordenadas, puntero, reducción de movimiento y reversibilidad. No se modifican las fuentes originales, los recursos de caché ni el modelo académico.
 
 Optimización del acabado: como máximo 24 superficies visibles, priorizando botones, además de los cuatro contornos y el único reflejo activo. Se retiran los efectos al salir de la vista, se reevalúan los fondos nativos en cambios de tema o estado y se comprueba la geometría al pasar del iPad al móvil. No se decoran las cientos de fichas cerradas del glosario.
+
+
+## Cuarta tanda: controles nativos, configuración y ventanas
+
+La ampliación validada #205 se consolidó en #204, con el árbol Git idéntico a 9f6077e. Esta rama añade los acabados exteriores de las áreas de configuración de los ocho módulos y una selección explícita de campos de configuración y búsqueda. No se aplica a campos de respuesta, tablas, teclado griego, opciones de test ni contenido editable. Hasta 48 decoraciones estáticas; las superficies WebGL conservan el máximo de seis y priorizan las acciones principales. Los colores, valores, estados disabled, dimensiones de edición, semántica y foco siguen siendo nativos.
+
+- GlassInput / Search / Select: el borde y el halo crecen ópticamente al enfocar, con una curva muestreada del resorte de pulsación, sin alterar el ancho ni sustituir el desplegable del sistema.
+- GlassCheckbox / Radio: únicamente las casillas de configuración explícitas (unidades, modos y errores pendientes) reciben un muelle breve en el glifo nativo después del cambio de estado. No se sustituyen por interruptores ni se añade ninguna acción.
+- GlassPanel / Badge: material de cristal con relieve más visible en paneles de filtros y ajustes; acabado de estado y entrada de avisos de almacenamiento/actualización cuando cambian, no de respuestas o calificaciones.
+- GlassDialog / Popover: apertura visual del diálogo de informe real de Vocabula/repaso, conservando el foco, Escape y cierre propios. Los lienzos se desmontan al abrirlo. Acordeones adicionales de progreso/metodología de Etymologicon.
+- Más botones de navegación, unidades, informe, tarjetas y subtipos de Evolutio. Sin acciones duplicadas.
+
+Se añaden pruebas en los navegadores sobre el buscador, selectores, casilla nativa, apertura/cierre del informe, ausencia de estilos en los campos de respuesta y limpieza al volver a Clásico. Los recursos y ámbitos offline son los mismos. El barrido de pantalla y el arrastre entre tarjetas se mantienen excluidos: pueden interferir con el estudio y no tienen una función académica equivalente. No se han editado los módulos vendorizados, sus datos ni los motores.

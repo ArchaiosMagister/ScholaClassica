@@ -117,10 +117,29 @@ try{
    await verify('Vocabula tarjetas');
    await recordMotion();
    await page.locator('#activity').selectOption('cards');
-   await page.locator('#units input').first().check();
+   await page.waitForFunction(()=>document.querySelector('#activity')?.dataset.scholaModuleUi==='field');
+   const field=page.locator('#activity');
+   await field.focus();
+   assert.match(await field.evaluate(node=>getComputedStyle(node).boxShadow),/inset/);
+   assert.equal(await field.inputValue(),'cards');
+   const unit=page.locator('#units input[type="checkbox"]').first();
+   await page.waitForFunction(()=>document.querySelector('#units input[type="checkbox"]')?.dataset.scholaModuleUi==='check');
+   const originalChecked=await unit.isChecked();
+   await unit.setChecked(!originalChecked);
+   assert.equal(await unit.isChecked(),!originalChecked);
+   await page.waitForFunction(()=>window.__moduleMotions.some(m=>m.kind==='check'));
+   await unit.check();
+   // Open the existing report dialog, preserve focus and native dismissal.
+   await page.locator('#open-report').click();
+   await page.waitForFunction(()=>document.querySelector('#report-dialog')?.open&&!document.querySelector('[data-schola-optics-canvas]'));
+   assert.equal(await page.locator('#report-dialog').evaluate(node=>node.contains(document.activeElement)),true);
+   assert.match(await page.locator('#report-dialog').evaluate(node=>getComputedStyle(node).boxShadow),/inset/);
+   await page.keyboard.press('Escape');
+   await page.waitForFunction(()=>!document.querySelector('#report-dialog').open);
    await page.locator('#start').click();
    await page.locator('#reveal').click();
    assert.equal(await page.locator('#answerarea > .original').isVisible(),true);
+   assert.equal(await page.locator('#practice input[data-schola-module-ui],#practice textarea[data-schola-module-ui]').count(),0);
    await page.waitForFunction(()=>window.__moduleMotions.some(m=>m.kind==='reveal'&&m.within==='answerarea'));
    await page.locator('#yes').click();
    assert.equal(await page.locator('#next').isEnabled(),true);
@@ -130,7 +149,7 @@ try{
    await picker.selectOption('glass');
    await page.waitForFunction(()=>document.documentElement.dataset.moduleStyle==='glass'&&document.documentElement.dataset.moduleOptics==='fallback'&&!document.querySelector('[data-schola-optics-canvas]'));
    await picker.selectOption('classic');
-   await page.waitForFunction(()=>document.documentElement.dataset.moduleStyle==='classic'&&!document.querySelector('[data-schola-module-glass],[data-schola-module-motion],[data-schola-accordion-motion]'));
+   await page.waitForFunction(()=>document.documentElement.dataset.moduleStyle==='classic'&&!document.querySelector('[data-schola-module-glass],[data-schola-module-motion],[data-schola-accordion-motion],[data-schola-module-ui]'));
    await page.goto(base,{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>document.documentElement.dataset.portalStyleChoice==='classic');
    assert.deepEqual(errors,[]);
@@ -176,6 +195,13 @@ try{
    // The native button remains clickable while its outline is travelling.
    await study.click();
    assert.equal(await study.getAttribute('aria-pressed'),'true');
+   const search=page.locator('#search');
+   await search.focus();
+   await search.fill('a');
+   assert.equal(await search.inputValue(),'a');
+   assert.match(await search.evaluate(node=>getComputedStyle(node).boxShadow),/inset/);
+   await search.fill('');
+   assert.ok(await page.locator('[data-schola-module-ui]').count()<=48);
    const back=page.locator('.schola-back');
    await back.hover();
    await page.waitForFunction(()=>document.querySelector('.schola-back').hasAttribute('data-schola-module-gleam'));
@@ -193,7 +219,7 @@ try{
    await practice.click();
    await page.waitForFunction(()=>document.querySelector('#practice-tab').getAttribute('aria-pressed')==='true'&&getComputedStyle(document.querySelector('.mode-nav'),'::after').transitionDuration==='0s');
    await page.locator('#schola-module-style').selectOption('classic');
-   await page.waitForFunction(()=>!document.querySelector('[data-schola-module-rim],[data-schola-module-finish],[data-schola-module-gleam]'));
+   await page.waitForFunction(()=>!document.querySelector('[data-schola-module-rim],[data-schola-module-finish],[data-schola-module-gleam],[data-schola-module-ui]'));
    assert.deepEqual(errors,[]);
    await context.close();
   }finally{await browser.close();}
