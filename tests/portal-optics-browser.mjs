@@ -288,6 +288,16 @@ export async function testPortalOpticsWebKit(browser,base){
   try{
    const page=await context.newPage(),errors=[];
    page.on('pageerror',err=>errors.push(err.message));
+   await page.addInitScript(()=>{
+    window.__courseTouchTrace=[];
+    for(const type of ['pointerdown','pointerup','pointercancel','click','focusin'])
+     document.addEventListener(type,event=>{
+      if(!event.target?.closest?.('.course-control,.schola-course-popup'))return;
+      window.__courseTouchTrace.push({type,target:event.target.id||event.target.tagName,
+       pointerType:event.pointerType,expanded:document.querySelector('#study-course-glass-trigger')?.getAttribute('aria-expanded')});
+      if(window.__courseTouchTrace.length>40)window.__courseTouchTrace.shift();
+     },true);
+   });
    await page.goto(base+'/',{waitUntil:'load'});
    await page.locator('#portal-style').selectOption('glass');
    await page.evaluate(()=>window.scrollTo(0,0));
@@ -310,7 +320,10 @@ export async function testPortalOpticsWebKit(browser,base){
    assert.equal(await page.locator('#tab-lenguas').getAttribute('aria-selected'),'true');
    if(renderer==='webgl'){
     const combo=page.locator('#study-course-glass-trigger');
-    await combo.scrollIntoViewIfNeeded();await combo.tap();
+    await combo.scrollIntoViewIfNeeded();
+    await page.evaluate(()=>{window.__courseTouchTrace.length=0;window.__touchCourseChanges=0;
+      document.querySelector('#study-course').addEventListener('change',()=>window.__touchCourseChanges++);});
+    await combo.tap();
     try{
      await page.waitForFunction(()=>document.querySelector('.schola-course-popup')?.dataset.phase==='open');
     }catch(error){
@@ -318,6 +331,9 @@ export async function testPortalOpticsWebKit(browser,base){
       renderer:document.documentElement.dataset.portalOptics,
       phase:document.querySelector('.schola-course-popup')?.dataset.phase,
       hidden:document.querySelector('.schola-course-popup')?.hidden,
+      lastActivation:document.querySelector('.schola-course-popup')?.dataset.lastActivation,
+      lastClose:document.querySelector('.schola-course-popup')?.dataset.lastClose,
+      touchTrace:window.__courseTouchTrace,
       expanded:document.querySelector('#study-course-glass-trigger')?.getAttribute('aria-expanded'),
       active:document.activeElement?.id,
       anchor:document.querySelector('#study-course-glass-trigger')?.getBoundingClientRect().toJSON(),
@@ -325,11 +341,13 @@ export async function testPortalOpticsWebKit(browser,base){
      }));
      throw new Error('WebKit: el menú no terminó de abrirse. '+JSON.stringify({details,errors}),{cause:error});
     }
+    assert.equal(await page.evaluate(()=>window.__touchCourseChanges),0,'Tap de apertura no debe seleccionar una opción');
     // Un scroll tardío con el ancla todavía visible no debe cerrar el menú.
     await page.evaluate(()=>window.dispatchEvent(new Event('scroll')));
     await page.waitForFunction(()=>document.querySelector('.schola-course-popup')?.dataset.phase==='open');
     await page.locator('#study-course-glass-options-4').tap();
     await page.waitForFunction(()=>document.querySelector('.schola-course-popup')?.hidden);
+    assert.equal(await page.evaluate(()=>window.__touchCourseChanges),1,'La pulsación táctil selecciona una sola vez');
    }else await page.locator('#study-course').selectOption('gr1');
    assert.equal(await page.locator('#study-course').inputValue(),'gr1');
    if(renderer==='webgl'){

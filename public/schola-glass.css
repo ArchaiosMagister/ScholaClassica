@@ -446,3 +446,11 @@ html[data-portal-style="glass"] .portal .portal-hero-actions[role="toolbar"] > a
 html[data-portal-style="glass"] .portal #portal-toast-detail[data-schola-detail-open] {
  background:transparent;color:transparent;border-color:transparent;box-shadow:none;
 }
+
+
+
+/* Prevent target replacement/retargeting during the touch compatibility
+   sequence. The list still scrolls vertically on touch. */
+.portal .schola-course-trigger {touch-action:manipulation;}
+.portal .schola-course-value {pointer-events:none;}
+.portal .schola-course-options {touch-action:pan-y;}
