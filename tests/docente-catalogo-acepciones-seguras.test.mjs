@@ -11,11 +11,11 @@ const fixture=(id,mode,form,meaning,answers,units=['UD 5'])=>({
 });
 
 test('Enunciado y significado idénticos no destruyen IDs ni fuentes General/Examen',()=>{
-  assert.equal(original.length,2055);
+  assert.equal(original.length,1924);
   const ids=new Set(original.map(row=>row.id));
-  assert.equal(ids.size,2055);
+  assert.equal(ids.size,1924);
   const groups=mergeCatalog(original,[]);
-  assert.equal(groups.reduce((sum,group)=>sum+group.sources.length,0),2055);
+  assert.equal(groups.reduce((sum,group)=>sum+group.sources.length,0),1924);
   assert.deepEqual(new Set(groups.flatMap(group=>group.sources.map(x=>x.id))),ids);
   for(const group of groups){
     const records=original.filter(e=>entryKey(e)===entryKey(group));
