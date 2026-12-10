@@ -405,3 +405,10 @@ html[data-portal-style="glass"] .portal .portal-search-filters [data-schola-opti
 html[data-portal-style="glass"] .portal .portal-search-filters [data-schola-tabs-moving] button[aria-pressed="true"] {
  color:var(--accent);
 }
+
+
+/* Prevent target replacement/retargeting during the touch compatibility
+   sequence. The list still scrolls vertically on touch. */
+.portal .schola-course-trigger {touch-action:manipulation;}
+.portal .schola-course-value {pointer-events:none;}
+.portal .schola-course-options {touch-action:pan-y;}

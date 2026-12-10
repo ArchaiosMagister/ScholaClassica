@@ -1,3 +1,4 @@
+import {bindTouchActivation} from './touch-activation.js';
 /* Adaptacion DOM del modo grow de GlassPopup. MIT: ver LICENSE.txt.
    Conserva el shader, MENU y stepSpring del motor original, sin React. */
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -59,10 +60,16 @@ export function mountCoursePopup({host,engine,api,snapshot,onFailure}){
   const available=i=>i>=0&&i<select.options.length&&!select.options[i].disabled&&!select.options[i].hidden&&!select.options[i].parentElement?.disabled;
   const first=(reverse=false)=>{const a=[...select.options].map((_,i)=>i).filter(available);return (reverse?a.at(-1):a[0])??-1;};
   function syncValue(){
-    value.textContent=select.selectedOptions[0]?.textContent?.trim()||'Elige una asignatura';
-    trigger.disabled=select.disabled;
-    for(const item of items)item.setAttribute('aria-selected',String(Number(item.dataset.index)===select.selectedIndex));
-    if(select.disabled)close(true);
+    const next=select.selectedOptions[0]?.textContent?.trim()||'Elige una asignatura';
+    // Safari can suppress a compatibility click if a focused touch target
+    // changes its descendants. Do not write identical text or attributes.
+    if(value.textContent!==next)value.textContent=next;
+    if(trigger.disabled!==select.disabled)trigger.disabled=select.disabled;
+    for(const item of items){
+      const selected=String(Number(item.dataset.index)===select.selectedIndex);
+      if(item.getAttribute('aria-selected')!==selected)item.setAttribute('aria-selected',selected);
+    }
+    if(select.disabled&&goal)close(true,'disabled');
   }
   function mark(i){
     if(!available(i))return;
@@ -80,7 +87,8 @@ export function mountCoursePopup({host,engine,api,snapshot,onFailure}){
     overlay.hidden=true;delete overlay.dataset.phase;delete overlay.dataset.ready;delete host.dataset.scholaPopupOpen;
     spring.x=spring.v=0;paintKey='';
   }
-  function close(immediate=false){
+  function close(immediate=false,reason='request'){
+    overlay.dataset.lastClose=reason;
     goal=0;trigger.setAttribute('aria-expanded','false');trigger.removeAttribute('aria-activedescendant');
     list.setAttribute('aria-hidden','true');overlay.dataset.phase='closing';
     if(immediate||!view){finish();return;}
@@ -88,7 +96,7 @@ export function mountCoursePopup({host,engine,api,snapshot,onFailure}){
   }
   function choose(index){
     if(!available(index))return;
-    const changed=select.selectedIndex!==index;select.selectedIndex=index;syncValue();close();
+    const changed=select.selectedIndex!==index;select.selectedIndex=index;syncValue();close(false,'selection');
     if(changed){select.dispatchEvent(new Event('input',{bubbles:true}));select.dispatchEvent(new Event('change',{bubbles:true}));paintKey='';}
     trigger.focus({preventScroll:true});
   }
@@ -178,7 +186,7 @@ export function mountCoursePopup({host,engine,api,snapshot,onFailure}){
     if(!goal||!view||positionFrame)return;
     positionFrame=requestAnimationFrame(()=>{
       positionFrame=0;
-      if(goal&&!disposed&&!position())close(true);
+      if(goal&&!disposed&&!position())close(true,'viewport');
     });
   }
   function open(){
@@ -203,13 +211,30 @@ export function mountCoursePopup({host,engine,api,snapshot,onFailure}){
     const next=[...select.options].map((_,i)=>i).filter(available),pos=next.indexOf(active);
     mark(next[clamp(pos+delta,0,next.length-1)]);
   }
-  on(trigger,'click',()=>{if(goal)close();else{trigger.focus({preventScroll:true});open();}});
+  function toggle(origin){
+    overlay.dataset.lastActivation=origin;
+    if(goal)close(false,'trigger');
+    else{trigger.focus({preventScroll:true});open();}
+  }
+  bindTouchActivation({
+    resolve:target=>{
+      if(trigger.contains(target))return trigger;
+      const option=target?.closest?.('[role="option"]');
+      return goal&&option&&list.contains(option)?option:null;
+    },
+    activate:target=>{
+      if(target===trigger)toggle('touch');
+      else if(goal){overlay.dataset.lastActivation='touch-option';choose(Number(target.dataset.index));}
+    },
+    signal
+  });
+  on(trigger,'click',()=>toggle('click'));
   on(trigger,'focus',syncValue);on(select,'change',syncValue);on(window,'pageshow',syncValue);
   on(trigger,'keydown',event=>{
     const k=event.key;
-    if(k==='Tab'){if(goal)close();return;}
-    if(k==='Escape'){if(goal){event.preventDefault();event.stopPropagation();close();}return;}
-    if(k==='Enter'||k===' '){event.preventDefault();if(goal)choose(active);else open();return;}
+    if(k==='Tab'){if(goal)close(false,'tab');return;}
+    if(k==='Escape'){if(goal){event.preventDefault();event.stopPropagation();close(false,'escape');}return;}
+    if(k==='Enter'||k===' '){event.preventDefault();overlay.dataset.lastActivation='keyboard';if(goal)choose(active);else open();return;}
     if(['ArrowDown','ArrowUp','Home','End'].includes(k)){
       event.preventDefault();const was=goal;if(!was)open();if(!goal)return;
       if(k==='Home'||k==='End')mark(first(k==='End'));else if(was)move(k==='ArrowDown'?1:-1);return;
@@ -225,9 +250,9 @@ export function mountCoursePopup({host,engine,api,snapshot,onFailure}){
   on(list,'click',event=>{const option=event.target.closest('[role="option"]');if(goal&&option)choose(Number(option.dataset.index));});
   on(list,'mousedown',event=>{if(event.target.closest('[role="option"]'))event.preventDefault();});
   on(list,'pointermove',event=>{if(event.pointerType==='mouse'&&goal){const option=event.target.closest('[role="option"]');if(option)mark(Number(option.dataset.index));}});
-  on(document,'pointerdown',event=>{if(goal&&!trigger.contains(event.target)&&!list.contains(event.target))close();},{capture:true});
+  on(document,'pointerdown',event=>{if(goal&&!trigger.contains(event.target)&&!list.contains(event.target))close(false,'outside-pointer');},{capture:true});
   on(document,'focusin',event=>{
-    if(goal&&event.target!==document.body&&!trigger.contains(event.target)&&!list.contains(event.target))close();
+    if(goal&&event.target!==document.body&&!trigger.contains(event.target)&&!list.contains(event.target))close(false,'outside-focus');
   });
   on(window,'scroll',event=>{
     if(event.target!==list&&!list.contains(event.target instanceof Node?event.target:null))schedulePosition();
@@ -235,9 +260,18 @@ export function mountCoursePopup({host,engine,api,snapshot,onFailure}){
   on(window,'resize',schedulePosition,{passive:true});
   on(window.visualViewport,'resize',schedulePosition,{passive:true});
   on(window.visualViewport,'scroll',schedulePosition,{passive:true});
-  on(document,'visibilitychange',()=>{if(document.hidden&&view)close(true);});
-  const observer=new MutationObserver(()=>{syncValue();if(goal)close(true);});
-  observer.observe(select,{subtree:true,attributes:true,childList:true,characterData:true});
+  on(document,'visibilitychange',()=>{if(document.hidden&&view)close(true,'hidden');});
+  // Ignore incidental attribute writes to the hidden native select. Only
+  // a changed list of actual choices requires rebuilding the menu.
+  const signature=()=>JSON.stringify([select.disabled,[...select.options].map(o=>[
+    o.value,o.textContent,o.disabled,o.hidden,Boolean(o.parentElement?.disabled)
+  ])]);
+  let optionSignature=signature();
+  const observer=new MutationObserver(()=>{
+    const next=signature(),changed=optionSignature!==next;optionSignature=next;syncValue();
+    if(goal&&changed)close(true,'options-changed');
+  });
+  observer.observe(select,{subtree:true,attributes:true,attributeFilter:['disabled','hidden','label','value','selected'],childList:true,characterData:true});
   function dispose(){
     if(disposed)return;disposed=true;const focused=document.activeElement===trigger;
     abort.abort();observer.disconnect();finish();trigger.remove();overlay.remove();select.hidden=oldHidden;

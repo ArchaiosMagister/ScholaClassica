@@ -73,7 +73,7 @@ test('óptica original fijada y local, compilada como JS y fuera de las aplicaci
  assert.equal(lock.license,'MIT');
  assert.match(read('portal/glass/LICENSE.txt'),/Bilal Abdullah/);
  const worker=read('sw.js'),html=read('index.html');
- for(const path of ['adapter.js','course-popup.js','help-accordion.js','engine.js','dom-snapshot.js','LICENSE.txt','upstream.json']){
+ for(const path of ['adapter.js','course-popup.js','touch-activation.js','help-accordion.js','engine.js','dom-snapshot.js','LICENSE.txt','upstream.json']){
    assert.ok(read('portal/glass/'+path).length>100,path);
    assert.ok(worker.includes("'./portal/glass/"+path+"'"),path);
  }
@@ -112,4 +112,13 @@ test('GlassAccordion conserva los tres detalles nativos y el muelle tiles del or
  assert.equal(TILE_SPRING.omega,Math.sqrt(300));
  assert.equal(TILE_SPRING.zeta,20/(2*Math.sqrt(300)));
  assert.match(read('portal/glass/adapter.js'),/mountHelpTile\(detail,api\)/);
+});
+
+test('el toque no depende del click de compatibilidad ni de mutaciones incidentales',()=>{
+ const source=read('portal/glass/touch-activation.js'),popup=read('portal/glass/course-popup.js');
+ assert.match(source,/pointerup/);assert.match(source,/pointercancel/);
+ assert.match(source,/stopImmediatePropagation/);
+ assert.match(popup,/bindTouchActivation\(\{/);
+ assert.match(popup,/value\.textContent!==next/);
+ assert.match(popup,/optionSignature!==next/);
 });
