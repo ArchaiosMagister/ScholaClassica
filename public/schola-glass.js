@@ -29,6 +29,11 @@
     if(query?.addEventListener)query.addEventListener('change',apply);
     else query?.addListener?.(apply);
   }
+  // The modules use exactly this preference; restore it on BFCache return
+  // and synchronize other tabs without changing the existing theme.
+  function syncChoice(){try{const stored=window.localStorage.getItem(KEY);choice=allowed.has(stored)?stored:'classic';}catch{}apply();}
+  window.addEventListener?.('storage',event=>{if(event.key===KEY)syncChoice();});
+  window.addEventListener?.('pageshow',syncChoice);
   document.addEventListener('DOMContentLoaded',()=>{
     const picker=document.getElementById('portal-style');
     if(picker){

@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {join,resolve} from 'node:path';
+import {MODULE_GLASS_FILES,GLASS_MODULES} from '../scripts/build-module-glass.mjs';
+import {readStyle,wantsGlass,cardFrames,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
+import {stepSpring,SPRINGS} from '../dist/apps/etymologicon/schola-glass/engine.js';
+const dist=resolve(import.meta.dirname,'../dist');
+const read=path=>readFile(join(dist,path),'utf8');
+test('un estilo compartido, reversible y accesible, independiente de los datos',()=>{
+  assert.equal(readStyle(null),'classic');
+  assert.equal(readStyle({getItem:key=>{assert.equal(key,'scholaclassica-estilo-portada-v1');return 'glass'}}),'glass');
+  assert.equal(readStyle({getItem:()=>{throw Error('blocked')}}),'classic');
+  assert.equal(wantsGlass('auto',{motion:true}),false);
+  assert.equal(wantsGlass('glass',{motion:true}),true);
+  for(const key of ['transparency','contrast','forced'])assert.equal(wantsGlass('glass',{[key]:true}),false);
+  assert.equal(wantsGlass('glass',{supported:false}),false);
+  assert.equal(MAX_SURFACES,6);assert.equal(MAX_CARDS,2);
+});
+test('la entrada de tarjeta usa muestras del muelle original, termina sin transformaciones',()=>{
+  const frames=cardFrames(stepSpring,SPRINGS.press);
+  assert.equal(frames[0].opacity,.76);assert.deepEqual(frames.at(-1),{transform:'none',opacity:1});
+  assert.ok(frames.every(frame=>!frame.transform.includes('NaN')&&frame.opacity>=.76&&frame.opacity<=1));
+  assert.ok(frames.some(frame=>frame.transform.includes('scale(1.00')),'El resorte debe sobrepasar suavemente su equilibrio');
+});
+test('cada módulo posee el motor original, licencia, recursos locales y precaché propio',async()=>{
+  for(const id of GLASS_MODULES){
+    const dir='apps/'+id+'/';
+    const html=await read(dir+'index.html'),sw=await read(dir+'sw.js');
+    assert.match(html,/id="schola-module-style"/,id);
+    assert.ok(html.includes('schola-glass/client.js'),id);
+    assert.doesNotMatch(html,/portal\/glass\/adapter/);
+    for(const path of MODULE_GLASS_FILES){
+      const content=await read(dir+path);
+      assert.ok(content.length>100,path);
+      assert.ok(sw.includes('./'+path),id+' no precarga '+path);
+    }
+    assert.equal(await read(dir+'schola-glass/engine.js'),await read('portal/glass/engine.js'));
+    assert.equal(await read(dir+'schola-glass/dom-snapshot.js'),await read('portal/glass/dom-snapshot.js'));
+  }
+  const val=await read('apps/gramatica/val/curso.html');
+  assert.match(val,/\.\.\/schola-glass\/client\.js/);
+  assert.match(val,/Estil de la interfície/);
+  assert.doesNotMatch(await read('docente/index.html'),/schola-glass\/client/);
+});

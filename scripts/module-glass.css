@@ -1,0 +1,62 @@
+/* Shared visual layer, scoped to the user's explicit style choice. No
+   modifications to field dimensions, answer state, print or academic colors. */
+.schola-navigation .schola-module-style{display:inline-flex;align-items:center;gap:.45rem;max-width:100%;margin-left:auto}
+.schola-navigation .schola-module-style select{min-width:0;width:auto}
+@media screen{
+ html[data-module-style="glass"] [data-schola-module-glass="button"]{
+   border-radius:999px;
+   box-shadow:inset 0 1px 0 rgb(255 255 255 / .42),0 3px 11px rgb(25 43 48 / .13);
+ }
+ html[data-module-style="glass"] [data-schola-module-glass="card"]{
+   box-shadow:inset 0 1px 0 rgb(255 255 255 / .35),0 5px 18px rgb(20 35 42 / .13);
+ }
+ html[data-module-style="glass"] :is([data-schola-module-glass="button"],[data-schola-module-glass="card"]):focus-visible{
+   outline-offset:3px;
+ }
+ html[data-module-style="glass"] [data-schola-glass-active][data-schola-optics-host]{
+   isolation:isolate;
+ }
+ html[data-module-style="glass"] [data-schola-module-static][data-schola-optics-host]{
+   position:relative;
+ }
+ html[data-module-style="glass"] [data-schola-glass-active] > [data-schola-optics-canvas]{
+   position:absolute;z-index:-1;pointer-events:none;width:0;height:0;
+   max-width:calc(100% + 28px);max-height:calc(100% + 48px);
+ }
+ html[data-module-style="glass"] [data-schola-glass-active]:not([data-schola-optics-ready]){
+   -webkit-backdrop-filter:blur(10px) saturate(125%);backdrop-filter:blur(10px) saturate(125%);
+ }
+ html[data-module-style="glass"] [data-schola-optics-ready="surface"]{
+   background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ html[data-module-style="glass"] [data-schola-optics-ready="tabs"] button[aria-pressed="true"]{
+   background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+ }
+ html[data-module-style="glass"] [data-schola-tabs-moving] button[aria-pressed="true"]{
+   color:inherit!important;
+ }
+ html[data-theme="oled"][data-module-style="glass"] [data-schola-module-glass]{
+   box-shadow:inset 0 1px 0 rgb(255 255 255 / .19),0 1px 8px rgb(0 0 0 / .2);
+ }
+ @media (prefers-reduced-motion:no-preference){
+   html[data-module-style="glass"] :is(button,a,summary)[data-schola-module-glass]:not([data-schola-optics-host]){
+     transition:box-shadow .24s cubic-bezier(.2,.8,.2,1),translate .28s cubic-bezier(.2,.9,.3,1.15);
+   }
+   html[data-module-style="glass"] :is(button,a,summary)[data-schola-module-glass]:not([data-schola-optics-host]):active{
+     translate:0 1px;
+   }
+   @media (hover:hover){
+     html[data-module-style="glass"] :is(button,a,summary)[data-schola-module-glass]:not([data-schola-optics-host]):hover{
+       box-shadow:inset 0 1px 0 rgb(255 255 255 / .55),0 7px 20px rgb(20 35 42 / .17);
+     }
+   }
+ }
+ @media (prefers-reduced-motion:reduce),(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+   [data-schola-optics-canvas]{display:none!important}
+ }
+ @media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+   html[data-module-style="glass"] [data-schola-module-glass]{box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+ }
+}
+@media print{.schola-module-style,[data-schola-optics-canvas]{display:none!important}}

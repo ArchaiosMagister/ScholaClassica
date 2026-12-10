@@ -1,3 +1,4 @@
+import {MODULE_GLASS_FILES} from './build-module-glass.mjs';
 // Caché independiente del módulo de gramática. No controla Vocabula ni Etymologicon.
 import assert from 'node:assert/strict';
 import {readFile,writeFile,readdir} from 'node:fs/promises';
@@ -34,6 +35,7 @@ export async function listGrammarCore(destination){
    files.push('./'+(folder?folder+'/':'')+entry.name);
   }
  }
+ for(const file of MODULE_GLASS_FILES){await readFile(join(destination,file));files.push('./'+file);}
  files.sort();
  for(const required of REQUIRED_CORE)
   assert.ok(files.includes(required),'Falta recurso imprescindible de Appendix: '+required);
