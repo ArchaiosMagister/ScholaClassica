@@ -15,6 +15,7 @@
   <script src="./schola-glass.js"></script>
   <link rel="stylesheet" href="./schola-glass.css">
   <script type="module" src="./portal/glass/adapter.js"></script>
+  <script type="module" src="./portal/glass/theme-sweep.js"></script>
   <script type="module" src="./portal/search.js"></script>
   <script type="module" src="./portal/notices.js"></script>
   <script src="app.js" defer></script>
@@ -223,6 +224,9 @@
         <option value="glass">Cristal</option>
         <option value="auto">Automático</option>
       </select>
+    </label>
+    <label id="portal-sweep-option" class="portal-sweep-option" hidden>
+      <input type="checkbox" id="portal-theme-sweep"> Onda al cambiar de tema
     </label>
     <div class="portal-help-tile">
       <details class="install-help">
