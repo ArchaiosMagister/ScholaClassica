@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {popupLayout} from '../public/portal/glass/course-popup.js';
+import {TILE_SPRING} from '../public/portal/glass/help-accordion.js';
 const source=readFileSync(new URL('../public/schola-glass.js',import.meta.url),'utf8');
 const read=path=>readFileSync(new URL('../dist/'+path,import.meta.url),'utf8');
 function boot({stored,support=true,prefixed=false,broken=false,preferences={}}={}){
@@ -72,7 +73,7 @@ test('óptica original fijada y local, compilada como JS y fuera de las aplicaci
  assert.equal(lock.license,'MIT');
  assert.match(read('portal/glass/LICENSE.txt'),/Bilal Abdullah/);
  const worker=read('sw.js'),html=read('index.html');
- for(const path of ['adapter.js','course-popup.js','engine.js','dom-snapshot.js','LICENSE.txt','upstream.json']){
+ for(const path of ['adapter.js','course-popup.js','help-accordion.js','engine.js','dom-snapshot.js','LICENSE.txt','upstream.json']){
    assert.ok(read('portal/glass/'+path).length>100,path);
    assert.ok(worker.includes("'./portal/glass/"+path+"'"),path);
  }
@@ -100,4 +101,15 @@ test('el menú líquido cabe en móvil, iPad y viewport desplazado; se abre haci
  assert.ok(shifted&&shifted.panel.left>=108&&shifted.panel.right<=412&&shifted.panel.bottom<=512);
  assert.equal(popupLayout({left:0,top:0,width:100,height:44,right:100,bottom:44},
   {left:0,top:0,width:150,height:100},278),null);
+});
+
+test('GlassAccordion conserva los tres detalles nativos y el muelle tiles del original',()=>{
+ const html=read('index.html');
+ assert.equal([...html.matchAll(/class="portal-help-tile"/g)].length,3);
+ assert.equal([...html.matchAll(/class="help-tile-answer"/g)].length,3);
+ assert.match(html,/<details id="trasladar-progreso" class="install-help">\s*<summary>/);
+ assert.match(html,/<details id="enlaces-historicos" class="install-help">\s*<summary>/);
+ assert.equal(TILE_SPRING.omega,Math.sqrt(300));
+ assert.equal(TILE_SPRING.zeta,20/(2*Math.sqrt(300)));
+ assert.match(read('portal/glass/adapter.js'),/mountHelpTile\(detail,api\)/);
 });

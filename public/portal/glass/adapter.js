@@ -1,3 +1,4 @@
+import {mountHelpTile} from './help-accordion.js';
 import {mountCoursePopup} from './course-popup.js';
 /* Adaptador DOM de ScholaClassica. El motor y el capturador MIT se conservan
    literalmente en vendor/liquid-glass, sin React ni modificación del shader. */
@@ -24,7 +25,7 @@ function mount(host,kind,engine,api,snapshot){
   canvas.dataset.scholaOpticsCanvas='';
   host.dataset.scholaOpticsHost=kind;
   host.prepend(canvas);
-  const tabs=kind==='tabs',button=kind==='button',toast=kind==='toast',panel=kind==='panel'||toast,action=host.id==='portal-update',clear=kind==='navigation'||kind==='control'||panel;
+  const filters=kind==='filters',accordion=kind==='accordion',tabs=kind==='tabs'||filters,button=kind==='button',toast=kind==='toast',panel=kind==='panel'||toast||accordion,action=host.id==='portal-update',clear=kind==='navigation'||kind==='control'||panel;
   let hovered=false,pressed=false,disposed=false,ready=false,w=host.offsetWidth,h=host.offsetHeight,selection=null,pulse=0;
   let phase=host.dataset.updateState;
   const press={x:0,v:0},sx={x:0,v:0},sy={x:0,v:0};
@@ -38,7 +39,7 @@ function mount(host,kind,engine,api,snapshot){
   const repaint=()=>{if(!disposed){paintKey='';view.repaint=true;engine.wake();}};
   const measureTabs=(snap=false)=>{
     if(!tabs)return;
-    const selected=host.querySelector('[role="tab"][aria-selected="true"]');
+    const selected=host.querySelector(filters?'button[aria-pressed="true"]':'[role="tab"][aria-selected="true"]');
     if(!selected)return;
     const r=selected.getBoundingClientRect(),b=host.getBoundingClientRect();
     const next=[r.left-b.left+r.width/2,r.top-b.top+r.height/2,r.width/2,r.height/2];
@@ -53,9 +54,10 @@ function mount(host,kind,engine,api,snapshot){
   const pageBox=(rect,padX,padY,W,H)=>({left:rect.left-padX,top:rect.top-padY,width:W,height:H});
   const skip=el=>el.hasAttribute('data-schola-optics-canvas')||
     el.hasAttribute('data-glass-skip')||(!tabs&&el===host)||
-    (tabs&&el.matches('[role="tab"]')&&host.contains(el))||!!view.near?.includes(el);
+    (tabs&&el.matches(filters?'button[aria-pressed]':'[role="tab"]')&&host.contains(el))||
+    (accordion&&el.classList.contains('portal-help-tile'))||!!view.near?.includes(el);
   const view={
-    canvas,ctx,dirty:true,visible:true,button,pull:false,
+    canvas,ctx,dirty:true,visible:!accordion&&!filters,button,pull:false,
     step(dt,still){
       if(disposed)return false;
       if(toast){
@@ -92,6 +94,13 @@ function mount(host,kind,engine,api,snapshot){
       const rect=host.getBoundingClientRect();
       if(refresh){w=host.offsetWidth;h=host.offsetHeight;}
       if(w<2||h<2||tabs&&!target)return null;
+      // Una ayuda muy larga en un móvil no necesita un framebuffer enorme:
+      // conserva el cristal CSS legible y recupera la lente al encogerse.
+      if(accordion&&h>Math.min(1100,innerHeight*1.5)){
+        ready=false;delete host.dataset.scholaOpticsReady;
+        canvas.style.visibility='hidden';return null;
+      }
+      if(accordion)canvas.style.removeProperty('visibility');
       // Reservar sombra y elasticidad sin producir scroll horizontal a 320 px.
       const padX=Math.max(0,Math.min(14,Math.floor(rect.left),Math.floor(innerWidth-rect.right)));
       const padY=Math.max(0,Math.min(12,Math.floor(rect.top+scrollY)));
@@ -155,8 +164,8 @@ function mount(host,kind,engine,api,snapshot){
             finally{back.restore();}
           },
           refract:lerp(44,37,pc),magnify:0,dispersion:.12,blurCenter:.35,blurEdge:2.2,
-          frost:panel?(dark?.94:.92):clear?(dark?.72:.52):tabs&&traveling?.35:.93,
-          blur:panel?3:clear?1.5:0
+          frost:accordion?.89:panel?(dark?.94:.92):clear?(dark?.72:.52):tabs&&traveling?.35:.93,
+          blur:accordion?10.25:panel?3:clear?1.5:0
         }
       };
     },
@@ -181,7 +190,7 @@ function mount(host,kind,engine,api,snapshot){
     dirty();
   });
   ro.observe(host);io.observe(host);
-  mo.observe(host,{subtree:tabs,attributes:true,attributeFilter:['aria-selected','disabled','aria-disabled','data-update-state'],childList:true});
+  mo.observe(host,{subtree:tabs,attributes:true,attributeFilter:['aria-selected','aria-pressed','disabled','aria-disabled','data-update-state'],childList:true});
   // Se conservan las acciones, el foco, el teclado y el área táctil nativos.
   if(button){
     const disabled=()=>host.matches(':disabled,[aria-disabled="true"]');
@@ -211,13 +220,21 @@ async function sync(){
     if(!window.ResizeObserver||!window.IntersectionObserver)throw Error('Observadores no disponibles');
     const engine=api.getGlassEngine();
     if(!engine)throw Error('WebGL2 no disponible');
-    for(const [selector,kind] of [['.site-head nav','navigation'],['.hero .cta','button'],['#portal-update','button'],['.course-control','control'],['.tabs','tabs'],['.portal-search-sheet','panel'],['.portal-toast-content','toast']]){
+    for(const [selector,kind] of [['.site-head nav','navigation'],['.hero .cta','button'],['#portal-update','button'],['.course-control','control'],['.tabs','tabs'],['.portal-search-sheet','panel'],['.portal-search-filters [role="group"]','filters'],['.portal-toast-content','toast']]){
       const host=document.querySelector(selector);
       if(!host)continue;
       const record=mount(host,kind,engine,api,snapshot);
       if(record)records.push(record);
     }
     if(!records.length){fallback();return;}
+    for(const tile of document.querySelectorAll('.portal-help-tile')){
+      const detail=tile.querySelector(':scope > details');
+      if(!detail)continue;
+      const control=mountHelpTile(detail,api);
+      if(control)records.push(control);
+      const surface=mount(tile,'accordion',engine,api,snapshot);
+      if(surface)records.push(surface);
+    }
     const host=document.querySelector('.course-control');
     if(host){
       const popup=mountCoursePopup({host,engine,api,snapshot,onFailure:fallback});

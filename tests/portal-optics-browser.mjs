@@ -35,12 +35,15 @@ export async function testPortalOptics(base){
   const query=page.locator('#portal-search-input');
   await query.fill('aoristo');
   await dialog.locator('[data-search-filter="grammar"]').click();
+  await page.waitForFunction(()=>document.querySelector('.portal-search-filters [role="group"]').dataset.scholaOpticsReady==='tabs');
+  await page.waitForFunction(()=>!document.querySelector('.portal-search-filters [role="group"]').hasAttribute('data-schola-tabs-moving'));
+  assert.equal(await dialog.locator('[data-search-filter="grammar"]').getAttribute('aria-pressed'),'true');
   await dialog.locator('#portal-search-language').selectOption('griego');
   await page.waitForFunction(()=>[...document.querySelectorAll('#portal-search-results a')].some(a=>a.getAttribute('href').includes('griego-aoristos.html')));
   assert.ok(await dialog.locator('#portal-search-results a[data-search-language="griego"]').count()>0);
   assert.equal(await dialog.locator('#portal-search-results a:not([data-search-language="griego"])').count(),0);
   await page.waitForFunction(()=>document.querySelector('.portal-search-sheet').dataset.scholaOpticsReady==='surface');
-  const searchPixels=await dialog.locator('canvas').evaluate(canvas=>{
+  const searchPixels=await dialog.locator('.portal-search-sheet > canvas').evaluate(canvas=>{
    const d=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
    return d.some((v,i)=>i%4===3&&v>16);
   });
@@ -49,6 +52,26 @@ export async function testPortalOptics(base){
   assert.equal(await page.evaluate(()=>document.activeElement?.tagName),'A');
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>!document.querySelector('#portal-search-dialog').open);
+  // Acordeón: la superficie real acompaña la altura, y el summary mantiene
+  // su comportamiento de teclado incluso al invertir la animación.
+  const tile=page.locator('.portal-help-tile').first(),help=tile.locator('details'),summary=help.locator('summary');
+  await summary.scrollIntoViewIfNeeded();await summary.click();
+  await page.waitForFunction(()=>{const d=document.querySelector('.portal-help-tile details');return d.open&&d.dataset.helpMotion==='ready';});
+  await summary.scrollIntoViewIfNeeded();
+  await page.waitForFunction(()=>document.querySelector('.portal-help-tile').dataset.scholaOpticsReady==='surface');
+  const accordionPixels=await tile.locator(':scope > canvas').evaluate(canvas=>{
+   const d=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+   return d.some((v,i)=>i%4===3&&v>16);
+  });
+  assert.equal(accordionPixels,true);
+  assert.ok(await help.locator('.help-tile-inner p').first().isVisible());
+  await summary.press('Escape');
+  await page.waitForFunction(()=>!document.querySelector('.portal-help-tile details').open);
+  assert.equal(await help.getAttribute('data-help-motion'),'ready');
+  await summary.evaluate(el=>{el.click();el.click();el.click();});
+  await page.waitForFunction(()=>{const d=document.querySelector('.portal-help-tile details');return d.open&&d.dataset.helpMotion==='ready';});
+  await summary.press('Enter');
+  await page.waitForFunction(()=>!document.querySelector('.portal-help-tile details').open);
   // La lente móvil mantiene los botones y semántica de la portada.
   const tabs=page.locator('.tabs');
   await page.locator('#tab-lenguas').scrollIntoViewIfNeeded();
@@ -201,6 +224,12 @@ export async function testPortalOptics(base){
   await fallback.locator('#portal-search-input').fill('aoristo');
   await fallback.waitForFunction(()=>document.querySelector('#portal-search-results a[href*="griego-aoristos.html"]'));
   await fallback.locator('#portal-search-close').click();
+  const nativeHelp=fallback.locator('.portal-help-tile details').first();
+  await nativeHelp.locator('summary').click();
+  assert.ok(await nativeHelp.evaluate(el=>el.open));
+  assert.equal(await nativeHelp.getAttribute('data-help-motion'),null);
+  await nativeHelp.locator('summary').click();
+  assert.equal(await nativeHelp.evaluate(el=>el.open),false);
   await fallback.locator('#study-course').selectOption('gr1');
   assert.equal(await fallback.locator('#study-course').inputValue(),'gr1');
  }finally{await browser.close();}
@@ -264,6 +293,11 @@ export async function testPortalOpticsWebKit(browser,base){
    await page.waitForFunction(()=>document.querySelector('#portal-search-results a[href*="griego-aoristos.html"]'));
    await page.locator('#portal-search-close').tap();
    assert.equal(await page.locator('#portal-search-dialog').evaluate(el=>el.open),false);
+   const help=page.locator('.portal-help-tile details').first();
+   await help.locator('summary').tap();
+   await page.waitForFunction(()=>{const d=document.querySelector('.portal-help-tile details');return d.open&&(!d.dataset.helpMotion||d.dataset.helpMotion==='ready');});
+   await help.locator('summary').tap();
+   await page.waitForFunction(()=>!document.querySelector('.portal-help-tile details').open);
    await page.locator('#portal-style').selectOption('classic');
    await page.waitForFunction(()=>!document.querySelector('[data-schola-optics-canvas]'));
    assert.deepEqual(errors,[]);

@@ -1,4 +1,4 @@
-/* ScholaGlass 0.4: respaldo CSS del motor original y controles de portada. */
+/* ScholaGlass 0.5: respaldo CSS del motor original y controles de portada. */
 .portal .portal-style-choice {
   display: inline-flex;
   width: fit-content;
@@ -360,4 +360,48 @@ html[data-portal-style="glass"] .portal .portal-toast-content {
 @media (prefers-reduced-motion:reduce){
  .portal .portal-update[data-update-state="busy"] .portal-update-symbol::before {animation:none;}
  .portal .portal-toast-content {scale:1;}
+}
+
+
+/* GlassAccordion tiles: el modo clásico conserva el details original.
+   La lente está en el contenedor exterior, no dentro del details cerrado. */
+.portal :is(.portal-help-tile,.help-tile-answer,.help-tile-inner) {display:contents;}
+html[data-portal-style="glass"] .portal .portal-help-tile {
+ display:flow-root;border-radius:18px;margin-block:.45rem;
+}
+html[data-portal-style="glass"] .portal .portal-help-tile > .install-help {
+ margin:0;border-radius:18px;background:var(--glass-face,var(--surface));
+ border-color:var(--glass-rim,var(--line));
+ -webkit-backdrop-filter:blur(10.25px) saturate(150%);
+ backdrop-filter:blur(10.25px) saturate(150%);
+}
+html[data-portal-style="glass"] .portal .portal-help-tile[data-schola-optics-ready="surface"] > .install-help {
+ background:transparent;border-color:transparent;
+ -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+html[data-portal-style="glass"] .portal .portal-help-tile summary {min-height:44px;}
+html[data-portal-style="glass"] .portal .help-tile-answer {display:block;}
+html[data-portal-style="glass"] .portal .help-tile-inner {display:flow-root;padding-bottom:.25rem;}
+html[data-portal-style="glass"] .portal .install-help:is([data-help-motion="opening"],[data-help-motion="closing"]) .help-tile-answer {
+ overflow:hidden;
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+ html[data-portal-style="glass"] .portal .portal-help-tile > .install-help {
+  background:var(--surface);border-color:var(--line);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+ }
+}
+
+/* Una sola lente selecciona los filtros del buscador, sin cambiar sus botones. */
+html[data-portal-style="glass"] .portal .portal-search-filters [role="group"] {
+ border-radius:1.5rem;
+}
+html[data-portal-style="glass"] .portal .portal-search-filters button[aria-pressed="true"] {
+ background:var(--glass-selected);color:var(--glass-selected-ink);border-color:var(--glass-rim);
+}
+html[data-portal-style="glass"] .portal .portal-search-filters [data-schola-optics-ready="tabs"] button[aria-pressed="true"] {
+ background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+}
+html[data-portal-style="glass"] .portal .portal-search-filters [data-schola-tabs-moving] button[aria-pressed="true"] {
+ color:var(--accent);
 }
