@@ -137,6 +137,67 @@ try{
    await context.close();
   }finally{await browser.close();}
  }
+ // Force WebGL failure, rather than relying on an incidental driver fallback.
+ // Check actual native selections, pointer hit targets, reduced motion and
+ // removal of the CSS-only decoration in Classic on both engines.
+ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
+  const browser=await type.launch({headless:true});
+  try{
+   const context=await browser.newContext({viewport:{width:834,height:1194},deviceScaleFactor:1});
+   await context.addInitScript(()=>{
+     const original=HTMLCanvasElement.prototype.getContext;
+     HTMLCanvasElement.prototype.getContext=function(type,...args){return type==='webgl2'?null:original.call(this,type,...args);};
+     localStorage.setItem('scholaclassica-estilo-portada-v1','glass');
+   });
+   const page=await context.newPage(),errors=[];
+   page.on('pageerror',error=>errors.push(error.message));
+   await page.goto(base+'apps/latinismos/index.html');
+   await page.waitForFunction(()=>document.documentElement.dataset.moduleOptics==='fallback');
+   const group=page.locator('.mode-nav'),study=page.locator('#study-tab'),practice=page.locator('#practice-tab');
+   await page.waitForFunction(()=>document.querySelector('.mode-nav')?.hasAttribute('data-schola-module-rim')&&document.querySelector('.schola-back')?.hasAttribute('data-schola-module-finish'));
+   assert.ok(await page.locator('[data-schola-module-finish]').count()<=24);
+   assert.ok(await page.locator('[data-schola-module-rim]').count()<=4);
+   const state=()=>group.evaluate(node=>{
+     const selected=node.querySelector('button[aria-pressed="true"]'),style=getComputedStyle(node),pseudo=getComputedStyle(node,'::after');
+     const box=node.getBoundingClientRect(),r=selected.getBoundingClientRect();
+     const x=parseFloat(style.getPropertyValue('--schola-finish-x')),y=parseFloat(style.getPropertyValue('--schola-finish-y'));
+     return {id:selected.id,x,y,w:parseFloat(style.getPropertyValue('--schola-finish-w')),actualX:r.left-box.left-node.clientLeft+node.scrollLeft,actualY:r.top-box.top-node.clientTop+node.scrollTop,actualWidth:r.width,hit:pseudo.pointerEvents,fill:getComputedStyle(selected).backgroundColor};
+   });
+   let before=await state();
+   assert.equal(before.id,'study-tab');assert.equal(before.hit,'none');
+   assert.ok(Math.abs(before.x-before.actualX)<1&&Math.abs(before.y-before.actualY)<1&&Math.abs(before.w-before.actualWidth)<1,name);
+   assert.notEqual(before.fill,'rgba(0, 0, 0, 0)');
+   await practice.click();
+   await page.waitForFunction(()=>document.querySelector('.mode-nav').hasAttribute('data-schola-module-rim-slide'));
+   const after=await state();
+   assert.equal(after.id,'practice-tab');assert.notEqual(after.x,before.x);
+   assert.ok(Math.abs(after.x-after.actualX)<1&&Math.abs(after.w-after.actualWidth)<1,name);
+   assert.equal(await practice.getAttribute('aria-pressed'),'true');
+   // The native button remains clickable while its outline is travelling.
+   await study.click();
+   assert.equal(await study.getAttribute('aria-pressed'),'true');
+   const back=page.locator('.schola-back');
+   await back.hover();
+   await page.waitForFunction(()=>document.querySelector('.schola-back').hasAttribute('data-schola-module-gleam'));
+   const shine=await back.evaluate(node=>({x:node.style.getPropertyValue('--schola-gleam-x'),image:getComputedStyle(node).backgroundImage}));
+   assert.ok(shine.x.endsWith('%')&&shine.image.includes('radial-gradient'),name);
+   await page.mouse.move(1,1);
+   await page.waitForFunction(()=>!document.querySelector('[data-schola-module-gleam]'));
+   await page.setViewportSize({width:390,height:844});
+   await page.waitForFunction(()=>{
+     const group=document.querySelector('.mode-nav'),selected=group.querySelector('button[aria-pressed="true"]');
+     return Math.abs(parseFloat(group.style.getPropertyValue('--schola-finish-w'))-selected.getBoundingClientRect().width)<1;
+   });
+   assert.ok(await page.locator('[data-schola-module-finish]').count()<=24);
+   await page.emulateMedia({reducedMotion:'reduce'});
+   await practice.click();
+   await page.waitForFunction(()=>document.querySelector('#practice-tab').getAttribute('aria-pressed')==='true'&&getComputedStyle(document.querySelector('.mode-nav'),'::after').transitionDuration==='0s');
+   await page.locator('#schola-module-style').selectOption('classic');
+   await page.waitForFunction(()=>!document.querySelector('[data-schola-module-rim],[data-schola-module-finish],[data-schola-module-gleam]'));
+   assert.deepEqual(errors,[]);
+   await context.close();
+  }finally{await browser.close();}
+ }
  // Exact offline resources in a real isolated service worker; optics can be
  // requested for the first time with the network disconnected.
  const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});

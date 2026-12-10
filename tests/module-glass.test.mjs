@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {MODULE_GLASS_FILES,GLASS_MODULES} from '../scripts/build-module-glass.mjs';
-import {readStyle,wantsGlass,cardFrames,faceFrames,accordionEasing,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
+import {readStyle,wantsGlass,cardFrames,faceFrames,accordionEasing,selectionEasing,localSelectionBox,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
 import {stepSpring,SPRINGS} from '../dist/apps/etymologicon/schola-glass/engine.js';
 const dist=resolve(import.meta.dirname,'../dist');
 const read=path=>readFile(join(dist,path),'utf8');
@@ -53,4 +53,14 @@ test('cada módulo posee el motor original, licencia, recursos locales y precach
   assert.match(val,/\.\.\/schola-glass\/client\.js/);
   assert.match(val,/Estil de la interfície/);
   assert.doesNotMatch(await read('docente/index.html'),/schola-glass\/client/);
+});
+
+test('la lente de selección de compatibilidad usa coordenadas locales y el resorte original',()=>{
+  const group={left:40,top:25},button={left:90,top:30,width:130,height:44};
+  assert.deepEqual(localSelectionBox(group,button,{clientLeft:1,clientTop:2,scrollLeft:10,scrollTop:3}),{x:59,y:6,w:130,h:44});
+  assert.equal(localSelectionBox(group,{...button,width:0}),null);
+  assert.equal(localSelectionBox(group,{...button,left:Infinity}),null);
+  const curve=selectionEasing(stepSpring,SPRINGS.slide);
+  assert.match(curve,/^linear\(0\.00000,/);assert.match(curve,/,1\)$/);
+  assert.ok(curve.split(',').some(value=>parseFloat(value)>1),'Conservar el leve rebote del muelle de desplazamiento');
 });
