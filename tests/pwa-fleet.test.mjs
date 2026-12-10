@@ -40,3 +40,18 @@ test('el auditor verifica la flota completa y falla de forma cerrada',async()=>{
    report=JSON.parse(result.stdout);assert.equal(report.unavailable.length,1);
  }finally{await rm(root,{recursive:true,force:true});}
 });
+
+test('Las referencias PWA fijadas se preparan y auditan sin acceder a otros repositorios',async()=>{
+ const scratch=await mkdtemp(join(tmpdir(),'schola-local-pwa-fleet-'));
+ try{
+   const workspace=join(scratch,'fleet');
+   const {prepareFleet}=await import('../scripts/prepare-pwa-fleet.mjs');
+   assert.equal(await prepareFleet(workspace),8);
+   const report=JSON.parse(execFileSync(process.execPath,[script,'--workspace',workspace],{encoding:'utf8'}));
+   assert.equal(report.checked,8);
+   assert.equal(report.unique,8);
+   assert.deepEqual(report.unavailable,[]);
+   assert.deepEqual(report.errors,[]);
+   await assert.rejects(prepareFleet(workspace),{code:'EEXIST'});
+ }finally{await rm(scratch,{recursive:true,force:true});}
+});

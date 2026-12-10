@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "note": "Manifiestos de referencia para prueba de aislamiento; no dependen de la disponibilidad de los sitios externos.",
+  "entries": [
+    {
+      "name": "GeneradorExamenes",
+      "commit": "dc84f63dcbd63ad3f3f6edfc132a8375507eac8c",
+      "path": "manifest.webmanifest",
+      "sha": "c84012c6189254fb23b90ab4002b8df691c987eb"
+    },
+    {
+      "name": "ValentiaEpigraphica",
+      "commit": "be2a4b4c5f17dde5cd72da9af4396c073805de75",
+      "path": "manifest.webmanifest",
+      "sha": "51650ea6d3eeb55049ca2f5a4492b09b0fd3d9e2"
+    },
+    {
+      "name": "Palabra-del-dia",
+      "commit": "6d06d9a7e9a9f62bad6e523d2a0329aec8756f49",
+      "path": "manifest.webmanifest",
+      "sha": "8fd3fec2dce2f5f062252fd2e23b7a949a88e919"
+    },
+    {
+      "name": "Palabra-del-dia",
+      "commit": "6d06d9a7e9a9f62bad6e523d2a0329aec8756f49",
+      "path": "4eso/manifest.webmanifest",
+      "sha": "22f33a73a63284437b314f0e6364c3cf0a31169b"
+    },
+    {
+      "name": "ThesaurusScriptorumLatinorum",
+      "commit": "7340387ec181a4a803e93b7a9ad1b8113f3e6609",
+      "path": "app/manifest.webmanifest",
+      "sha": "a20c87e3f9498733dade00fc8c26b3a22cdd2b65"
+    },
+    {
+      "name": "examinator2",
+      "commit": "e0fb558fdadd06b1f1308700ec96bc85416d8e6a",
+      "path": "manifest.webmanifest",
+      "sha": "0d0df871d5c1f45f6ecff7aed06d4b115d14ca76"
+    }
+  ]
+}
