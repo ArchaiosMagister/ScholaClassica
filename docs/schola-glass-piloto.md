@@ -10,3 +10,6 @@ Ensayo previo aislado de 0.3: archivo course-popup.js ejecutado en Chromium loca
 
 ### Revisión táctil de 0.3
 Chromium superó el menú óptico real y todos los ensayos de portada de la ejecución 48592357787, incluida la subruta Pages y el modo sin conexión. WebKit agotó el tiempo al abrir el menú con tap (línea 175). Se sustituye el cierre indiscriminado por scroll/resize por un recálculo de geometría en RAF, se fija el foco del botón con preventScroll y se añade diagnóstico si vuelve a fallar. Pendiente corroborar en WebKit; no se relaja la exigencia de apertura óptica.
+
+## ScholaGlass 0.4: búsqueda
+Buscador global: catálogo de enlaces HTML existentes y los índices de Appendix ES/VAL de la compilación pública. Se validan los destinos en el build. Búsqueda normalizada (acentos, ligaduras y griego politónico), filtros por lengua y categoría, navegación por teclado, diálogo nativo y precaché. Disponible en modo clásico; en Cristal utiliza una superficie óptica del motor original. Adaptación funcional de GlassSearch, no portado todavía el gesto de brotar/fundir chips ni el crecimiento completo del campo. Pruebas añadidas: índice real, normalización, filtros, precaché, diálogo y lente real, uso offline y WebKit táctil. Pendiente ejecución completa de la CI.

@@ -29,6 +29,26 @@ export async function testPortalOptics(base){
    return pixels;
   });
   assert.ok(painted>100,'El motor no pintó la lente');
+  // Buscador global: índice público real y superficie del mismo shader.
+  const search=page.locator('#portal-search-open'),dialog=page.locator('#portal-search-dialog');
+  await search.click();assert.equal(await dialog.evaluate(el=>el.open),true);
+  const query=page.locator('#portal-search-input');
+  await query.fill('aoristo');
+  await dialog.locator('[data-search-filter="grammar"]').click();
+  await dialog.locator('#portal-search-language').selectOption('griego');
+  await page.waitForFunction(()=>[...document.querySelectorAll('#portal-search-results a')].some(a=>a.getAttribute('href').includes('griego-aoristos.html')));
+  assert.ok(await dialog.locator('#portal-search-results a[data-search-language="griego"]').count()>0);
+  assert.equal(await dialog.locator('#portal-search-results a:not([data-search-language="griego"])').count(),0);
+  await page.waitForFunction(()=>document.querySelector('.portal-search-sheet').dataset.scholaOpticsReady==='surface');
+  const searchPixels=await dialog.locator('canvas').evaluate(canvas=>{
+   const d=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+   return d.some((v,i)=>i%4===3&&v>16);
+  });
+  assert.equal(searchPixels,true);
+  await query.focus();await query.press('ArrowDown');
+  assert.equal(await page.evaluate(()=>document.activeElement?.tagName),'A');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>!document.querySelector('#portal-search-dialog').open);
   // La lente móvil mantiene los botones y semántica de la portada.
   const tabs=page.locator('.tabs');
   await page.locator('#tab-lenguas').scrollIntoViewIfNeeded();
@@ -79,6 +99,17 @@ export async function testPortalOptics(base){
    await page.evaluate(()=>window.scrollTo(0,0));
    await page.waitForTimeout(100);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Cristal: desborda a '+width);
+   assert.ok(await search.isVisible());
+   if(width===320){
+    await search.click();await query.fill('Vocabula');
+    await dialog.locator('[data-search-filter="tool"]').click();
+    await dialog.locator('#portal-search-language').selectOption('all');
+    assert.ok(await dialog.locator('#portal-search-results a').count()>0);
+    const dimensions=await dialog.boundingBox();
+    assert.ok(dimensions&&dimensions.x>=0&&dimensions.x+dimensions.width<=width+.5,'Buscador fuera de viewport');
+    await dialog.locator('#portal-search-close').click();
+    await page.evaluate(()=>window.scrollTo(0,0));
+   }
    const quick=await page.locator('.resource-links [data-quick-tool="modificacion-preverbial"]').boundingBox();
    assert.ok(quick&&quick.y+quick.height<=height,'Acceso rápido fuera de pantalla en cristal a '+width+': '+JSON.stringify(quick));
    if(width===320||width===390){
@@ -98,6 +129,10 @@ export async function testPortalOptics(base){
   await page.context().setOffline(true);
   await page.reload({waitUntil:'load'});
   await page.waitForFunction(()=>document.documentElement.dataset.portalOptics==='webgl',null,{timeout:15000});
+  await page.locator('#portal-search-open').click();
+  await page.locator('#portal-search-input').fill('participios');
+  await page.waitForFunction(()=>[...document.querySelectorAll('#portal-search-results a')].some(a=>a.getAttribute('href').includes('participios.html')));
+  await page.locator('#portal-search-close').click();
   await page.context().setOffline(false);
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.waitForFunction(()=>document.documentElement.dataset.portalOptics==='fallback');
@@ -135,6 +170,10 @@ export async function testPortalOptics(base){
   assert.match(await fallback.locator('.site-head nav').evaluate(n=>getComputedStyle(n).backdropFilter),/blur/);
   assert.equal(await fallback.locator('#portal-update').isEnabled(),true);
   assert.ok(await fallback.locator('#study-course').isVisible());
+  await fallback.locator('#portal-search-open').click();
+  await fallback.locator('#portal-search-input').fill('aoristo');
+  await fallback.waitForFunction(()=>document.querySelector('#portal-search-results a[href*="griego-aoristos.html"]'));
+  await fallback.locator('#portal-search-close').click();
   await fallback.locator('#study-course').selectOption('gr1');
   assert.equal(await fallback.locator('#study-course').inputValue(),'gr1');
  }finally{await browser.close();}
@@ -193,6 +232,11 @@ export async function testPortalOpticsWebKit(browser,base){
     await page.waitForFunction(()=>document.querySelector('.schola-course-popup')?.hidden);
    }else await page.locator('#study-course').selectOption('gr1');
    assert.equal(await page.locator('#study-course').inputValue(),'gr1');
+   await page.locator('#portal-search-open').tap();
+   await page.locator('#portal-search-input').fill('aoristo');
+   await page.waitForFunction(()=>document.querySelector('#portal-search-results a[href*="griego-aoristos.html"]'));
+   await page.locator('#portal-search-close').tap();
+   assert.equal(await page.locator('#portal-search-dialog').evaluate(el=>el.open),false);
    await page.locator('#portal-style').selectOption('classic');
    await page.waitForFunction(()=>!document.querySelector('[data-schola-optics-canvas]'));
    assert.deepEqual(errors,[]);

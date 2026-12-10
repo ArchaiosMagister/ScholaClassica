@@ -15,6 +15,7 @@
   <script src="./schola-glass.js"></script>
   <link rel="stylesheet" href="./schola-glass.css">
   <script type="module" src="./portal/glass/adapter.js"></script>
+  <script type="module" src="./portal/search.js"></script>
   <script src="app.js" defer></script>
   <title>ScholaClassica · Latín y Griego</title>
 </head>
@@ -48,7 +49,10 @@
     <div class="hero-copy">
       <h1 id="hero-title">Latín y griego</h1>
       <p>Gramática, vocabulario y ejercicios para ESO y Bachillerato.</p>
-      <a class="cta" href="#itinerario">Elegir mi curso</a>
+      <div class="portal-hero-actions">
+        <a class="cta" href="#itinerario">Elegir mi curso</a>
+        <a id="portal-search-open" class="portal-search-open" href="apps/gramatica/index.html"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5" stroke-linecap="round"/></svg>Buscar</a>
+      </div>
     </div>
     <img class="hero-image" src="./portal/epigrafia.webp" width="1050" height="700" alt="" fetchpriority="high">
   </section>
@@ -248,5 +252,27 @@
 <footer class="footer"><div class="container">
   <span>ScholaClassica · Latín y griego</span>
 </div></footer>
+<dialog id="portal-search-dialog" class="portal-search-dialog" aria-labelledby="portal-search-title" data-glass-skip>
+  <div class="portal-search-sheet">
+    <div class="portal-search-heading"><h2 id="portal-search-title">Buscar en ScholaClassica</h2><button id="portal-search-close" type="button" class="portal-icon-button" aria-label="Cerrar buscador">×</button></div>
+    <form class="portal-search-form" role="search">
+      <label class="portal-sr-only" for="portal-search-input">Buscar herramientas y gramática</label>
+      <input id="portal-search-input" type="search" placeholder="Aoristo, participios, Vocabula…" autocomplete="off" autocapitalize="none" enterkeyhint="search">
+      <button type="submit" class="portal-search-submit" aria-label="Abrir el primer resultado">Ir</button>
+    </form>
+    <div class="portal-search-filters">
+      <div role="group" aria-label="Tipo de recurso">
+        <button type="button" data-search-filter="all" aria-pressed="true">Todo</button>
+        <button type="button" data-search-filter="tool" aria-pressed="false">Herramientas</button>
+        <button type="button" data-search-filter="grammar" aria-pressed="false">Gramática</button>
+      </div>
+      <label class="portal-sr-only" for="portal-search-language">Lengua clásica</label>
+      <select id="portal-search-language"><option value="all">Latín y griego</option><option value="latin">Latín</option><option value="griego">Griego</option></select>
+    </div>
+    <p id="portal-search-status" class="portal-search-status" role="status" aria-live="polite"></p>
+    <div id="portal-search-results" class="portal-search-results" aria-label="Resultados"></div>
+    <button id="portal-search-more" type="button" class="portal-search-more" hidden>Mostrar más</button>
+  </div>
+</dialog>
 </body>
 </html>

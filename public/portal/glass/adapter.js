@@ -24,7 +24,7 @@ function mount(host,kind,engine,api,snapshot){
   canvas.dataset.scholaOpticsCanvas='';
   host.dataset.scholaOpticsHost=kind;
   host.prepend(canvas);
-  const tabs=kind==='tabs',button=kind==='button',clear=kind==='navigation'||kind==='control';
+  const tabs=kind==='tabs',button=kind==='button',panel=kind==='panel',clear=kind==='navigation'||kind==='control'||panel;
   let hovered=false,pressed=false,disposed=false,ready=false,w=0,h=0,selection=null;
   const press={x:0,v:0},sx={x:0,v:0},sy={x:0,v:0};
   const travel=Array.from({length:4},()=>({x:0,v:0}));
@@ -135,8 +135,8 @@ function mount(host,kind,engine,api,snapshot){
             finally{back.restore();}
           },
           refract:lerp(44,37,pc),magnify:0,dispersion:.12,blurCenter:.35,blurEdge:2.2,
-          frost:clear?(dark?.72:.52):tabs&&traveling?.35:.93,
-          blur:clear?1.5:0
+          frost:panel?(dark?.94:.92):clear?(dark?.72:.52):tabs&&traveling?.35:.93,
+          blur:panel?3:clear?1.5:0
         }
       };
     },
@@ -181,7 +181,7 @@ async function sync(){
     if(!window.ResizeObserver||!window.IntersectionObserver)throw Error('Observadores no disponibles');
     const engine=api.getGlassEngine();
     if(!engine)throw Error('WebGL2 no disponible');
-    for(const [selector,kind] of [['.site-head nav','navigation'],['.hero .cta','button'],['#portal-update','button'],['.course-control','control'],['.tabs','tabs']]){
+    for(const [selector,kind] of [['.site-head nav','navigation'],['.hero .cta','button'],['#portal-update','button'],['.course-control','control'],['.tabs','tabs'],['.portal-search-sheet','panel']]){
       const host=document.querySelector(selector);
       if(!host)continue;
       const record=mount(host,kind,engine,api,snapshot);
