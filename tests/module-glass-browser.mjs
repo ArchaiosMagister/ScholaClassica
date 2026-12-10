@@ -154,7 +154,9 @@ try{
    await page.goto(base+'apps/latinismos/index.html');
    await page.waitForFunction(()=>document.documentElement.dataset.moduleOptics==='fallback');
    const group=page.locator('.mode-nav'),study=page.locator('#study-tab'),practice=page.locator('#practice-tab');
-   await page.waitForFunction(()=>document.querySelector('.mode-nav')?.hasAttribute('data-schola-module-rim'));
+   await page.waitForFunction(()=>document.querySelector('.mode-nav')?.hasAttribute('data-schola-module-rim')&&document.querySelector('.schola-back')?.hasAttribute('data-schola-module-finish'));
+   assert.ok(await page.locator('[data-schola-module-finish]').count()<=24);
+   assert.ok(await page.locator('[data-schola-module-rim]').count()<=4);
    const state=()=>group.evaluate(node=>{
      const selected=node.querySelector('button[aria-pressed="true"]'),style=getComputedStyle(node),pseudo=getComputedStyle(node,'::after');
      const box=node.getBoundingClientRect(),r=selected.getBoundingClientRect();
@@ -181,6 +183,12 @@ try{
    assert.ok(shine.x.endsWith('%')&&shine.image.includes('radial-gradient'),name);
    await page.mouse.move(1,1);
    await page.waitForFunction(()=>!document.querySelector('[data-schola-module-gleam]'));
+   await page.setViewportSize({width:390,height:844});
+   await page.waitForFunction(()=>{
+     const group=document.querySelector('.mode-nav'),selected=group.querySelector('button[aria-pressed="true"]');
+     return Math.abs(parseFloat(group.style.getPropertyValue('--schola-finish-w'))-selected.getBoundingClientRect().width)<1;
+   });
+   assert.ok(await page.locator('[data-schola-module-finish]').count()<=24);
    await page.emulateMedia({reducedMotion:'reduce'});
    await practice.click();
    await page.waitForFunction(()=>document.querySelector('#practice-tab').getAttribute('aria-pressed')==='true'&&getComputedStyle(document.querySelector('.mode-nav'),'::after').transitionDuration==='0s');

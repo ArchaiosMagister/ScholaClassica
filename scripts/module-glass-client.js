@@ -62,6 +62,7 @@ const INPUTS='input,textarea,select,table,[contenteditable="true"],iframe,video'
 const CONTROLS='button,a,input,textarea,select,summary,[contenteditable="true"],[role="button"],[role="tab"]';
 const MAX_MOTIONS=6;
 const MAX_FINISH_GROUPS=4;
+const MAX_FINISH_SURFACES=24;
 const FINISH_VARS=['--schola-finish-x','--schola-finish-y','--schola-finish-w','--schola-finish-h','--schola-finish-curve'];
 const GLEAM_VARS=['--schola-gleam-x','--schola-gleam-y'];
 const BLOCKED='[hidden],[inert],dialog,table,[contenteditable="true"],.virtual-keyboard,.greek-keyboard,.answer-grid,.choices,.grammar-choices,.matching-columns';
@@ -171,7 +172,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   let active=false,disposed=false,session=null,frame=0,dirty=false,theme='',engineModule=null,enginePromise=null;
   const marked=new Map(),intersecting=new Set(),records=new Map(),animations=new Map();
   const seen=new WeakMap(),recent=new Set();
-  const finishes=new Map(),plainFinishes=new Set();let gleam=null,gleamFrame=0,gleamPoint=null;
+  const finishes=new Map(),plainFinishes=new Set();let gleam=null,gleamFrame=0,gleamPoint=null,finishTheme='';
   const finishResize=typeof ResizeObserver==='function'?new ResizeObserver(()=>schedule(false)):null;
   const faceState=new Map(),accordionIntents=new Map();
   const faceRules=FACE_RULES[moduleId]||[],faceSelectors=faceRules.map(([selector])=>selector).join(',');
@@ -233,7 +234,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   }
   function leaveGleam(event){
     if(!gleam)return;
-    if(event.type==='pointerout'&&gleam.host.contains(event.relatedTarget))return;
+    if(event.type==='pointerout'&&event.relatedTarget instanceof Node&&gleam.host.contains(event.relatedTarget))return;
     if(event.type==='pointerup'&&event.pointerType==='mouse')return;
     removeGleam();
   }
@@ -251,17 +252,28 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   function clearFinishes(){
     removeGleam();
     for(const node of [...new Set([...plainFinishes,...finishes.keys()])])removeFinish(node);
-    finishResize?.disconnect();
+    finishResize?.disconnect();finishTheme='';
   }
-  function refreshFinishes(){
-    // Only the known controls/card surfaces without existing artwork get an
-    // extra sheen. Respect authored gradients, icons and native state fills.
-    for(const [host,kind] of marked){
-      if(kind==='filters'||host.matches('details')||!host.isConnected)continue;
-      if(!plainFinishes.has(host)&&getComputedStyle(host).backgroundImage==='none'){
-        host.dataset.scholaModuleFinish='';plainFinishes.add(host);
-      }
+  function refreshFinishes(rescan=false){
+    // Closed glossary entries can contain hundreds of hidden lexical cards.
+    // Allocate decorative CSS only for at most 24 visible surfaces; read
+    // authored backgrounds in one batch before adding our own gradients.
+    const candidates=[];
+    for(const host of intersection?intersecting:marked.keys()){
+      const kind=marked.get(host);
+      if(!kind||kind==='filters'||host.matches('details'))continue;
+      const rect=visibleRect(host);
+      if(rect)candidates.push({host,kind,top:rect.top});
     }
+    candidates.sort((a,b)=>(a.kind==='button'?0:1)-(b.kind==='button'?0:1)||a.top-b.top);
+    const keep=new Set(candidates.slice(0,MAX_FINISH_SURFACES).map(x=>x.host));
+    const reevaluate=rescan||finishTheme!==root.dataset.theme;
+    for(const host of [...plainFinishes]){
+      if(!keep.has(host)||reevaluate)removeFinish(host);
+    }
+    const additions=[...keep].filter(host=>!plainFinishes.has(host)&&getComputedStyle(host).backgroundImage==='none');
+    for(const host of additions){host.dataset.scholaModuleFinish='';plainFinishes.add(host);}
+    finishTheme=root.dataset.theme;
     const groups=[];
     for(const [host,kind] of marked){
       if(groups.length>=MAX_FINISH_GROUPS)break;
@@ -489,9 +501,10 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   }
   function render(){
     frame=0;if(!active||disposed)return;
+    const rescan=dirty;
     if(dirty){dirty=false;refresh();scanFaces=true;}
     if(!eligible()){stopAnimations();stopOptics();clearFinishes();faceState.clear();scanFaces=true;return;}
-    refreshFinishes();
+    refreshFinishes(rescan);
     if(motion.matches){stopAnimations();stopOptics();removeGleam();faceState.clear();scanFaces=true;return;}
     if(!intersection){report('fallback');return;}
     if(theme!==root.dataset.theme){theme=root.dataset.theme;for(const host of [...records.keys()])release(host);}
