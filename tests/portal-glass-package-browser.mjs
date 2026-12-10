@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import {mkdtemp,rm,readFile} from 'node:fs/promises';
+import {join,extname} from 'node:path';
+import {tmpdir} from 'node:os';
+import {exportGlassPackage} from '../scripts/export-liquid-glass.mjs';
+
+// A completely different origin; only exported files, no Schola portal.
+// Use the actual original WebGL engine and 2D copies, not a renderer double.
+export async function testPortableGlass(browser){
+ const work=await mkdtemp(join(tmpdir(),'schola-portable-browser-'));
+ let page;
+ try{
+  const {path,manifest}=await exportGlassPackage({out:join(work,'isolated-app')});
+  const files=new Set([...manifest.files.map(e=>e.path),'manifest.json']);
+  page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
+  const errors=[],external=[];page.on('pageerror',err=>errors.push(err.message));
+  await page.route('**/*',async route=>{
+   const url=new URL(route.request().url());
+   if(url.origin!=='https://portable-glass.test'){external.push(url.href);await route.abort();return;}
+   const name=url.pathname==='/'?'demo.html':url.pathname.slice(1);
+   if(!files.has(name)){await route.fulfill({status:404,body:'Not found'});return;}
+   const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json'};
+   await route.fulfill({body:await readFile(join(path,name)),contentType:types[extname(name)]||'text/plain'});
+  });
+  await page.goto('https://portable-glass.test/',{waitUntil:'load'});
+  await page.waitForFunction(()=>window.demoGlass?.session.getStatus()==='classic');
+  const button=page.locator('#increment'),toggle=page.locator('#enable');
+  await button.click();assert.equal(await page.locator('#count').textContent(),'1');
+  assert.equal(await page.locator('canvas').count(),0);
+  assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(e=>e.name.endsWith('/engine.js'))),false);
+  await toggle.check();
+  await page.waitForFunction(()=>window.demoGlass.session.getStatus()==='webgl');
+  await page.waitForFunction(()=>document.querySelector('#increment').dataset.scholaOpticsReady==='surface');
+  const painted=await button.locator('canvas').evaluate(canvas=>{
+   const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+   return pixels.some((v,i)=>i%4===3&&v>12);
+  });
+  assert.equal(painted,true);
+  await button.click();assert.equal(await page.locator('#count').textContent(),'2');
+  await page.getByRole('button',{name:'Griego',exact:true}).click();
+  assert.equal(await page.getByRole('button',{name:'Griego',exact:true}).getAttribute('aria-pressed'),'true');
+  await page.waitForFunction(()=>document.querySelector('#filters').dataset.scholaOpticsReady==='tabs'&&!document.querySelector('#filters').hasAttribute('data-schola-tabs-moving'));
+  await page.locator('#theme').click();
+  assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+  await page.setViewportSize({width:320,height:760});
+  await page.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth+1);
+  await page.evaluate(()=>window.demoGlass.removePanel());
+  assert.equal(await page.locator('#panel > canvas').count(),0);
+  assert.equal(await page.locator('#increment > canvas').count(),1);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.waitForFunction(()=>window.demoGlass.session.getStatus()==='fallback');
+  assert.equal(await page.locator('canvas').count(),0);
+  await button.click();assert.equal(await page.locator('#count').textContent(),'3');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.waitForFunction(()=>window.demoGlass.session.getStatus()==='webgl');
+  await toggle.uncheck();
+  await page.waitForFunction(()=>window.demoGlass.session.getStatus()==='classic');
+  assert.equal(await page.locator('[data-schola-glass-active],[data-schola-optics-canvas]').count(),0);
+  await page.evaluate(()=>window.demoGlass.session.dispose());
+  assert.equal(await page.locator('#status').textContent(),'disposed');
+  await button.click();assert.equal(await page.locator('#count').textContent(),'4');
+  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+  console.log('ScholaGlass DOM: exportación autónoma, shader WebGL2 real, filtros, acciones nativas, cambio de tema, resize, retirada y fallback correctos.');
+ }finally{await page?.close();await rm(work,{recursive:true,force:true});}
+}

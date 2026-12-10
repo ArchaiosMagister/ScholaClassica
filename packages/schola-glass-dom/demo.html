@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ScholaGlass DOM — demostración local</title>
+<link rel="stylesheet" href="./styles.css">
+<style>
+*{box-sizing:border-box}
+html{color-scheme:light}
+html[data-theme="dark"]{color-scheme:dark}
+body{margin:0;min-height:100vh;padding:clamp(16px,5vw,56px);font:16px/1.5 system-ui,sans-serif;
+ background:radial-gradient(ellipse at 85% 12%,#c4ddff 0,transparent 58%),linear-gradient(130deg,#f9f8ef,#e5f4e8);color:#152438}
+html[data-theme="dark"] body{background:radial-gradient(ellipse at 85% 12%,#223d59 0,transparent 58%),#10151d;color:#eef6ff}
+main{max-width:640px;margin:auto}
+h1{font-size:clamp(1.6rem,6vw,2.4rem);line-height:1.2}
+button{font:inherit;color:inherit;min-height:44px;padding:.5rem .85rem;border:1px solid #8096ad80;border-radius:.6rem;background:#fff3;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid #397fcd;outline-offset:3px}
+.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#filters{display:flex;gap:4px;flex-wrap:wrap;width:fit-content;max-width:100%;padding:5px;border:1px solid #8096ad80}
+#filters button{background:transparent}
+#filters button[aria-pressed="true"]{background:#d4e5fb;color:#182532}
+#panel{margin-top:24px;padding:20px;border:1px solid #8096ad80}
+</style>
+</head>
+<body>
+<main>
+<h1>ScholaGlass DOM</h1>
+<p>El motor es local. Los botones, la selección y el tema siguen siendo HTML y JavaScript de esta aplicación.</p>
+<div class="controls"><label><input id="enable" type="checkbox"> Cristal</label><button id="theme">Cambiar tema</button><output id="status">classic</output></div>
+<section id="panel" style="--glass-selected:#b7d9ff">
+<h2>Acciones nativas</h2>
+<p><button id="increment" style="--glass-selected:#c7e6cb">Incrementar</button> <output id="count">0</output></p>
+<div id="filters" role="group" aria-label="Tipo de recurso">
+<button aria-pressed="true">Todo</button><button aria-pressed="false">Latín</button><button aria-pressed="false">Griego</button>
+</div>
+</section>
+</main>
+<script type="module">
+import {createGlassSession} from './index.js';
+const get=id=>document.getElementById(id);
+const session=createGlassSession({onStatus:s=>get('status').textContent=s});
+const palette={lightNeutral:'#fafcff',darkNeutral:'#202c3b',lightAccent:'#b7d9ff',darkAccent:'#c8defa',lightBorder:'#6a91bd',darkBorder:'#b7d9ff'};
+const removePanel=session.register(get('panel'),'panel',{palette});
+const removeButton=session.register(get('increment'),'button',{palette});
+const removeFilters=session.register(get('filters'),'filters',{palette});
+get('enable').addEventListener('change',e=>session.setEnabled(e.target.checked));
+get('theme').addEventListener('click',()=>document.documentElement.dataset.theme=document.documentElement.dataset.theme==='light'?'dark':'light');
+get('increment').addEventListener('click',()=>get('count').textContent=String(Number(get('count').textContent)+1));
+get('filters').addEventListener('click',e=>{
+ const item=e.target.closest('button');
+ if(item)for(const button of get('filters').querySelectorAll('button'))button.setAttribute('aria-pressed',String(button===item));
+});
+window.demoGlass=Object.freeze({session,removePanel,removeButton,removeFilters});
+</script>
+</body></html>
