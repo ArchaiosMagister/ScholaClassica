@@ -3,6 +3,7 @@ import {createServer} from 'node:http';
 import {readFile,stat} from 'node:fs/promises';
 import {resolve,join,extname,sep} from 'node:path';
 import {chromium} from 'playwright';
+import {testPortalOptics} from './portal-optics-browser.mjs';
 const root=resolve(import.meta.dirname,'../dist');
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon','.webmanifest':'application/manifest+json'};
 const server=createServer(async(req,res)=>{
@@ -113,6 +114,37 @@ try{
   await page.waitForFunction(()=>document.documentElement.dataset.theme==='light',null,{timeout:7000});
   assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
   assert.equal(await page.evaluate(()=>localStorage.getItem('scholaclassica-aspecto-v1')),'system');
+
+  // Piloto ScholaGlass: el selector de estilo no altera el tema ni el curso.
+  const glassPicker=page.locator('#portal-style');
+  assert.equal(await glassPicker.inputValue(),'classic');
+  await glassPicker.selectOption('glass');
+  await page.evaluate(()=>window.scrollTo(0,0));
+  assert.equal(await page.locator('html').getAttribute('data-portal-style'),'glass');
+  assert.equal(await picker.inputValue(),'system');
+  const glassFilter=await page.locator('.site-head nav').evaluate(nav=>getComputedStyle(nav).backdropFilter);
+  assert.ok(/blur/.test(glassFilter)||await page.locator('.site-head nav').getAttribute('data-schola-optics-ready')==='surface');
+  for(const width of [320,390,768,1024]){
+    await page.setViewportSize({width,height:844});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Cristal: desbordamiento a '+width+' px');
+    assert.ok(await glassPicker.isVisible());
+    assert.ok(await page.locator('#portal-update').isVisible());
+  }
+  await page.setViewportSize({width:1280,height:720});
+  await picker.selectOption('oled');
+  assert.equal(await page.locator('html').getAttribute('data-portal-style'),'glass');
+  assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).backgroundColor),'rgb(0, 0, 0)');
+  await page.reload({waitUntil:'networkidle'});
+  assert.equal(await glassPicker.inputValue(),'glass');
+  await glassPicker.selectOption('auto');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.waitForFunction(()=>document.documentElement.dataset.portalStyle==='classic');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.waitForFunction(()=>document.documentElement.dataset.portalStyle==='glass');
+  await glassPicker.selectOption('classic');
+  await picker.selectOption('system');
+  assert.equal(await page.locator('html').getAttribute('data-portal-style'),'classic');
+  await testPortalOptics(base);
   // Palabra del día: enlace externo seguro, sin compartir cuentas ni cachés.
   const palabra=page.locator('.linked-project a[href="https://archaiosmagister.github.io/Palabra-del-dia/4eso/"]');
   assert.equal(await palabra.getAttribute('target'),'_blank');
@@ -173,7 +205,7 @@ try{
   assert.equal(rootOffline.status(),200,'La portada debe funcionar sin conexión');
   assert.equal(await page.locator('#study-course').count(),1);
   const shellAvailable=await page.evaluate(async()=>{
-    const resources=['./app.js','./style.css','./manifest.webmanifest','./icons/apple-touch-icon.png','./portal/epigrafia.webp'];
+    const resources=['./app.js','./style.css','./manifest.webmanifest','./icons/apple-touch-icon.png','./portal/epigrafia.webp','./schola-glass.js','./schola-glass.css'];
     const responses=await Promise.all(resources.map(p=>fetch(p)));
     return responses.every(r=>r.ok);
   });

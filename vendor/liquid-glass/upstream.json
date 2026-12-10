@@ -1,0 +1,42 @@
+{
+  "repository": "https://github.com/bilalgursen/liquid-glass",
+  "revision": "bd3f6213581817b8f376e4183882c1b5e5683b1c",
+  "license": "MIT",
+  "files": [
+    {
+      "path": "src/components/liquid-glass/engine.ts",
+      "name": "engine.ts",
+      "gitBlob": "e0911f651fce0d6c1c388727db532fb1352c9777"
+    },
+    {
+      "path": "src/components/liquid-glass/dom-snapshot.ts",
+      "name": "dom-snapshot.ts",
+      "gitBlob": "c522baa20171f15d9ca5ce55a194ad94774182b0"
+    },
+    {
+      "path": "LICENSE",
+      "name": "LICENSE",
+      "gitBlob": "5ebf61bea63c5331eace3da26f68300aedfcf5bf"
+    },
+    {
+      "path": "src/components/liquid-glass/glass-sweep.ts",
+      "name": "glass-sweep.ts",
+      "gitBlob": "03be4609c51ca72f85982a4275be45a9eb4ec404"
+    },
+    {
+      "path": "src/components/liquid-glass/glass-gather.ts",
+      "name": "glass-gather.ts",
+      "gitBlob": "7723c112b570cc1b605c1ac25c4d941b2308535e"
+    },
+    {
+      "path": "src/components/liquid-glass/glass-wave-model.ts",
+      "name": "glass-wave-model.ts",
+      "gitBlob": "0f64b0b7c43f0f401d034d818007cc2004268ccf"
+    },
+    {
+      "path": "src/components/liquid-glass/glass-wave-renderer.ts",
+      "name": "glass-wave-renderer.ts",
+      "gitBlob": "e7731e596e6892683eea238bbe95e086d4e465fd"
+    }
+  ]
+}

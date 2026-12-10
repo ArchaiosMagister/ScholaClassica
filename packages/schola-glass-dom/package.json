@@ -1,0 +1,11 @@
+{
+  "name": "schola-glass-dom",
+  "version": "0.1.0-alpha.2",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./styles.css": "./styles.css"
+  },
+  "license": "MIT"
+}

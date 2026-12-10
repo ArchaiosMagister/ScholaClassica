@@ -70,7 +70,7 @@ const quickLinks=[...document.querySelectorAll('[data-quick-tool]')].map(link=>(
 const pathResults=document.getElementById('study-path-results');
 const resumeArea=document.getElementById('study-resume-area');
 const resumeLink=document.getElementById('study-resume');
-function readStudyState(){
+function readStudyState(fallback={course:'',last:{}}){
   try{
     const item=JSON.parse(localStorage.getItem(PATH_STORAGE_KEY)||'{}');
     if(!item||typeof item!=='object'||Array.isArray(item))return {course:'',last:{}};
@@ -81,15 +81,17 @@ function readStudyState(){
       if(STUDY_CATALOG[key].some(entry=>entry.id===id))last[key]=id;
     }
     return {course,last};
-  }catch{return {course:'',last:{}}}
+  }catch{return fallback;}
 }
-const studyState=readStudyState();
+let studyState=readStudyState();
 function storeStudyState(){
   try{localStorage.setItem(PATH_STORAGE_KEY,JSON.stringify(studyState))}
   catch{/* Navegadores en modo privado: el selector sigue funcionando sin almacenamiento. */}
 }
 function rememberStudyAccess(course,id){
   if(!STUDY_CATALOG[course]?.some(item=>item.id===id))return;
+  // Incorporar accesos guardados desde otro módulo después de cargar la portada.
+  studyState=readStudyState(studyState);
   studyState.course=course;
   studyState.last[course]=id;
   storeStudyState();
@@ -97,7 +99,7 @@ function rememberStudyAccess(course,id){
 // Compartir la memoria local entre enlaces de tarjetas y del itinerario.
 // Registrar solo el curso y el identificador de la herramienta, nunca respuestas.
 document.addEventListener('click',event=>{
-  const anchor=event.target?.closest?.('#accesos a[href], #panel-lenguas a[href], #panel-herramientas a[href]');
+  const anchor=event.target?.closest?.('#accesos a[href], #panel-lenguas a[href], #panel-herramientas a[href], #portal-search-results a[data-search-kind="tool"][href]');
   if(!anchor)return;
   const selectedUrl=new URL(anchor.href);
   const matches=[];
@@ -124,6 +126,7 @@ document.addEventListener('click',event=>{
 });
 function renderStudyPath(){
   const course=subjectChoice.value;
+  studyState=readStudyState(studyState);
   studyState.course=course;
   storeStudyState();
   pathResults.replaceChildren();
@@ -158,9 +161,17 @@ function renderStudyPath(){
   }
 }
 if(subjectChoice&&pathResults&&resumeArea&&resumeLink){
-  subjectChoice.value=studyState.course;
+  const incoming=new URL(window.location.href).searchParams.get('subject');
+  subjectChoice.value=Object.hasOwn(STUDY_CATALOG,incoming)?incoming:studyState.course;
   subjectChoice.addEventListener('change',renderStudyPath);
   renderStudyPath();
+  document.documentElement.dataset.portalItineraryReady='true';
+  window.addEventListener('pageshow',event=>{
+    if(!event.persisted)return;
+    studyState=readStudyState(studyState);
+    subjectChoice.value=studyState.course;
+    renderStudyPath();
+  });
 }
 
   
@@ -169,10 +180,18 @@ if(subjectChoice&&pathResults&&resumeArea&&resumeLink){
 const portalUpdateButton=document.getElementById('portal-update');
 const portalPwaStatus=document.getElementById('portal-pwa-status');
 let portalRegistration=null;
-const setPortalStatus=value=>{if(portalPwaStatus)portalPwaStatus.textContent=value};
+// Estado explícito de presentación; no inferir éxito a partir de texto.
+const setPortalStatus=(value,feedback='idle')=>{
+  if(portalPwaStatus){
+    portalPwaStatus.textContent=value;
+    if(portalPwaStatus.dataset)portalPwaStatus.dataset.feedback=feedback;
+  }
+  if(portalUpdateButton?.dataset)portalUpdateButton.dataset.updateState=feedback;
+  portalUpdateButton?.setAttribute?.('aria-busy',String(feedback==='busy'));
+};
 function portalConnectivity(){
   if(globalUpdating)return;
-  if(!navigator.onLine)setPortalStatus('Sin conexión. La portada sigue disponible.');
+  if(!navigator.onLine)setPortalStatus('Sin conexión. La portada sigue disponible.','offline');
   else if(portalRegistration)setPortalStatus('Portada disponible sin conexión.');
   else setPortalStatus('Conexión disponible. La instalación requiere HTTPS o localhost.');
 }
@@ -294,7 +313,7 @@ async function checkPortalUpdate(){
         message:error?.message||'No se ha podido actualizar.'});}
       finally{
         completed++;
-        setPortalStatus('Comprobando módulos: '+completed+'/'+inventory.modules.length+'…');
+        setPortalStatus('Comprobando módulos: '+completed+'/'+inventory.modules.length+'…','busy');
       }
     }
   }));
@@ -307,10 +326,10 @@ async function checkPortalUpdate(){
   if(portalRegistration.installing)await waitForPortalWorker(portalRegistration.installing,90000);
   const waiting=portalRegistration.waiting;
   const success='ScholaClassica y sus '+inventory.modules.length+' módulos tienen la última versión disponible.';
-  if(!waiting){setPortalStatus(success);return;}
+  if(!waiting){setPortalStatus(success,'success');return;}
   if(!window.confirm('Los módulos están actualizados. Hay una nueva versión de la portada. ¿Activarla y recargar ahora?')){
     setPortalStatus('Módulos actualizados. La actualización de la portada está pendiente. '+
-      'Pulsa «Actualizar ScholaClassica» cuando puedas recargar esta portada.');
+      'Pulsa «Actualizar ScholaClassica» cuando puedas recargar esta portada.','pending');
     return;
   }
   await new Promise((resolve,reject)=>{
@@ -337,9 +356,9 @@ if(portalUpdateButton){
   portalUpdateButton.addEventListener('click',async()=>{
     portalUpdateButton.disabled=true;
     globalUpdating=true;
-    setPortalStatus('Buscando actualizaciones de ScholaClassica…');
+    setPortalStatus('Buscando actualizaciones de ScholaClassica…','busy');
     try{await checkPortalUpdate()}
-    catch(error){setPortalStatus(error?.message||'No se pudo comprobar la actualización.')}
+    catch(error){setPortalStatus(error?.message||'No se pudo comprobar la actualización.','error')}
     finally{globalUpdating=false;portalUpdateButton.disabled=false}
   });
 }
@@ -351,22 +370,22 @@ async function registerPortalPwa(){
   }
   try{
     portalRegistration=await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'});
-    if(portalRegistration.waiting)setPortalStatus('Hay una actualización de la portada lista para instalar.');
+    if(portalRegistration.waiting)setPortalStatus('Hay una actualización de la portada lista para instalar.','pending');
     else {
       portalConnectivity();
-      try{const status=sessionStorage.getItem('schola-global-update-status');if(status){sessionStorage.removeItem('schola-global-update-status');setPortalStatus(status);}}catch{}
+      try{const status=sessionStorage.getItem('schola-global-update-status');if(status){sessionStorage.removeItem('schola-global-update-status');setPortalStatus(status,'success');}}catch{}
     }
     portalRegistration.addEventListener('updatefound',()=>{
       const worker=portalRegistration.installing;
       worker?.addEventListener('statechange',()=>{
         if(!globalUpdating&&worker.state==='installed'&&navigator.serviceWorker.controller){
-          setPortalStatus('Hay una actualización de la portada lista para instalar.');
+          setPortalStatus('Hay una actualización de la portada lista para instalar.','pending');
         }
       });
     });
   }catch{
     if(portalUpdateButton)portalUpdateButton.hidden=true;
-    setPortalStatus('No ha sido posible preparar el acceso sin conexión de la portada.');
+    setPortalStatus('No ha sido posible preparar el acceso sin conexión de la portada.','error');
   }
 }
 void registerPortalPwa();

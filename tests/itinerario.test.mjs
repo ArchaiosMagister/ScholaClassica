@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync,statSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import {resolve,join,sep} from 'node:path';
 const root=resolve(import.meta.dirname,'..'),out=join(root,'dist');
 const portal=readFileSync(join(out,'index.html'),'utf8');
@@ -76,4 +77,35 @@ test('Syntaxis se ofrece únicamente en Latín I y Griego I, con ámbito externo
  for(const course of ['la','grc'])assert.ok(portal.includes('href="https://archaiosmagister.github.io/Syntaxis/?course='+course+'" target="_blank" rel="noopener noreferrer"'));
  assert.match(portal,/data-quick-tool="syntaxis"/);
  assert.match(portal,/<h3>Syntaxis<\/h3>/);
+});
+
+test('el itinerario recupera el último acceso al regresar y no sobrescribe la otra asignatura',()=>{
+ const source=app.slice(app.indexOf('const STUDY_CATALOG='),app.indexOf('// Service worker SOLO'));
+ const key='scholaclassica-itinerario-v1',listeners={},selectEvents={};
+ const store=new Map([[key,JSON.stringify({course:'lat1',last:{lat1:'gramatica',lat2:'modificacion-preverbial'}})]]);
+ const make=()=>({children:[],dataset:{},hidden:false,textContent:'',append(child){this.children.push(child);},
+  replaceChildren(){this.children=[];},setAttribute(){},addEventListener(){}});
+ const subject={value:'',get selectedOptions(){return [{textContent:this.value}];},
+  addEventListener(type,fn){selectEvents[type]=fn;}};
+ const results=make(),area=make(),resume=make();
+ const document={
+  documentElement:{dataset:{}},querySelectorAll:()=>[],addEventListener(){},
+  getElementById(id){return {'study-course':subject,'study-path-results':results,'study-resume-area':area,'study-resume':resume}[id];},
+  createElement:make
+ };
+ const window={location:{href:'https://example.test/ScholaClassica/?subject=lat2#itinerario'},
+  addEventListener(type,fn){listeners[type]=fn;}};
+ const localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)};
+ runInNewContext(source,{document,window,localStorage,URL});
+ assert.equal(subject.value,'lat2');
+ assert.equal(document.documentElement.dataset.portalItineraryReady,'true');
+ assert.equal(area.hidden,false);
+ assert.match(resume.textContent,/Modificación preverbial/);
+ store.set(key,JSON.stringify({course:'gr1',last:{lat1:'syntaxis',lat2:'modificacion-preverbial',gr1:'etymologicon'}}));
+ listeners.pageshow({persisted:true});
+ assert.equal(subject.value,'gr1');
+ assert.match(resume.textContent,/Etymologicon/);
+ subject.value='lat1';selectEvents.change();
+ assert.match(resume.textContent,/Syntaxis/);
+ assert.deepEqual(JSON.parse(store.get(key)).last,{lat1:'syntaxis',lat2:'modificacion-preverbial',gr1:'etymologicon'});
 });
