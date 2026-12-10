@@ -70,7 +70,7 @@ const quickLinks=[...document.querySelectorAll('[data-quick-tool]')].map(link=>(
 const pathResults=document.getElementById('study-path-results');
 const resumeArea=document.getElementById('study-resume-area');
 const resumeLink=document.getElementById('study-resume');
-function readStudyState(){
+function readStudyState(fallback={course:'',last:{}}){
   try{
     const item=JSON.parse(localStorage.getItem(PATH_STORAGE_KEY)||'{}');
     if(!item||typeof item!=='object'||Array.isArray(item))return {course:'',last:{}};
@@ -81,15 +81,17 @@ function readStudyState(){
       if(STUDY_CATALOG[key].some(entry=>entry.id===id))last[key]=id;
     }
     return {course,last};
-  }catch{return {course:'',last:{}}}
+  }catch{return fallback;}
 }
-const studyState=readStudyState();
+let studyState=readStudyState();
 function storeStudyState(){
   try{localStorage.setItem(PATH_STORAGE_KEY,JSON.stringify(studyState))}
   catch{/* Navegadores en modo privado: el selector sigue funcionando sin almacenamiento. */}
 }
 function rememberStudyAccess(course,id){
   if(!STUDY_CATALOG[course]?.some(item=>item.id===id))return;
+  // Incorporar accesos guardados desde otro módulo después de cargar la portada.
+  studyState=readStudyState(studyState);
   studyState.course=course;
   studyState.last[course]=id;
   storeStudyState();
@@ -97,7 +99,7 @@ function rememberStudyAccess(course,id){
 // Compartir la memoria local entre enlaces de tarjetas y del itinerario.
 // Registrar solo el curso y el identificador de la herramienta, nunca respuestas.
 document.addEventListener('click',event=>{
-  const anchor=event.target?.closest?.('#accesos a[href], #panel-lenguas a[href], #panel-herramientas a[href]');
+  const anchor=event.target?.closest?.('#accesos a[href], #panel-lenguas a[href], #panel-herramientas a[href], #portal-search-results a[data-search-kind="tool"][href]');
   if(!anchor)return;
   const selectedUrl=new URL(anchor.href);
   const matches=[];
@@ -124,6 +126,7 @@ document.addEventListener('click',event=>{
 });
 function renderStudyPath(){
   const course=subjectChoice.value;
+  studyState=readStudyState(studyState);
   studyState.course=course;
   storeStudyState();
   pathResults.replaceChildren();
@@ -158,9 +161,17 @@ function renderStudyPath(){
   }
 }
 if(subjectChoice&&pathResults&&resumeArea&&resumeLink){
-  subjectChoice.value=studyState.course;
+  const incoming=new URL(window.location.href).searchParams.get('subject');
+  subjectChoice.value=Object.hasOwn(STUDY_CATALOG,incoming)?incoming:studyState.course;
   subjectChoice.addEventListener('change',renderStudyPath);
   renderStudyPath();
+  document.documentElement.dataset.portalItineraryReady='true';
+  window.addEventListener('pageshow',event=>{
+    if(!event.persisted)return;
+    studyState=readStudyState(studyState);
+    subjectChoice.value=studyState.course;
+    renderStudyPath();
+  });
 }
 
   

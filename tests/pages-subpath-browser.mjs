@@ -136,6 +136,7 @@ try{
  assert.equal(await page.locator('#practice-unit').inputValue(),'3');
  assert.equal(await page.locator('#round').inputValue(),rememberedRound);
  await page.getByRole('link',{name:'Volver a ScholaClassica',exact:true}).click();
+ await page.waitForFunction(()=>document.documentElement.dataset.portalItineraryReady==='true');
  assert.equal(await page.locator('#study-course').inputValue(),'lat1');
  assert.equal(new URL(await page.locator('#study-resume').getAttribute('href'),base+prefix).searchParams.get('subject'),'lat1');
  // La práctica de Latín II funciona en la subruta de Pages y queda como último acceso.
@@ -236,8 +237,14 @@ try{
  await page.getByRole('button',{name:'Siguiente ejercicio',exact:true}).click();
  assert.match(await page.locator('#round option:checked').textContent(),/Junio 2025/);
  await page.setViewportSize({width:1280,height:900});
+ // Comprobar la escritura real y esperar solo a la hidratación, no al texto esperado.
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('scholaclassica-itinerario-v1')).last.lat2),'modificacion-preverbial');
  await page.getByRole('link',{name:'Volver a ScholaClassica',exact:true}).click();
+ await page.waitForFunction(()=>document.documentElement.dataset.portalItineraryReady==='true');
+ assert.equal(await page.locator('#study-course').inputValue(),'lat2');
+ assert.equal(await page.locator('#study-resume-area').isVisible(),true);
  assert.match(await page.locator('#study-resume').textContent(),/Modificación preverbial/);
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('scholaclassica-itinerario-v1')).last.lat2),'modificacion-preverbial');
  // El enlace por lengua conduce al glosario, con la misma subruta Pages.
  await page.locator('#tab-herramientas').press('ArrowRight');
  assert.equal(await page.locator('#tab-lenguas').getAttribute('aria-selected'),'true');
