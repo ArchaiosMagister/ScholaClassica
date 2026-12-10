@@ -158,7 +158,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   const faceRules=FACE_RULES[moduleId]||[],faceSelectors=faceRules.map(([selector])=>selector).join(',');
   const accordionSelector=ACCORDIONS[moduleId];
   const nativeAccordion=Boolean(window.CSS?.supports?.('selector(details::details-content)')&&window.CSS?.supports?.('interpolate-size','allow-keywords')&&window.CSS?.supports?.('transition-behavior','allow-discrete'));
-  let scanFaces=true;
+  let scanFaces=true,engineFailed=false;
   const report=status=>root.dataset.moduleOptics=status;
   const eligible=()=>active&&!doc.hidden&&!doc.querySelector('dialog[open]');
   const relevant=changes=>changes.some(change=>change.type==='characterData'?
@@ -199,7 +199,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     for(const details of [...accordionIntents.keys()])settleAccordion(details);
   }
   function hasContainedOptics(node){return [...records.keys()].some(host=>node===host||node.contains(host));}
-  function hasMotion(node){return [...animations.keys()].some(target=>target===node||target.contains(node));}
+  function hasMotion(node){return [...animations.keys()].some(target=>target===node||target.contains(node)||node.contains(target));}
   function startMotion(node,frames,kind,duration){
     if(!node.isConnected||!node.animate||animations.size>=MAX_MOTIONS||hasMotion(node)||hasContainedOptics(node))return false;
     let animation;
@@ -229,7 +229,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     }
   }
   function loadEngine(){
-    if(!enginePromise)enginePromise=import('./engine.js').then(api=>{engineModule=api;root.dataset.moduleMotionReady='true';scanFaces=true;schedule(false);return api;},()=>null);
+    if(!enginePromise)enginePromise=import('./engine.js').then(api=>{engineModule=api;root.dataset.moduleMotionReady='true';scanFaces=true;schedule(false);return api;},()=>{engineFailed=true;schedule(false);return null;});
     return enginePromise;
   }
   function animationKey(host){
@@ -254,7 +254,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     if(!node||!present(node)||node.matches(CONTROLS)||node.querySelector(INPUTS)||hasContainedOptics(node))return false;
     if(node.contains(doc.activeElement)&&node!==doc.activeElement)return false;
     // Do not move actionable controls when turning the answer face.
-    if(kind!=='entry'&&node.querySelector(CONTROLS))return false;
+    if(kind!=='entry'&&kind!=='accordion'&&node.querySelector(CONTROLS))return false;
     const r=visibleRect(node);
     return Boolean(r&&r.height<=650&&r.width*r.height<=320000);
   }
@@ -267,7 +267,14 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     for(const moving of [...animations.keys()])if(moving.contains(node)||node.contains(moving))cancelMotion(moving);
     const spring=kind==='accordion'?ACCORDION_SPRING:engineModule.SPRINGS.press;
     const frames=faceFrames(engineModule.stepSpring,spring,kind);
-    for(const child of targetsFor(node,kind))startMotion(child,frames,kind,kind==='accordion'?440:400);
+    let started=false;
+    for(const child of targetsFor(node,kind)){
+      // A section containing links is faded, not clipped: links keep their
+      // native geometry and hit testing throughout disclosure.
+      const safeFrames=kind==='accordion'&&child.querySelector(CONTROLS)?frames.map(({opacity})=>({opacity})):frames;
+      if(startMotion(child,safeFrames,kind,kind==='accordion'?440:400))started=true;
+    }
+    return started;
   }
   function refreshFaces(){
     if(!engineModule||!scanFaces)return;
@@ -310,7 +317,17 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     settleAccordion(details);
     if(!details.open)return; // Older browsers keep their native instant closing.
     const body=[...details.children].filter(child=>!child.matches('summary'));
-    for(const child of body.slice(0,3))animateFace(child,'accordion');
+    let animated=false;
+    for(const child of body.slice(0,3))if(animateFace(child,'accordion'))animated=true;
+    // Long read-only sections and tables retain their geometry. A short
+    // spring-driven highlight of the summary still acknowledges the toggle.
+    if(!animated){
+      const summary=details.querySelector(':scope > summary');
+      if(summary&&visibleRect(summary)&&!hasContainedOptics(summary)){
+        const frames=faceFrames(engineModule.stepSpring,ACCORDION_SPRING,'accordion').map(({opacity})=>({opacity}));
+        startMotion(summary,frames,'accordion',300);
+      }
+    }
   }
   function interruptMotion(event){
     for(const node of [...animations.keys()])if(node.contains(event.target))cancelMotion(node);
@@ -346,7 +363,10 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     if(!eligible()||motion.matches){stopAnimations();stopOptics();faceState.clear();scanFaces=true;return;}
     if(!intersection){report('fallback');return;}
     if(theme!==root.dataset.theme){theme=root.dataset.theme;for(const host of [...records.keys()])release(host);}
-    void loadEngine();refreshFaces();
+    void loadEngine();
+    // Give newly visible cards their entry spring before allocating lenses.
+    if(!engineModule){report(engineFailed?'fallback':'loading');return;}
+    refreshFaces();
     const available=[];
     for(const host of intersecting){
       const kind=marked.get(host),rect=kind&&visibleRect(host);

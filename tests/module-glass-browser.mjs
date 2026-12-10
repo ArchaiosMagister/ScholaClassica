@@ -92,11 +92,14 @@ try{
    await verify('Etymologicon glosario');
    await page.waitForFunction(()=>document.querySelector('#study-loading')?.hidden===true);
    await recordMotion();
-   const summary=page.locator('.lexicon-group:not([open]) > summary').first();
+   const summaryIndex=await page.locator('.lexicon-group').evaluateAll(nodes=>nodes.findIndex(node=>!node.open));
+   assert.ok(summaryIndex>=0,'A collapsed native glossary group is required');
+   const summary=page.locator('.lexicon-group > summary').nth(summaryIndex);
    await summary.click();
    assert.equal(await summary.evaluate(node=>node.parentElement.open),true);
    await page.waitForFunction(()=>window.__moduleMotions.some(m=>m.kind==='accordion'||m.kind==='native'));
    await summary.press('Enter');
+   await page.waitForFunction(index=>!document.querySelectorAll('.lexicon-group')[index].open,summaryIndex);
    assert.equal(await summary.evaluate(node=>node.parentElement.open),false);
    await page.locator('#study-inverse-toggle').click();
    const previousWord=await page.locator('#inverse-word').textContent();
