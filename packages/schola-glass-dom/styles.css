@@ -16,7 +16,8 @@ html:is([data-theme="dark"],[data-theme="oled"]) [data-schola-glass-active] {
   --_sg-rim:var(--glass-rim,rgba(180,195,220,.28));
   --_sg-ink:var(--glass-selected-ink,#152132);
 }
-[data-schola-glass-active][data-schola-optics-host] {position:relative;isolation:isolate;}
+[data-schola-glass-active][data-schola-optics-host] {isolation:isolate;}
+[data-schola-glass-active][data-schola-position-static] {position:relative;}
 [data-schola-glass-active] > [data-schola-optics-canvas] {
   position:absolute;z-index:-1;pointer-events:none;width:0;height:0;
   max-width:calc(100% + 28px);max-height:calc(100% + 48px);

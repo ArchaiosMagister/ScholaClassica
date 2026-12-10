@@ -14,7 +14,7 @@ test('exportación reproducible, autónoma y verificable; no sobrescribe otra in
   const a=await exportGlassPackage({out:join(work,'app-a')});
   const b=await exportGlassPackage({out:join(work,'app-b')});
   assert.deepEqual(a.manifest,b.manifest);
-  assert.equal(a.manifest.version,'0.1.0-alpha.2');
+  assert.equal(a.manifest.version,'0.1.0-rc.1');
   const names=new Set(a.manifest.files.map(e=>e.path));
   assert.deepEqual((await readdir(a.path)).sort(),[...names,'manifest.json'].sort());
   for(const {path,bytes,sha256} of a.manifest.files){
