@@ -4,6 +4,7 @@ const VERSION=CACHE_PREFIX+'__SCHOLA_PORTAL_CACHE_VERSION__';
 const CORE=[
   './schola-navigation.js','./schola-navigation.css',
   './','./index.html','./app.js','./theme.js','./style.css','./manifest.webmanifest',
+  './schola-glass.js','./schola-glass.css',
   './portal/epigrafia.webp',
   './icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png',
   './icons/icon-maskable-512.png','./icons/apple-touch-icon.png'
