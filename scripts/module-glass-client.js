@@ -61,6 +61,9 @@ const ACCORDION_SPRING=Object.freeze({omega:Math.sqrt(300),zeta:20/(2*Math.sqrt(
 const INPUTS='input,textarea,select,table,[contenteditable="true"],iframe,video';
 const CONTROLS='button,a,input,textarea,select,summary,[contenteditable="true"],[role="button"],[role="tab"]';
 const MAX_MOTIONS=6;
+const MAX_FINISH_GROUPS=4;
+const FINISH_VARS=['--schola-finish-x','--schola-finish-y','--schola-finish-w','--schola-finish-h','--schola-finish-curve'];
+const GLEAM_VARS=['--schola-gleam-x','--schola-gleam-y'];
 const BLOCKED='[hidden],[inert],dialog,table,[contenteditable="true"],.virtual-keyboard,.greek-keyboard,.answer-grid,.choices,.grammar-choices,.matching-columns';
 export function readStyle(storage){
   try{const value=storage?.getItem(STYLE_KEY);return MODES.has(value)?value:'classic';}
@@ -106,6 +109,20 @@ export function accordionEasing(step,count=22){
   }
   samples.push('1');
   return 'linear('+samples.join(',')+')';
+}
+// A fallback contour follows the same slide spring, but never covers the
+// native selected background or its text. On resize it snaps to geometry.
+export function selectionEasing(step,spring,count=26){
+  const state={x:0,v:0},samples=[];
+  for(let i=0;i<count;i++){
+    samples.push(state.x.toFixed(5));step(state,1,spring,.44/(count-1));
+  }
+  samples.push('1');
+  return 'linear('+samples.join(',')+')';
+}
+export function localSelectionBox(group,button,{clientLeft=0,clientTop=0,scrollLeft=0,scrollTop=0}={}){
+  const box={x:button.left-group.left-clientLeft+scrollLeft,y:button.top-group.top-clientTop+scrollTop,w:button.width,h:button.height};
+  return Object.values(box).every(Number.isFinite)&&box.w>=2&&box.h>=2?box:null;
 }
 export function collectModuleSurfaces(doc,moduleId){
   const rules=RULES[moduleId];if(!rules)return new Map();
@@ -154,6 +171,8 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   let active=false,disposed=false,session=null,frame=0,dirty=false,theme='',engineModule=null,enginePromise=null;
   const marked=new Map(),intersecting=new Set(),records=new Map(),animations=new Map();
   const seen=new WeakMap(),recent=new Set();
+  const finishes=new Map(),plainFinishes=new Set();let gleam=null,gleamFrame=0,gleamPoint=null;
+  const finishResize=typeof ResizeObserver==='function'?new ResizeObserver(()=>schedule(false)):null;
   const faceState=new Map(),accordionIntents=new Map();
   const faceRules=FACE_RULES[moduleId]||[],faceSelectors=faceRules.map(([selector])=>selector).join(',');
   const accordionSelector=ACCORDIONS[moduleId];
@@ -172,6 +191,115 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     }
     schedule(false);
   }):null;
+  // Style-only effects do not introduce interactive elements or intercept a
+  // click. Keep original inline properties, including their priority.
+  function rememberVars(node,names){
+    return names.map(name=>[name,node.style.getPropertyValue(name),node.style.getPropertyPriority(name)]);
+  }
+  function restoreVars(node,values){
+    for(const [name,value,priority] of values){
+      if(value)node.style.setProperty(name,value,priority);
+      else node.style.removeProperty(name);
+    }
+  }
+  function removeGleam(){
+    if(gleamFrame)cancelAnimationFrame(gleamFrame);
+    gleamFrame=0;gleamPoint=null;
+    if(!gleam)return;
+    const {host,vars}=gleam;gleam=null;
+    restoreVars(host,vars);delete host.dataset.scholaModuleGleam;
+  }
+  function paintGleam(){
+    gleamFrame=0;
+    if(!gleam||!gleamPoint||!eligible()||motion.matches){removeGleam();return;}
+    const {host}=gleam,rect=visibleRect(host);
+    if(!rect||host.dataset.scholaOpticsReady){removeGleam();return;}
+    const clamp=n=>Math.min(100,Math.max(0,n)).toFixed(1)+'%';
+    host.style.setProperty(GLEAM_VARS[0],clamp((gleamPoint.x-rect.left)*100/rect.width));
+    host.style.setProperty(GLEAM_VARS[1],clamp((gleamPoint.y-rect.top)*100/rect.height));
+    host.dataset.scholaModuleGleam='';
+  }
+  function followGleam(event){
+    if(!eligible()||motion.matches||!event.isPrimary)return;
+    // Touch feedback is confined to the press; never follow a scroll gesture.
+    if(event.type==='pointermove'&&event.pointerType!=='mouse'&&event.pointerType!=='pen')return;
+    if(event.type==='pointerover'&&event.pointerType==='touch')return;
+    const host=event.target?.closest?.('[data-schola-module-finish]');
+    if(!host||host.dataset.scholaOpticsReady||!host.matches('button,a,summary')||host.matches(':disabled,[aria-disabled="true"]')||host.querySelector(INPUTS)){removeGleam();return;}
+    if(event.type==='pointerdown'&&event.button!==0)return;
+    if(gleam?.host!==host){removeGleam();gleam={host,vars:rememberVars(host,GLEAM_VARS)};}
+    gleamPoint={x:event.clientX,y:event.clientY};
+    if(!gleamFrame)gleamFrame=requestAnimationFrame(paintGleam);
+  }
+  function leaveGleam(event){
+    if(!gleam)return;
+    if(event.type==='pointerout'&&gleam.host.contains(event.relatedTarget))return;
+    if(event.type==='pointerup'&&event.pointerType==='mouse')return;
+    removeGleam();
+  }
+  function removeFinish(host){
+    if(gleam?.host===host)removeGleam();
+    if(plainFinishes.delete(host))delete host.dataset.scholaModuleFinish;
+    const item=finishes.get(host);
+    if(item){
+      finishResize?.unobserve(host);finishResize?.unobserve(item.selected);
+      restoreVars(host,item.vars);delete host.dataset.scholaModuleRim;
+      delete host.dataset.scholaModuleRimSlide;delete host.dataset.scholaModuleRimStatic;
+      finishes.delete(host);
+    }
+  }
+  function clearFinishes(){
+    removeGleam();
+    for(const node of [...new Set([...plainFinishes,...finishes.keys()])])removeFinish(node);
+    finishResize?.disconnect();
+  }
+  function refreshFinishes(){
+    // Only the known controls/card surfaces without existing artwork get an
+    // extra sheen. Respect authored gradients, icons and native state fills.
+    for(const [host,kind] of marked){
+      if(kind==='filters'||host.matches('details')||!host.isConnected)continue;
+      if(!plainFinishes.has(host)&&getComputedStyle(host).backgroundImage==='none'){
+        host.dataset.scholaModuleFinish='';plainFinishes.add(host);
+      }
+    }
+    const groups=[];
+    for(const [host,kind] of marked){
+      if(groups.length>=MAX_FINISH_GROUPS)break;
+      if(kind!=='filters'||!visibleRect(host))continue;
+      const selected=host.querySelector('button[aria-pressed="true"]:not([hidden])');
+      if(!selected||!visibleRect(selected)||host.querySelector(INPUTS))continue;
+      if(!finishes.has(host)){
+        const css=getComputedStyle(host);
+        if(css.display==='contents'||!['none','normal'].includes(getComputedStyle(host,'::after').content))continue;
+        const item={selected,vars:rememberVars(host,FINISH_VARS),box:null,theme:root.dataset.theme};
+        finishes.set(host,item);
+        if(css.position==='static')host.dataset.scholaModuleRimStatic='';
+        finishResize?.observe(host);finishResize?.observe(selected);
+      }
+      const item=finishes.get(host);
+      const box=localSelectionBox(host.getBoundingClientRect(),selected.getBoundingClientRect(),host);
+      if(!box){removeFinish(host);continue;}
+      groups.push(host);
+      const switched=item.selected!==selected;
+      if(switched){finishResize?.unobserve(item.selected);item.selected=selected;finishResize?.observe(selected);}
+      const changed=!item.box||Object.keys(box).some(key=>Math.abs(box[key]-item.box[key])>.25);
+      if(changed){
+        // Native selected state is always visible, even while the contour moves.
+        if(switched&&item.box&&!motion.matches&&item.theme===root.dataset.theme)host.dataset.scholaModuleRimSlide='';
+        else delete host.dataset.scholaModuleRimSlide;
+        for(const [index,key] of ['x','y','w','h'].entries())host.style.setProperty(FINISH_VARS[index],box[key].toFixed(2)+'px');
+        item.box=box;
+      }
+      if(engineModule&&!host.style.getPropertyValue(FINISH_VARS[4])){
+        const curve=selectionEasing(engineModule.stepSpring,engineModule.SPRINGS.slide);
+        if(CSS.supports('transition-timing-function',curve))host.style.setProperty(FINISH_VARS[4],curve);
+      }
+      item.theme=root.dataset.theme;
+      host.dataset.scholaModuleRim='';
+    }
+    for(const host of [...finishes.keys()])if(!groups.includes(host))removeFinish(host);
+    if(gleam?.host.dataset.scholaOpticsReady)removeGleam();
+  }
   function release(host){
     const record=records.get(host);if(!record)return;
     record.stop();
@@ -211,10 +339,10 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     });
     return true;
   }
-  function unmark(host){cancelMotion(host);release(host);intersection?.unobserve(host);intersecting.delete(host);delete host.dataset.scholaModuleGlass;marked.delete(host);}
+  function unmark(host){cancelMotion(host);release(host);removeFinish(host);intersection?.unobserve(host);intersecting.delete(host);delete host.dataset.scholaModuleGlass;marked.delete(host);}
   function clear(){
     observer.disconnect();intersection?.disconnect();
-    stopAnimations();stopOptics();
+    stopAnimations();stopOptics();clearFinishes();
     for(const host of [...marked.keys()])unmark(host);
     intersecting.clear();faceState.clear();scanFaces=true;
   }
@@ -362,7 +490,9 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   function render(){
     frame=0;if(!active||disposed)return;
     if(dirty){dirty=false;refresh();scanFaces=true;}
-    if(!eligible()||motion.matches){stopAnimations();stopOptics();faceState.clear();scanFaces=true;return;}
+    if(!eligible()){stopAnimations();stopOptics();clearFinishes();faceState.clear();scanFaces=true;return;}
+    refreshFinishes();
+    if(motion.matches){stopAnimations();stopOptics();removeGleam();faceState.clear();scanFaces=true;return;}
     if(!intersection){report('fallback');return;}
     if(theme!==root.dataset.theme){theme=root.dataset.theme;for(const host of [...records.keys()])release(host);}
     void loadEngine();
@@ -431,10 +561,13 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   doc.addEventListener('toggle',accordionChanged,{capture:true,signal});
   doc.addEventListener('pointerdown',interruptMotion,{capture:true,signal});
   doc.addEventListener('focusin',interruptMotion,{capture:true,signal});
+  for(const type of ['pointerover','pointermove','pointerdown'])doc.addEventListener(type,followGleam,{passive:true,capture:true,signal});
+  for(const type of ['pointerout','pointerup','pointercancel'])doc.addEventListener(type,leaveGleam,{passive:true,capture:true,signal});
+  window.addEventListener('blur',removeGleam,{signal});
   for(const query of [motion,transparency,contrast,forced])query.addEventListener('change',apply,{signal});
   window.addEventListener('storage',event=>{if(event.key===STYLE_KEY)sync();},{signal});
   window.addEventListener('pageshow',sync,{signal});
-  window.addEventListener('pagehide',()=>{stopAnimations();stopOptics();},{signal});
+  window.addEventListener('pagehide',()=>{stopAnimations();stopOptics();clearFinishes();},{signal});
   window.addEventListener('resize',()=>schedule(false),{signal,passive:true});
   doc.addEventListener('visibilitychange',()=>schedule(false),{signal});
   apply();
