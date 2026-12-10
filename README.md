@@ -26,7 +26,7 @@ El artefacto incorpora solamente recursos de **vocabulario**; copia de forma id�
 
 ## Sincronización
 
-Las revisiones de Appendix, Evolutio y Vocabula están fijadas en `config/sources.lock.json` y se conservan en `vendor/`. La compilación verifica su integridad y aplica las adaptaciones únicamente al resultado generado. Los monitores de fuentes informan de las divergencias para revisión. Una actualización de una copia integrada requiere fijar y revisar una nueva revisión.
+Las revisiones de Appendix, Evolutio y Vocabula están fijadas en `config/sources.lock.json` y se conservan en `vendor/`. La compilación verifica su integridad y aplica las adaptaciones únicamente al resultado generado. Los originales están retirados; sus referencias son exclusivamente históricas. Las comprobaciones de integridad se realizan sobre las copias locales. Una actualización de una copia integrada requiere fijar y revisar una nueva revisión.
 
 Documentación: `docs/ARQUITECTURA.md`, `docs/SEGURIDAD.md`, `docs/DOCENTE_AUTENTICACION.md`, `docs/PLAN_INTEGRACION.md`.
 
@@ -99,7 +99,7 @@ La portada permite **Automático, Claro, Oscuro y OLED**. Se guarda únicamente 
 
 **Palabra del día** queda enlazada, no integrada físicamente: los accesos a 1.º de Bachillerato y 4.º de ESO abren sus páginas originales en pestaña nueva. El itinerario ofrece las direcciones correspondientes a Latín 4.º ESO, Latín I y Griego I, sin compartir códigos, votos, sesiones o PWA.
 
-Un workflow independiente (`.github/workflows/avisos-fuentes.yml`) compara semanalmente los commits de Appendix, Evolutio y Vocabula integrados con sus ramas `main`. Si existen cambios, crea o actualiza **un único aviso** en las incidencias de ScholaClassica, sin copiar versiones nuevas ni publicar. Cuando los SHAs vuelven a coincidir, cierra el aviso automatizado. GeneradorExamenes y Palabra del día no se sincronizan por este mecanismo.
+La vigilancia de fuentes retiradas se sustituye por comprobaciones locales de integridad. Las auditorías históricas se conservan para interpretar informes antiguos. No se modifican los servicios Supabase ni la importación de progreso existente.
 
 ## Práctica de morfología por cursos y unidades
 

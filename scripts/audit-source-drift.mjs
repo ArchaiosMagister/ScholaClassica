@@ -121,6 +121,12 @@ async function main(){
   readFile(join(root,'config/sources.lock.json'),'utf8').then(JSON.parse),
   readFile(join(root,'config/source-drift-baseline.json'),'utf8').then(JSON.parse)
  ]);
+ const integrated=Object.values(lock.sources).filter(src=>src.integrated===true);
+ if(integrated.some(src=>src.originalStatus==='retired')){
+  if(!integrated.every(src=>src.originalStatus==='retired'&&src.sourceMode==='vendored'))throw Error('Inventario mixto de fuentes retiradas');
+  console.log('Originales retirados: comparación remota histórica no aplicable. Ejecutar los tres verificadores vendor locales.');
+  return;
+ }
  const report=await auditSourceDrift(lock,baseline,{token:process.env.GITHUB_TOKEN||''});
  const dest=join(root,'build/academic-audits/retirada/drift-fuentes.json');
  await mkdir(dirname(dest),{recursive:true});

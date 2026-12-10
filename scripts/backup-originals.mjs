@@ -76,6 +76,8 @@ export async function verifyGitBundle({mirror,bundle,lockedSha}){
 }
 
 export async function createLocalBackups(lock,{destination,root}){
+ if(Object.values(lock.sources).some(src=>src.originalStatus==='retired'))
+  throw Error('Originales retirados: no clonar GitHub. Verificar los bundles privados existentes o guardar una copia Git de ScholaClassica; no equivale a recuperar el historial original.');
  const plan=getBackupPlan(lock);
  if(!destination||!root)throw Error('Falta directorio de destino o repositorio');
  const dest=resolve(destination),base=await realpath(root);
