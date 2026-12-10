@@ -11,9 +11,10 @@ import {applyGreek1KindynosUd5,GREEK1_KINDYNOS_GENERAL_ID}
 
 const root=resolve(import.meta.dirname,'..');
 const fromJs=readFileSync(join(root,'vendor/vocabula/data.js'),'utf8');
-const toJs=readFileSync(join(root,'dist/apps/vocabulario/data.js'),'utf8');
+const toJs=readFileSync(join(root,'build/academic-audits/vocabulario/data.js'),'utf8');
+const publicJs=readFileSync(join(root,'dist/apps/vocabulario/data.js'),'utf8');
 const parse=js=>JSON.parse(js.replace(/^window\.VOCAB\s*=\s*/u,'').replace(/;\s*$/u,''));
-const original=parse(fromJs),built=parse(toJs);
+const original=parse(fromJs),built=parse(toJs),published=parse(publicJs);
 const general=original.filter(e=>e.subject==='lat4'&&e.mode==='general');
 const examen=original.filter(e=>e.subject==='lat4'&&e.mode==='examen');
 const previous=examen.filter(e=>e.units.includes('UD 8–9'));
@@ -76,6 +77,9 @@ test('Filtro Examen UD8 muestra las 17 fichas, sin filtrar General ni alterar UD
    scope(original,['UD 8'],'general').length);
  assert.equal(scope(built,['UD 10']).length,scope(original,['UD 10']).length);
  assert.equal(scope(built,['UD 9']).length,scope(original,['UD 9']).length);
+ assert.deepEqual(scope(published,['UD 8']).map(e=>e.id),selected.map(e=>e.id));
+ assert.equal(scope(published,['UD 9','UD 10']).length,0);
+ assert.equal(scope(published,['UD 9','UD 10'],'general').length,0);
 });
 test('Si falta o contradice evidencia curricular, se suspende toda la importación',()=>{
  const proof=general.find(g=>g.id===LATIN4_UD8_EXAM_REVIEW[0].generalId);

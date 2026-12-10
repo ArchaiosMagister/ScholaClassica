@@ -68,3 +68,12 @@ test('El programa impide crear respaldos dentro del repositorio y no hace descar
   /dentro del repositorio/
  );
 });
+
+test('Los repositorios retirados no se clonan ni crean respaldos incompletos',async()=>{
+ const scratch=await mkdtemp(join(tmpdir(),'schola-retired-backup-'));
+ try{
+  const destination=join(scratch,'no-crear');
+  await assert.rejects(createLocalBackups(lock,{destination,root}),/Originales retirados/);
+  await assert.rejects(stat(destination),{code:'ENOENT'});
+ }finally{await rm(scratch,{recursive:true,force:true});}
+});
