@@ -61,7 +61,7 @@ const ACCORDION_SPRING=Object.freeze({omega:Math.sqrt(300),zeta:20/(2*Math.sqrt(
 const INPUTS='input,textarea,select,table,[contenteditable="true"],iframe,video';
 const CONTROLS='button,a,input,textarea,select,summary,[contenteditable="true"],[role="button"],[role="tab"]';
 const MAX_MOTIONS=6;
-const BLOCKED='[hidden],[inert],dialog,.virtual-keyboard,.greek-keyboard,.answer-grid,.choices,.grammar-choices,.matching-columns';
+const BLOCKED='[hidden],[inert],dialog,table,[contenteditable="true"],.virtual-keyboard,.greek-keyboard,.answer-grid,.choices,.grammar-choices,.matching-columns';
 export function readStyle(storage){
   try{const value=storage?.getItem(STYLE_KEY);return MODES.has(value)?value:'classic';}
   catch{return 'classic';}
@@ -251,7 +251,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     return node?.isConnected&&!node.closest('[hidden],[inert]')&&node.getClientRects().length>0;
   }
   function safeMotionTarget(node,kind){
-    if(!node||!present(node)||node.matches(CONTROLS)||node.querySelector(INPUTS)||hasContainedOptics(node))return false;
+    if(!node||!present(node)||node.matches(CONTROLS+','+INPUTS)||node.querySelector(INPUTS)||hasContainedOptics(node))return false;
     if(node.contains(doc.activeElement)&&node!==doc.activeElement)return false;
     // Do not move actionable controls when turning the answer face.
     if(kind!=='entry'&&kind!=='accordion'&&node.querySelector(CONTROLS))return false;
@@ -284,7 +284,9 @@ export function mountModuleGlass({doc=document,moduleId}={}){
       const text=present(host)?host.textContent.trim().replace(/\s+/g,' ').slice(0,240):'';
       const previous=faceState.get(selector);
       faceState.set(selector,text);
-      if(!text||text===previous||!visibleRect(host))continue;
+      // A revealed answer is animated only once per concealed/revealed cycle.
+      // Feedback, rating or a changed button label must not turn it again.
+      if(!text||(kind==='reveal'?Boolean(previous):text===previous)||!visibleRect(host))continue;
       animateFace(host,kind);
     }
   }
@@ -385,9 +387,10 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     let cards=0;
     for(const {host,kind,rect} of available){
       if(selected.length>=MAX_SURFACES)break;
-      if(host.matches('summary')||host.querySelector(INPUTS)||hasMotion(host)||rect.height>500||rect.width*rect.height>280000)continue;
+      // Never prepend a canvas to a disclosure, whose native summary must
+      // remain its first control. Its shell and header keep CSS + springs.
+      if(host.matches('details,summary')||host.querySelector(INPUTS)||hasMotion(host)||rect.height>500||rect.width*rect.height>280000)continue;
       if(kind==='card'&&cards>=MAX_CARDS)continue;
-      if(kind==='card'&&host.matches('details')&&host.open)continue;
       if(selected.some(x=>x.host.contains(host)||host.contains(x.host)))continue;
       if([...animations.keys()].some(node=>host.contains(node)))continue;
       selected.push({host,kind});if(kind==='card')cards++;

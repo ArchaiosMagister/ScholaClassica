@@ -40,7 +40,7 @@ try{
      await page.waitForFunction(()=>['webgl','fallback'].includes(document.documentElement.dataset.moduleOptics));
      const result=await page.evaluate(()=>{
        const hosts=[...document.querySelectorAll('[data-schola-optics-host]')],nav=document.querySelector('.schola-navigation').getBoundingClientRect();
-       return {count:hosts.length,cards:hosts.filter(x=>x.dataset.scholaModuleGlass==='card').length,invalid:hosts.some(x=>x.matches('input,select,textarea,table,summary')||x.querySelector('input,textarea,select,table,[contenteditable="true"]')),navFits:nav.left>=-1&&nav.right<=innerWidth+1};
+       return {count:hosts.length,cards:hosts.filter(x=>x.dataset.scholaModuleGlass==='card').length,invalid:hosts.some(x=>x.matches('input,select,textarea,table,details,summary')||x.querySelector('input,textarea,select,table,[contenteditable="true"]')),navFits:nav.left>=-1&&nav.right<=innerWidth+1};
      });
      assert(result.count<=6&&result.cards<=2&&!result.invalid&&result.navFits,name+' '+route+' '+JSON.stringify(result));
      assert.equal(await page.evaluate(()=>localStorage.getItem('module-glass-progress-sentinel')),'unchanged');
@@ -86,8 +86,12 @@ try{
    await page.waitForFunction(()=>!document.querySelector('#flashcard-back').hidden);
    assert.equal(await page.locator('#flashcard-back').evaluate(node=>node.contains(document.activeElement)),true);
    await page.waitForFunction(()=>window.__moduleMotions.some(m=>m.kind==='reveal'&&m.within==='flashcard-back'));
+   await page.evaluate(()=>{window.__moduleMotions.length=0;});
    await page.locator('#flashcard-forgotten').click();
    assert.match(await page.locator('#flashcard-feedback').textContent(),/marcado para repaso/);
+   // Give mutation processing two paints; feedback must not replay the reveal.
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   assert.equal(await page.evaluate(()=>window.__moduleMotions.some(m=>m.kind==='reveal'&&m.within==='flashcard-back')),false);
    await page.goto(base+'apps/etymologicon/estudio.html');
    await verify('Etymologicon glosario');
    await page.waitForFunction(()=>document.querySelector('#study-loading')?.hidden===true);
