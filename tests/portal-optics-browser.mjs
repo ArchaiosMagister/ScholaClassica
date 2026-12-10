@@ -31,6 +31,17 @@ export async function testPortalOptics(base){
   assert.ok(painted>100,'El motor no pintó la lente');
   // Buscador global: índice público real y superficie del mismo shader.
   const search=page.locator('#portal-search-open'),dialog=page.locator('#portal-search-dialog');
+  const group=page.locator('.portal-hero-actions'),course=group.locator('.cta');
+  await page.waitForFunction(()=>document.querySelector('.portal-hero-actions').dataset.scholaOpticsReady==='surface');
+  assert.equal(await group.getAttribute('role'),'toolbar');
+  assert.equal(await group.locator('canvas').count(),1);
+  assert.equal(await course.locator('canvas').count(),0);
+  assert.equal(await course.getAttribute('href'),'#itinerario');
+  assert.equal(await search.getAttribute('tabindex'),'-1');
+  await course.focus();await course.press('ArrowRight');
+  assert.equal(await search.evaluate(el=>el===document.activeElement),true);
+  await search.press('Home');assert.equal(await course.evaluate(el=>el===document.activeElement),true);
+  await course.press('End');assert.equal(await search.evaluate(el=>el===document.activeElement),true);
   await search.click();assert.equal(await dialog.evaluate(el=>el.open),true);
   const query=page.locator('#portal-search-input');
   await query.fill('aoristo');
@@ -180,6 +191,36 @@ export async function testPortalOptics(base){
    return d.some((v,i)=>i%4===3&&v>16);
   });
   assert.equal(toastPixels,true);
+  // Detail is a second optical surface, anchored to the notification.
+  const detail=page.locator('#portal-toast-detail'),popover=page.locator('#portal-detail-popover');
+  await detail.click();
+  await page.waitForFunction(()=>document.querySelector('#portal-detail-popover').dataset.phase==='open');
+  assert.equal(await detail.getAttribute('aria-expanded'),'true');
+  assert.equal(await page.locator('#portal-detail-message').textContent(),await page.locator('#portal-pwa-status').textContent());
+  await page.waitForFunction(()=>document.querySelector('#portal-detail-popover').hasAttribute('data-ready'));
+  const popoverPixels=await popover.locator('canvas').evaluate(canvas=>{
+   const d=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+   return d.some((v,i)=>i%4===3&&v>16);
+  });
+  assert.equal(popoverPixels,true);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>document.querySelector('#portal-detail-popover').hidden);
+  assert.equal(await detail.evaluate(el=>el===document.activeElement),true);
+  await detail.click();
+  await page.waitForFunction(()=>document.querySelector('#portal-detail-popover').dataset.phase==='open');
+  await page.setViewportSize({width:320,height:760});
+  await page.waitForFunction(()=>{
+   const r=document.querySelector('#portal-detail-panel').getBoundingClientRect();
+   return r.width>0&&r.left>=0&&r.right<=innerWidth+.5&&r.top>=0&&r.bottom<=innerHeight+.5;
+  });
+  await page.locator('#portal-detail-jump').click();
+  assert.ok(await popover.isHidden());
+  assert.equal(await page.locator('#portal-toast').isHidden(),true);
+  assert.equal(await page.locator('#portal-pwa-status').evaluate(el=>el===document.activeElement),true);
+  // A new real error can still be dismissed independently of its popover.
+  await page.setViewportSize({width:1024,height:900});
+  await page.evaluate(()=>document.querySelector('#portal-pwa-status').textContent+=' ');
+  await page.waitForFunction(()=>!document.querySelector('#portal-toast').hidden);
   await page.locator('#portal-toast-close').click();
   assert.ok(await page.locator('#portal-toast').isHidden());
   assert.match(await page.locator('#portal-pwa-status').textContent(),/No se ha podido consultar/);
@@ -189,6 +230,9 @@ export async function testPortalOptics(base){
   assert.equal(await page.locator('[data-schola-optics-canvas]').count(),0);
   assert.ok(await native.isVisible(),'El selector nativo reaparece con movimiento reducido');
   assert.equal(await combo.count(),0);
+  assert.equal(await group.getAttribute('role'),null);
+  assert.equal(await search.getAttribute('tabindex'),null);
+  assert.ok(await popover.isHidden());
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.waitForFunction(()=>document.documentElement.dataset.portalOptics==='webgl');
   const loss=await page.evaluate(()=>{
@@ -288,6 +332,10 @@ export async function testPortalOpticsWebKit(browser,base){
     await page.waitForFunction(()=>document.querySelector('.schola-course-popup')?.hidden);
    }else await page.locator('#study-course').selectOption('gr1');
    assert.equal(await page.locator('#study-course').inputValue(),'gr1');
+   if(renderer==='webgl'){
+    assert.equal(await page.locator('.portal-hero-actions').getAttribute('role'),'toolbar');
+    assert.equal(await page.locator('.portal-hero-actions > canvas').count(),1);
+   }
    await page.locator('#portal-search-open').tap();
    await page.locator('#portal-search-input').fill('aoristo');
    await page.waitForFunction(()=>document.querySelector('#portal-search-results a[href*="griego-aoristos.html"]'));

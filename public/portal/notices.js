@@ -15,7 +15,7 @@ if(status&&toast){
  function dismiss(){stop();toast.hidden=true;}
  function arm(){
   stop();
-  if(!toast.hidden&&['success','offline'].includes(phase)&&!toast.matches(':hover')&&!toast.contains(document.activeElement))
+  if(!toast.hidden&&['success','offline'].includes(phase)&&detail.getAttribute('aria-expanded')!=='true'&&!toast.matches(':hover')&&!toast.contains(document.activeElement))
     timer=setTimeout(dismiss,6500);
  }
  function sync(){
@@ -34,8 +34,12 @@ if(status&&toast){
   if(button&&!button.hidden&&!button.disabled)button.focus({preventScroll:true});
  });
  detail.addEventListener('click',()=>{
+  // The optional optical layer may handle the request. Otherwise preserve
+  // the existing jump to the complete accessible status message.
+  if(!detail.dispatchEvent(new CustomEvent('schola-detail-request',{cancelable:true}))){stop();return;}
   dismiss();status.scrollIntoView({block:'center',behavior:'auto'});status.focus({preventScroll:true});
  });
+ detail.addEventListener('schola-detail-closed',arm);
  toast.addEventListener('mouseenter',stop);toast.addEventListener('mouseleave',arm);
  toast.addEventListener('focusin',stop);toast.addEventListener('focusout',()=>queueMicrotask(arm));
  new MutationObserver(sync).observe(status,{attributes:true,attributeFilter:['data-feedback'],childList:true,characterData:true,subtree:true});
