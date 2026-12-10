@@ -16,7 +16,7 @@ function fallback(){
 }
 
 function mount(host,kind,engine,api,snapshot){
-  const {stepSpring,SPRINGS,clamp,lerp,DESIGN_HEIGHT,surfaceColorOf,rgbCss}=api;
+  const {stepSpring,SPRINGS,clamp,lerp,smooth,DESIGN_HEIGHT,surfaceColorOf,rgbCss}=api;
   const {drawDom,drawAround}=snapshot;
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
   if(!ctx)return null;
@@ -24,9 +24,12 @@ function mount(host,kind,engine,api,snapshot){
   canvas.dataset.scholaOpticsCanvas='';
   host.dataset.scholaOpticsHost=kind;
   host.prepend(canvas);
-  const tabs=kind==='tabs',button=kind==='button',panel=kind==='panel',clear=kind==='navigation'||kind==='control'||panel;
-  let hovered=false,pressed=false,disposed=false,ready=false,w=0,h=0,selection=null;
+  const tabs=kind==='tabs',button=kind==='button',toast=kind==='toast',panel=kind==='panel'||toast,action=host.id==='portal-update',clear=kind==='navigation'||kind==='control'||panel;
+  let hovered=false,pressed=false,disposed=false,ready=false,w=host.offsetWidth,h=host.offsetHeight,selection=null,pulse=0;
+  let phase=host.dataset.updateState;
   const press={x:0,v:0},sx={x:0,v:0},sy={x:0,v:0};
+  const apart=()=>action&&w>=h*2.7&&h>0&&!['busy','pending','success'].includes(host.dataset.updateState);
+  const drop={x:apart()?1:0,v:0},arrive={x:1,v:0};
   const travel=Array.from({length:4},()=>({x:0,v:0}));
   let target=null,traveling=false,paintKey='',paintNear;
   const controller=new AbortController(),signal=controller.signal;
@@ -55,6 +58,14 @@ function mount(host,kind,engine,api,snapshot){
     canvas,ctx,dirty:true,visible:true,button,pull:false,
     step(dt,still){
       if(disposed)return false;
+      if(toast){
+        // ARRIVE de GlassToast: masa 1, rigidez 256, amortiguación 19.2.
+        if(still||!view.visible){arrive.x=1;arrive.v=0;host.style.removeProperty('--schola-toast-scale');return false;}
+        const active=stepSpring(arrive,1,{omega:16,zeta:.6},dt);
+        if(active)host.style.setProperty('--schola-toast-scale',String(Math.max(.75,arrive.x)));
+        else host.style.removeProperty('--schola-toast-scale');
+        return active;
+      }
       if(tabs&&target){
         if(still)target.forEach((v,i)=>{travel[i].x=v;travel[i].v=0;});
         const active=still?false:travel.map((spring,i)=>stepSpring(spring,target[i],SPRINGS.slide,dt)).some(Boolean);
@@ -67,11 +78,14 @@ function mount(host,kind,engine,api,snapshot){
         return active;
       }
       if(!button)return false;
-      if(still){for(const s of [press,sx,sy])s.x=s.v=0;return false;}
-      const a=stepSpring(press,pressed?1:0,SPRINGS.press,dt);
-      const b=stepSpring(sx,hovered?1:0,SPRINGS.hoverX,dt);
-      const c=stepSpring(sy,hovered?1:0,SPRINGS.hoverY,dt);
-      return a||b||c;
+      if(still){for(const s of [press,sx,sy])s.x=s.v=0;drop.x=apart()?1:0;drop.v=pulse=0;return false;}
+      const greeting=pulse>0;pulse=Math.max(0,pulse-dt);
+      const a=stepSpring(press,pressed||greeting?1:0,SPRINGS.press,dt);
+      const b=stepSpring(sx,hovered||greeting?1:0,SPRINGS.hoverX,dt);
+      const c=stepSpring(sy,hovered||greeting?1:0,SPRINGS.hoverY,dt);
+      const separate=apart();
+      const d=action&&stepSpring(drop,separate?1:0,separate?SPRINGS.dropletOut:SPRINGS.dropletIn,dt);
+      return a||b||c||d||greeting;
     },
     lens(refresh){
       if(disposed)return null;
@@ -86,6 +100,12 @@ function mount(host,kind,engine,api,snapshot){
       let cx=w/2,cy=h/2,hx=w/2,hy=h/2;
       if(tabs){[cx,cy,hx,hy]=travel.map(s=>s.x);}
       else if(button){hx+=w*.035*pc+h*.035*sx.x;hy+=h*.035*pc+h*.055*sy.x;}
+      // Geometría de GlassLayer (DROPLET_GAP=.25): la gota de acción se
+      // separa al descansar y vuelve al cuerpo durante la operación.
+      const t=action&&w>=h*2.7?clamp(drop.x,0,1.06):0;
+      const pull=h*1.25*t;
+      hx=Math.max(.5,hx-pull/2);
+      const droplet=t>.001?{x:w/2-h/2,r:hy,k:h*.34*smooth(0,.15,t)*(1-smooth(.8,1,t))}:undefined;
       const unit=Math.max(1,tabs?target[3]*2:Math.min(h,56))/DESIGN_HEIGHT;
       const dark=root.dataset.theme!=='light';
       const neutral=dark?'#2a281f':'#fffdf3';
@@ -101,12 +121,12 @@ function mount(host,kind,engine,api,snapshot){
       const bevel=lerp(DESIGN_HEIGHT*.42,62,pc);
       return {
         left:-padX-host.clientLeft,top:-padY-host.clientTop,width,height,unit,
-        cx:padX+cx,cy:padY+cy,hx,hy,radius,bodyX:0,
+        cx:padX+cx,cy:padY+cy,hx,hy,radius,bodyX:-pull/2,droplet,
         bevel:Math.min(bevel,radius/unit*1.2),shadow:.12*lerp(.55,1,pc),
         shadowSoftness:34*lerp(.6,1,pc),shadowOffset:22*lerp(.5,1,pc),
         strength:1,color:color(tint),surface,edgeClear:.2,cursorLight:true,
         border:color(dark?'#e8d58d':'#756019'),borderAlpha:clear?.18:.12,borderWidth:1,
-        screenX:rect.left+cx,screenY:rect.top+cy,scale:1,
+        screenX:rect.left+cx,screenY:rect.top+cy,scale:toast?Math.max(.5,rect.width/w):1,
         reflection:{
           height:tabs?target[3]*2:Math.min(h,56),
           paint(around,reach){
@@ -148,10 +168,20 @@ function mount(host,kind,engine,api,snapshot){
     lost(){delete host.dataset.scholaOpticsReady;delete host.dataset.scholaTabsMoving;fallback();}
   };
   const ro=new ResizeObserver(()=>{measureTabs(true);dirty();});
-  const io=new IntersectionObserver(([entry])=>{view.visible=entry.isIntersecting;dirty();});
-  const mo=new MutationObserver(()=>{measureTabs(false);dirty();});
+  const io=new IntersectionObserver(([entry])=>{
+    if(toast&&entry.isIntersecting&&!view.visible){arrive.x=.8;arrive.v=0;}
+    view.visible=entry.isIntersecting;dirty();
+  });
+  const mo=new MutationObserver(()=>{
+    measureTabs(false);
+    if(action&&host.dataset.updateState!==phase){
+      phase=host.dataset.updateState;
+      if(phase==='success'){pulse=.22;engine.light(view,{press:true,brief:true});}
+    }
+    dirty();
+  });
   ro.observe(host);io.observe(host);
-  mo.observe(host,{subtree:tabs,attributes:true,attributeFilter:['aria-selected','disabled','aria-disabled'],childList:true});
+  mo.observe(host,{subtree:tabs,attributes:true,attributeFilter:['aria-selected','disabled','aria-disabled','data-update-state'],childList:true});
   // Se conservan las acciones, el foco, el teclado y el área táctil nativos.
   if(button){
     const disabled=()=>host.matches(':disabled,[aria-disabled="true"]');
@@ -166,7 +196,7 @@ function mount(host,kind,engine,api,snapshot){
   engine.add(view);
   return {dispose(){
     disposed=true;controller.abort();ro.disconnect();io.disconnect();mo.disconnect();
-    engine.remove(view);canvas.remove();
+    engine.remove(view);canvas.remove();host.style.removeProperty('--schola-toast-scale');
     delete host.dataset.scholaOpticsHost;delete host.dataset.scholaOpticsReady;delete host.dataset.scholaTabsMoving;
   }};
 }
@@ -181,7 +211,7 @@ async function sync(){
     if(!window.ResizeObserver||!window.IntersectionObserver)throw Error('Observadores no disponibles');
     const engine=api.getGlassEngine();
     if(!engine)throw Error('WebGL2 no disponible');
-    for(const [selector,kind] of [['.site-head nav','navigation'],['.hero .cta','button'],['#portal-update','button'],['.course-control','control'],['.tabs','tabs'],['.portal-search-sheet','panel']]){
+    for(const [selector,kind] of [['.site-head nav','navigation'],['.hero .cta','button'],['#portal-update','button'],['.course-control','control'],['.tabs','tabs'],['.portal-search-sheet','panel'],['.portal-toast-content','toast']]){
       const host=document.querySelector(selector);
       if(!host)continue;
       const record=mount(host,kind,engine,api,snapshot);

@@ -169,10 +169,18 @@ if(subjectChoice&&pathResults&&resumeArea&&resumeLink){
 const portalUpdateButton=document.getElementById('portal-update');
 const portalPwaStatus=document.getElementById('portal-pwa-status');
 let portalRegistration=null;
-const setPortalStatus=value=>{if(portalPwaStatus)portalPwaStatus.textContent=value};
+// Estado explícito de presentación; no inferir éxito a partir de texto.
+const setPortalStatus=(value,feedback='idle')=>{
+  if(portalPwaStatus){
+    portalPwaStatus.textContent=value;
+    if(portalPwaStatus.dataset)portalPwaStatus.dataset.feedback=feedback;
+  }
+  if(portalUpdateButton?.dataset)portalUpdateButton.dataset.updateState=feedback;
+  portalUpdateButton?.setAttribute?.('aria-busy',String(feedback==='busy'));
+};
 function portalConnectivity(){
   if(globalUpdating)return;
-  if(!navigator.onLine)setPortalStatus('Sin conexión. La portada sigue disponible.');
+  if(!navigator.onLine)setPortalStatus('Sin conexión. La portada sigue disponible.','offline');
   else if(portalRegistration)setPortalStatus('Portada disponible sin conexión.');
   else setPortalStatus('Conexión disponible. La instalación requiere HTTPS o localhost.');
 }
@@ -294,7 +302,7 @@ async function checkPortalUpdate(){
         message:error?.message||'No se ha podido actualizar.'});}
       finally{
         completed++;
-        setPortalStatus('Comprobando módulos: '+completed+'/'+inventory.modules.length+'…');
+        setPortalStatus('Comprobando módulos: '+completed+'/'+inventory.modules.length+'…','busy');
       }
     }
   }));
@@ -307,10 +315,10 @@ async function checkPortalUpdate(){
   if(portalRegistration.installing)await waitForPortalWorker(portalRegistration.installing,90000);
   const waiting=portalRegistration.waiting;
   const success='ScholaClassica y sus '+inventory.modules.length+' módulos tienen la última versión disponible.';
-  if(!waiting){setPortalStatus(success);return;}
+  if(!waiting){setPortalStatus(success,'success');return;}
   if(!window.confirm('Los módulos están actualizados. Hay una nueva versión de la portada. ¿Activarla y recargar ahora?')){
     setPortalStatus('Módulos actualizados. La actualización de la portada está pendiente. '+
-      'Pulsa «Actualizar ScholaClassica» cuando puedas recargar esta portada.');
+      'Pulsa «Actualizar ScholaClassica» cuando puedas recargar esta portada.','pending');
     return;
   }
   await new Promise((resolve,reject)=>{
@@ -337,9 +345,9 @@ if(portalUpdateButton){
   portalUpdateButton.addEventListener('click',async()=>{
     portalUpdateButton.disabled=true;
     globalUpdating=true;
-    setPortalStatus('Buscando actualizaciones de ScholaClassica…');
+    setPortalStatus('Buscando actualizaciones de ScholaClassica…','busy');
     try{await checkPortalUpdate()}
-    catch(error){setPortalStatus(error?.message||'No se pudo comprobar la actualización.')}
+    catch(error){setPortalStatus(error?.message||'No se pudo comprobar la actualización.','error')}
     finally{globalUpdating=false;portalUpdateButton.disabled=false}
   });
 }
@@ -351,22 +359,22 @@ async function registerPortalPwa(){
   }
   try{
     portalRegistration=await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'});
-    if(portalRegistration.waiting)setPortalStatus('Hay una actualización de la portada lista para instalar.');
+    if(portalRegistration.waiting)setPortalStatus('Hay una actualización de la portada lista para instalar.','pending');
     else {
       portalConnectivity();
-      try{const status=sessionStorage.getItem('schola-global-update-status');if(status){sessionStorage.removeItem('schola-global-update-status');setPortalStatus(status);}}catch{}
+      try{const status=sessionStorage.getItem('schola-global-update-status');if(status){sessionStorage.removeItem('schola-global-update-status');setPortalStatus(status,'success');}}catch{}
     }
     portalRegistration.addEventListener('updatefound',()=>{
       const worker=portalRegistration.installing;
       worker?.addEventListener('statechange',()=>{
         if(!globalUpdating&&worker.state==='installed'&&navigator.serviceWorker.controller){
-          setPortalStatus('Hay una actualización de la portada lista para instalar.');
+          setPortalStatus('Hay una actualización de la portada lista para instalar.','pending');
         }
       });
     });
   }catch{
     if(portalUpdateButton)portalUpdateButton.hidden=true;
-    setPortalStatus('No ha sido posible preparar el acceso sin conexión de la portada.');
+    setPortalStatus('No ha sido posible preparar el acceso sin conexión de la portada.','error');
   }
 }
 void registerPortalPwa();

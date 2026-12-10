@@ -310,3 +310,54 @@ html[data-portal-style="glass"] .portal .portal-search-sheet {
  border-radius:1.5rem;background:var(--glass-face,var(--surface));
  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
 }
+
+
+/* Action Button: icono en la gota del motor al descansar.
+   En clásico no se añade anchura a la cabecera. */
+.portal .portal-update-symbol {display:none;}
+html[data-portal-style="glass"] .portal .site-head .pwa-controls .portal-update {
+ position:relative;padding-inline:1rem 3.75rem;text-align:center;min-height:44px;
+}
+html[data-portal-style="glass"] .portal .portal-update-symbol {
+ display:grid;place-items:center;position:absolute;right:0;top:50%;
+ transform:translateY(-50%);width:44px;height:44px;font-size:1.15rem;pointer-events:none;
+}
+.portal .portal-update-symbol::before {content:"\21BB";}
+.portal .portal-update[data-update-state="success"] .portal-update-symbol::before {content:"\2713";}
+.portal .portal-update:is([data-update-state="pending"],[data-update-state="error"],[data-update-state="offline"]) .portal-update-symbol::before {content:"!";}
+.portal .portal-update[data-update-state="busy"] .portal-update-symbol::before {
+ content:"";width:.85rem;height:.85rem;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;
+ animation:portal-spin .8s linear infinite;
+}
+@keyframes portal-spin {to{transform:rotate(360deg);}}
+@media(max-width:31rem){
+ html[data-portal-style="glass"] .portal .site-head .pwa-controls .portal-update {padding-left:.6rem;padding-right:3rem;font-size:.86rem;}
+}
+
+/* Notificación óptica única. El estado accesible completo sigue en cabecera. */
+.portal .portal-toast {
+ position:fixed;z-index:101;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));
+ width:min(23rem,calc(100% - 28px));pointer-events:none;
+}
+.portal .portal-toast-content {
+ pointer-events:auto;display:grid;grid-template-columns:minmax(0,1fr) 44px;
+ align-items:start;gap:.25rem .4rem;padding:.75rem;
+ background:var(--surface);border:1px solid var(--line);border-radius:1.35rem;
+ box-shadow:0 .6rem 1.8rem rgba(0,0,0,.20);color:var(--ink);
+ transform-origin:bottom right;scale:var(--schola-toast-scale,1);
+}
+.portal .portal-toast-copy {min-width:0;overflow-wrap:anywhere;}
+.portal .portal-toast-copy strong {font-size:.95rem;}
+.portal .portal-toast-copy p {font-size:.82rem;line-height:1.3;color:var(--muted);margin:.2rem 0;}
+.portal .portal-toast-detail {
+ justify-self:start;grid-column:1;font-size:.82rem;min-height:44px;padding:.4rem .8rem;
+ border:1px solid var(--line);border-radius:.7rem;background:var(--surface);color:var(--accent);font-weight:650;cursor:pointer;
+}
+html[data-portal-style="glass"] .portal .portal-toast-content {
+ background:var(--glass-face,var(--surface));
+ -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+}
+@media (prefers-reduced-motion:reduce){
+ .portal .portal-update[data-update-state="busy"] .portal-update-symbol::before {animation:none;}
+ .portal .portal-toast-content {scale:1;}
+}

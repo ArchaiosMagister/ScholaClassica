@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="./schola-glass.css">
   <script type="module" src="./portal/glass/adapter.js"></script>
   <script type="module" src="./portal/search.js"></script>
+  <script type="module" src="./portal/notices.js"></script>
   <script src="app.js" defer></script>
   <title>ScholaClassica · Latín y Griego</title>
 </head>
@@ -40,8 +41,8 @@
     </label>
   </div>
   <div class="head-update pwa-controls">
-    <button type="button" id="portal-update" class="portal-update" aria-describedby="portal-pwa-status">Actualizar ScholaClassica</button>
-    <p class="portal-pwa-status" id="portal-pwa-status" role="status" aria-live="polite">Preparando el acceso sin conexión.</p>
+    <button type="button" id="portal-update" class="portal-update" aria-describedby="portal-pwa-status" data-update-state="idle"><span class="portal-update-label">Actualizar ScholaClassica</span><span class="portal-update-symbol" aria-hidden="true"></span></button>
+    <p class="portal-pwa-status" id="portal-pwa-status" role="status" aria-live="polite" tabindex="-1" data-feedback="idle">Preparando el acceso sin conexión.</p>
   </div>
 </header>
 <main id="contenido" class="container">
@@ -274,5 +275,12 @@
     <button id="portal-search-more" type="button" class="portal-search-more" hidden>Mostrar más</button>
   </div>
 </dialog>
+<aside id="portal-toast" class="portal-toast" aria-label="Aviso de actualización" data-glass-skip hidden>
+  <div class="portal-toast-content">
+    <div class="portal-toast-copy"><strong id="portal-toast-title"></strong><p id="portal-toast-message"></p></div>
+    <button id="portal-toast-close" class="portal-icon-button" type="button" aria-label="Cerrar aviso">×</button>
+    <button id="portal-toast-detail" class="portal-toast-detail" type="button">Ver detalle</button>
+  </div>
+</aside>
 </body>
 </html>

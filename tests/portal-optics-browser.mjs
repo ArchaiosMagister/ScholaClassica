@@ -134,6 +134,33 @@ export async function testPortalOptics(base){
   await page.waitForFunction(()=>[...document.querySelectorAll('#portal-search-results a')].some(a=>a.getAttribute('href').includes('participios.html')));
   await page.locator('#portal-search-close').click();
   await page.context().setOffline(false);
+  await page.waitForFunction(()=>navigator.onLine);
+  // Fallo HTTP controlado: no mostrar éxito mientras el servidor responde.
+  // El service worker de portada no intercepta global-updates.json.
+  let intercepted;
+  await page.route('**/global-updates.json',route=>{intercepted=route;});
+  const update=page.locator('#portal-update');
+  await update.click();
+  await page.waitForFunction(()=>document.querySelector('#portal-update').dataset.updateState==='busy');
+  assert.equal(await update.isDisabled(),true);
+  assert.equal(await update.getAttribute('aria-busy'),'true');
+  for(let i=0;i<100&&!intercepted;i++)await page.waitForTimeout(20);
+  assert.ok(intercepted,'No se inició la comprobación HTTP');
+  await intercepted.fulfill({status:503,body:'Unavailable'});
+  await page.waitForFunction(()=>document.querySelector('#portal-update').dataset.updateState==='error');
+  assert.equal(await update.isEnabled(),true);
+  await page.waitForFunction(()=>!document.querySelector('#portal-toast').hidden);
+  assert.equal(await page.locator('#portal-toast').getAttribute('data-feedback'),'error');
+  await page.waitForFunction(()=>document.querySelector('.portal-toast-content').dataset.scholaOpticsReady==='surface');
+  const toastPixels=await page.locator('.portal-toast-content canvas').evaluate(canvas=>{
+   const d=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+   return d.some((v,i)=>i%4===3&&v>16);
+  });
+  assert.equal(toastPixels,true);
+  await page.locator('#portal-toast-close').click();
+  assert.ok(await page.locator('#portal-toast').isHidden());
+  assert.match(await page.locator('#portal-pwa-status').textContent(),/No se ha podido consultar/);
+  await page.unroute('**/global-updates.json');
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.waitForFunction(()=>document.documentElement.dataset.portalOptics==='fallback');
   assert.equal(await page.locator('[data-schola-optics-canvas]').count(),0);

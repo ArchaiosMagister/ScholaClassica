@@ -18,9 +18,9 @@ function reply(port,value){port.postMessage(value);port.close();}
 // Solo se simulan las respuestas de los workers: el aviso, el bloqueo y el
 // reintento recorren el mismo manejador del botón que usa la portada.
 async function portal({open=false,mismatch=false,pendingPortal=false}={}){
- const status={textContent:''};
+ const status={textContent:'',dataset:{}};
  let click;
- const button={disabled:false,addEventListener:(type,handler)=>{if(type==='click')click=handler;}};
+ const button={disabled:false,dataset:{},addEventListener:(type,handler)=>{if(type==='click')click=handler;}};
  const progress=storage([['schola-test-update-progress','conservar'],
   ['latinismos-progress-v1','{"aciertos":7}']]);
  const session=storage();
@@ -81,7 +81,10 @@ test('el módulo abierto se nombra, permanece pendiente y se actualiza al reinte
  const pendingWorker=app.registrations.get('modificacion-preverbial').waiting;
  const first=app.click();
  assert.equal(app.button.disabled,true);
+ assert.equal(app.button.dataset.updateState,'busy');
+ assert.equal(app.status.dataset.feedback,'busy');
  await first;
+ assert.equal(app.status.dataset.feedback,'error');
  const message=app.status.textContent;
  assert.match(message,/Módulos al día: 1\/2/);
  assert.match(message,/Quedan pendientes: Modificación preverbial/);
@@ -102,6 +105,8 @@ test('el módulo abierto se nombra, permanece pendiente y se actualiza al reinte
  app.closeModule();
  await app.click();
  assert.match(app.status.textContent,/ScholaClassica y sus 2 módulos tienen la última versión disponible/);
+ assert.equal(app.status.dataset.feedback,'success');
+ assert.equal(app.button.dataset.updateState,'success');
  assert.equal(app.registrations.get('modificacion-preverbial').waiting,null);
  assert.equal(app.calls.portalUpdates,1);
  assert.equal(app.calls.messages.filter(message=>message.type==='SCHOLA_GLOBAL_ACTIVATE').length,2);
@@ -125,6 +130,8 @@ test('posponer la portada conserva el aviso y activar después sigue requiriendo
  const originalProgress=[...app.progress.data];
  await app.click();
  assert.match(app.status.textContent,/Módulos actualizados.*actualización de la portada está pendiente/);
+ assert.equal(app.status.dataset.feedback,'pending');
+ assert.equal(app.button.dataset.updateState,'pending');
  assert.match(app.status.textContent,/cuando puedas recargar esta portada/);
  assert.equal(app.calls.confirm,1);
  assert.deepEqual(app.calls.activation,[]);

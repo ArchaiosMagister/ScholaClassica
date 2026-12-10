@@ -10,7 +10,7 @@ const CORE=[
   'schola-navigation.js','schola-navigation.css',
   'index.html','app.js','theme.js','style.css','manifest.webmanifest',
   'schola-glass.js','schola-glass.css',
-  'portal/search.js','portal/search-model.js','portal/search-index.json',
+  'portal/search.js','portal/search-model.js','portal/search-index.json','portal/notices.js',
   'portal/glass/adapter.js','portal/glass/course-popup.js','portal/glass/engine.js','portal/glass/dom-snapshot.js','portal/glass/LICENSE.txt','portal/glass/upstream.json',
   'portal/epigrafia.webp',
   'icons/icon.svg','icons/icon-192.png','icons/icon-512.png',
