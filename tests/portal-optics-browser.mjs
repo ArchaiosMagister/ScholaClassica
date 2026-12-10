@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {testThemeSweep} from './portal-sweep-browser.mjs';
 
 // Se usa el motor real con rasterizador por software en CI; no se simula el éxito.
 export async function testPortalOptics(base){
@@ -276,6 +277,8 @@ export async function testPortalOptics(base){
   assert.equal(await nativeHelp.evaluate(el=>el.open),false);
   await fallback.locator('#study-course').selectOption('gr1');
   assert.equal(await fallback.locator('#study-course').inputValue(),'gr1');
+  assert.ok(await fallback.locator('#portal-sweep-option').isHidden());
+  await testThemeSweep(browser,base);
  }finally{await browser.close();}
 }
 
