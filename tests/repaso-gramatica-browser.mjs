@@ -83,10 +83,15 @@ try{
  await second.locator('#grammar-progress-status').waitFor();
  await second.waitForFunction(()=>document.querySelector('#grammar-progress-status').textContent.includes('No se ha importado nada'));
  assert.equal(await second.evaluate(()=>localStorage.getItem('classics-grammar-v1')),null);
- await second.locator('#grammar-progress-import').setInputFiles({
-  name:'progreso-gramatica.json',mimeType:'application/json',
-  buffer:Buffer.from(JSON.stringify(exported))
- });
+ await Promise.all([
+  second.waitForNavigation({waitUntil:'load'}),
+  second.locator('#grammar-progress-import').setInputFiles({
+   name:'progreso-gramatica.json',mimeType:'application/json',
+   buffer:Buffer.from(JSON.stringify(exported))
+  })
+ ]);
+ await second.waitForFunction(()=>window.GrammarPracticeDebug&&window.GrammarProgressTransfer&&
+  document.querySelector('#grammar-progress-status')?.textContent.includes('Historial importado'));
  await second.waitForFunction(id=>{
   const raw=localStorage.getItem('classics-grammar-v1');
   return raw&&JSON.parse(raw)[id]?.total===1;
@@ -95,11 +100,15 @@ try{
  assert.equal(await second.evaluate(()=>localStorage.getItem('classics-progress-v1')),null);
  const stored=await second.evaluate(()=>JSON.parse(localStorage.getItem('classics-grammar-v1')));
  assert.deepEqual(stored,original);
- await second.locator('#grammar-progress-import').setInputFiles({
-  name:'progreso-gramatica.json',mimeType:'application/json',
-  buffer:Buffer.from(JSON.stringify(exported))
- });
- await second.waitForTimeout(350);
+ await Promise.all([
+  second.waitForNavigation({waitUntil:'load'}),
+  second.locator('#grammar-progress-import').setInputFiles({
+   name:'progreso-gramatica.json',mimeType:'application/json',
+   buffer:Buffer.from(JSON.stringify(exported))
+  })
+ ]);
+ await second.waitForFunction(()=>window.GrammarPracticeDebug&&window.GrammarProgressTransfer&&
+  document.querySelector('#grammar-progress-status')?.textContent.includes('Historial importado'));
  const importedAgain=await second.evaluate(()=>JSON.parse(localStorage.getItem('classics-grammar-v1')));
  assert.deepEqual(importedAgain,original,'La reimportación no debe duplicar el progreso');
  const approvedCoverage=await second.evaluate(()=>{

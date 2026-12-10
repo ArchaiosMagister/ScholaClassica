@@ -5,6 +5,9 @@ import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {join,resolve,dirname} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {getBackupPlan} from './backup-originals.mjs';
+import {verifyVendoredAppendix} from './verify-vendored-appendix.mjs';
+import {verifyVendoredVocabula} from './verify-vendored-vocabula.mjs';
+import {verifyVendoredEvolutio} from './verify-vendored-evolutio.mjs';
 
 const SCHEMA='schola-source-drift-baseline/v1';
 const SHA=/^[a-f0-9]{40}$/;
@@ -121,6 +124,16 @@ async function main(){
   readFile(join(root,'config/sources.lock.json'),'utf8').then(JSON.parse),
   readFile(join(root,'config/source-drift-baseline.json'),'utf8').then(JSON.parse)
  ]);
+ const integrated=Object.values(lock.sources).filter(src=>src.integrated===true);
+ if(integrated.some(src=>src.originalStatus==='retired')){
+  if(!integrated.every(src=>src.originalStatus==='retired'&&src.sourceMode==='vendored'))throw Error('Inventario mixto de fuentes retiradas');
+  const local=await Promise.all([verifyVendoredAppendix({repoRoot:root}),verifyVendoredVocabula({repoRoot:root}),verifyVendoredEvolutio({repoRoot:root})]);
+  const dest=join(root,'build/academic-audits/retirada/drift-fuentes.json');
+  await mkdir(dirname(dest),{recursive:true});
+  await writeFile(dest,JSON.stringify({schema:'schola-retired-source-local-integrity/v1',remoteComparison:'not-applicable',sources:local.map(x=>({treeSha:x.treeSha,sourcePath:x.sourcePath})),verified:true},null,2)+'\n');
+  console.log('Originales retirados: tres copias locales verificadas sin consultar GitHub.');
+  return;
+ }
  const report=await auditSourceDrift(lock,baseline,{token:process.env.GITHUB_TOKEN||''});
  const dest=join(root,'build/academic-audits/retirada/drift-fuentes.json');
  await mkdir(dirname(dest),{recursive:true});

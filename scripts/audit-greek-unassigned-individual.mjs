@@ -181,7 +181,7 @@ export function loadGreekUnassigned(root){
   const appendix=join(root,'vendor/appendix');
   return {
     source:parseVocabularySource(readFileSync(join(root,'vendor/vocabula/data.js'),'utf8')),
-    integrated:parseVocabularySource(readFileSync(join(root,'dist/apps/vocabulario/data.js'),'utf8')),
+    integrated:parseVocabularySource(readFileSync(join(root,'build/academic-audits/vocabulario/data.js'),'utf8')),
     curriculumEs:JSON.parse(readFileSync(join(appendix,'assets/curriculum.json'),'utf8')),
     curriculumVal:JSON.parse(readFileSync(join(appendix,'val/curriculum.json'),'utf8')),
     bank:JSON.parse(readFileSync(join(root,'dist/apps/morfologia/data/paradigmas.json'),'utf8'))

@@ -81,6 +81,8 @@ export async function createLocalBackups(lock,{destination,root}){
  const dest=resolve(destination),base=await realpath(root);
  if(dest===base||dest.startsWith(base+sep))
   throw Error('No guardar bundles dentro del repositorio ScholaClassica');
+ if(Object.values(lock.sources).some(src=>src.originalStatus==='retired'))
+  throw Error('Originales retirados: no clonar GitHub. Verificar los bundles privados existentes o guardar una copia Git de ScholaClassica; no equivale a recuperar el historial original.');
  await mkdir(dest,{recursive:true,mode:0o700});
  const realDest=await realpath(dest);
  if(realDest===base||realDest.startsWith(base+sep))

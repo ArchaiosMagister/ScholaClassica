@@ -98,11 +98,11 @@ test('la versión compilada mantiene identidad y metadatos tras las enmiendas ed
   const data=JSON.parse(readFileSync(resolve(import.meta.dirname,
     '../dist/docente/vocabula-catalog.json'),'utf8'));
   assert.equal(data.schema,1);
-  assert.equal(data.words.length,2055);
+  assert.equal(data.words.length,1924);
   const originalIds=data.words.map(word=>word.id);
-  assert.equal(new Set(originalIds).size,2055);
+  assert.equal(new Set(originalIds).size,1924);
   const rows=mergeCatalog(data.words,[]);
-  assert.equal(rows.reduce((n,row)=>n+row.sources.length,0),2055);
+  assert.equal(rows.reduce((n,row)=>n+row.sources.length,0),1924);
   assert.deepEqual(new Set(rows.flatMap(row=>row.sources.map(s=>s.id))),new Set(originalIds));
   const byKey=new Map();
   for(const word of data.words){

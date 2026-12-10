@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-11-19",
-  "note": "Las fuentes de Appendix, Vocabula y Evolutio se conservan íntegramente en vendor, con árboles Git idénticos a los commits originales. GeneradorExamenes permanece independiente.",
+  "note": "Los tres repositorios históricos están retirados; sus árboles Git en vendor y sus identificadores conservan la procedencia. GeneradorExamenes permanece independiente.",
   "sources": {
     "appendix": {
       "repository": "ArchaiosMagister/Appendix-grammaticae",
@@ -10,7 +10,8 @@
       "target": "apps/gramatica",
       "sourceMode": "vendored",
       "path": "vendor/appendix",
-      "treeSha": "ac24b5b997d3a37d78ef43de36085b850b22e472"
+      "treeSha": "ac24b5b997d3a37d78ef43de36085b850b22e472",
+      "originalStatus": "retired"
     },
     "vocabula": {
       "repository": "ArchaiosMagister/VocabulaLatinaGraecaque",
@@ -19,7 +20,8 @@
       "target": "apps/vocabulario",
       "sourceMode": "vendored",
       "path": "vendor/vocabula",
-      "treeSha": "4d801fa31917dc177ce248eff162a9ad545fae7a"
+      "treeSha": "4d801fa31917dc177ce248eff162a9ad545fae7a",
+      "originalStatus": "retired"
     },
     "evolutio": {
       "repository": "ArchaiosMagister/EvolucionFonetica",
@@ -28,7 +30,8 @@
       "target": "apps/evolucion-fonetica",
       "sourceMode": "vendored",
       "path": "vendor/evolutio",
-      "treeSha": "91fb41736365ab4bd4f81ca8b265ceb765907354"
+      "treeSha": "91fb41736365ab4bd4f81ca8b265ceb765907354",
+      "originalStatus": "retired"
     },
     "examenes": {
       "repository": "ArchaiosMagister/GeneradorExamenes",

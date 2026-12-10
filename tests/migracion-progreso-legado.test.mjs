@@ -20,15 +20,15 @@ test('Guía de migración sin redirecciones, con enlaces a cada módulo correcto
  assert.equal(html,adaptSharedNavigationHtml(source,{moduleId:'portal'}),
   'La navegación compartida conserva íntegra la guía de migración');
  assert.match(html,/<details id="trasladar-progreso" class="install-help">/);
- assert.match(html,/La web antigua y ScholaClassica tienen direcciones diferentes/);
+ assert.match(html,/Las aplicaciones antiguas han sido retiradas/);
+ assert.match(html,/Si conservas una instalación antigua que todavía funciona sin conexión/);
  assert.match(html,/no comparten automáticamente el historial/);
  const links=[
-  'https://archaiosmagister.github.io/VocabulaLatinaGraecaque/',
-  'https://archaiosmagister.github.io/VocabulaLatinaGraecaque/gramatica.html',
   'apps/vocabulario/index.html?subject=lat1',
   'apps/repaso-gramatica/index.html?subject=lat1'
  ];
  for(const url of links)assert.ok(html.includes('href="'+url+'"'),'Enlace de migración ausente '+url);
+ assert.doesNotMatch(html,/href="https:\/\/archaiosmagister\.github\.io\/VocabulaLatinaGraecaque\//);
  assert.ok(!html.includes('meta http-equiv="refresh"'));
  assert.match(html,/No desinstales las aplicaciones antiguas ni borres sus datos/);
  assert.match(html,/No lo confundas con el archivo de vocabulario/);

@@ -158,3 +158,24 @@ test('Todas las URL integradas responden a archivos reales del artefacto y al cu
    'La página del material de consulta debe conservar su ruta relativa');
  }
 });
+
+test('Los originales retirados no se consultan y los destinos integrados siguen siendo obligatorios',async()=>{
+ const paths=content(),requests=[];
+ const baseFetch=fakeFetch(paths);
+ const fetchImpl=async href=>{
+  const path=new URL(href).pathname;
+  assert.ok(path.startsWith('/ScholaClassica/'),'Consulta a repositorio retirado: '+path);
+  requests.push(path);
+  return baseFetch(href);
+ };
+ const report=await auditLegacyLiveRoutes(spec,{fetchImpl,retiredOriginals:true});
+ assert.ok(requests.length>0);
+ assert.equal(report.originalRoutesRetired,true);
+ assert.equal(report.summary.failed,0);
+ assert.equal(report.summary.paired,0);
+ assert.equal(report.retiredDestinations,spec.routes.length);
+ assert.equal(report.summary.contentChecks,spec.checks.filter(x=>x.path.startsWith('/ScholaClassica/')).length);
+ paths.delete(spec.routes[0].integrated);
+ const failed=await auditLegacyLiveRoutes(spec,{fetchImpl,retiredOriginals:true});
+ assert.equal(failed.checks.find(x=>x.id===spec.routes[0].id).ok,false);
+});

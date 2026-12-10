@@ -1,0 +1,38 @@
+{
+  "id": "/Palabra-del-dia/4eso/",
+  "name": "Palabra del día · 4.º ESO",
+  "short_name": "Palabra 4.º ESO",
+  "description": "Diccionario clásico, propuestas y votaciones del curso.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#edf5fc",
+  "theme_color": "#edf5fc",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "pwa-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "pwa-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icono-4eso-coliseo.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "pwa-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

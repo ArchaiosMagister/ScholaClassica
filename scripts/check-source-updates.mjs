@@ -2,6 +2,9 @@
 // Solo lee GitHub. La creación/actualización del aviso ocurre exclusivamente
 // en el repositorio ScholaClassica, sin cambiar fuentes, SHAs ni despliegues.
 import {readFile,appendFile} from 'node:fs/promises';
+import {verifyVendoredAppendix} from './verify-vendored-appendix.mjs';
+import {verifyVendoredVocabula} from './verify-vendored-vocabula.mjs';
+import {verifyVendoredEvolutio} from './verify-vendored-evolutio.mjs';
 import {resolve,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 const HOME='ArchaiosMagister/ScholaClassica';
@@ -62,6 +65,14 @@ async function request(url,{token,method='GET',body}={}){
 export async function auditSources({token=process.env.GITHUB_TOKEN,repo=process.env.GITHUB_REPOSITORY,
   writeIssue=process.env.SCHOLA_WATCH_ISSUE==='true'}={}){
   const lock=JSON.parse(await readFile(join(root,'config/sources.lock.json'),'utf8'));
+  const integrated=Object.values(lock.sources).filter(src=>src.integrated===true);
+  if(integrated.length&&integrated.every(src=>src.originalStatus==='retired'&&src.sourceMode==='vendored')){
+   await Promise.all([verifyVendoredAppendix({repoRoot:root}),verifyVendoredVocabula({repoRoot:root}),verifyVendoredEvolutio({repoRoot:root})]);
+   const markdown='Fuentes originales retiradas: no se consulta GitHub. Verificadas las tres copias locales.\n';
+   if(process.env.GITHUB_STEP_SUMMARY)await appendFile(process.env.GITHUB_STEP_SUMMARY,markdown);
+   return {rows:[],markdown,retired:true};
+  }
+  if(integrated.some(src=>src.originalStatus==='retired'))throw Error('Inventario mixto: revisar las fuentes antes de consultar remotos');
   const allowances=JSON.parse(await readFile(join(root,'config/legacy-transition-approved-heads.json'),'utf8'));
   if(allowances.schema!=='schola-legacy-transition-heads/v1'||
     !allowances.approved||typeof allowances.approved!=='object')

@@ -69,7 +69,7 @@ export function validateRouteSpec(spec){
  return true;
 }
 
-export async function auditLegacyLiveRoutes(spec,{fetchImpl=fetch,timeoutMs=12000}={}){
+export async function auditLegacyLiveRoutes(spec,{fetchImpl=fetch,timeoutMs=12000,retiredOriginals=false}={}){
  validateRouteSpec(spec);
  if(!Number.isInteger(timeoutMs)||timeoutMs<100||timeoutMs>60000)
   throw Error('Timeout no permitido');
@@ -111,10 +111,13 @@ export async function auditLegacyLiveRoutes(spec,{fetchImpl=fetch,timeoutMs=1200
  const checks=[];
  // Se realizan secuencialmente para no sobrecargar Pages y facilitar trazas.
  for(const entry of spec.routes){
-  const legacy=await read(entry.legacy,{html:true,contains:[entry.markers.legacy]});
   const integrated=await read(entry.integrated,{html:true,contains:[entry.markers.integrated]});
-  checks.push({id:entry.id,kind:'redirectless-route-pair',ok:legacy.ok&&integrated.ok,
-   legacy,integrated});
+  if(retiredOriginals){
+   checks.push({id:entry.id,kind:'retired-route-destination',ok:integrated.ok,integrated,legacyPath:entry.legacy});
+  }else{
+   const legacy=await read(entry.legacy,{html:true,contains:[entry.markers.legacy]});
+   checks.push({id:entry.id,kind:'redirectless-route-pair',ok:legacy.ok&&integrated.ok,legacy,integrated});
+  }
  }
  // Los módulos creados en ScholaClassica carecen de homólogo histórico:
  // auditarlos por separado evita confundir disponibilidad con equivalencia.
@@ -123,7 +126,8 @@ export async function auditLegacyLiveRoutes(spec,{fetchImpl=fetch,timeoutMs=1200
   checks.push({id:entry.id,kind:'integrated-only',ok:resource.ok,resource,
    note:entry.note});
  }
- for(const entry of spec.checks){
+ const contentChecks=spec.checks.filter(entry=>!retiredOriginals||entry.path.startsWith('/ScholaClassica/'));
+ for(const entry of contentChecks){
   const item=await read(entry.path,{html:entry.path.endsWith('.html'),contains:entry.contains});
   checks.push({id:entry.id,kind:'content-marker',ok:item.ok,resource:item});
  }
@@ -133,8 +137,9 @@ export async function auditLegacyLiveRoutes(spec,{fetchImpl=fetch,timeoutMs=1200
   origin:spec.origin,
   checkedAt:new Date().toISOString(),
   summary:{total:checks.length,passed:checks.length-failures.length,failed:failures.length,
-   paired:spec.routes.length,integratedOnly:spec.integratedOnly.length,
-   contentChecks:spec.checks.length},
+   paired:retiredOriginals?0:spec.routes.length,integratedOnly:spec.integratedOnly.length,
+   contentChecks:contentChecks.length},
+  ...(retiredOriginals?{originalRoutesRetired:true,retiredDestinations:spec.routes.length,retiredChecksOmitted:spec.checks.length-contentChecks.length}:{}),
   checks,
   autoPublish:false,repositoryArchived:false,repositoryDeleted:false,
   safeToArchive:false,safeToDelete:false,
@@ -151,7 +156,7 @@ export async function auditLegacyLiveRoutes(spec,{fetchImpl=fetch,timeoutMs=1200
 async function main(){
  const root=resolve(import.meta.dirname,'..');
  const spec=JSON.parse(await readFile(join(root,'config/retirada-rutas-publicas.json'),'utf8'));
- const report=await auditLegacyLiveRoutes(spec);
+ const report=await auditLegacyLiveRoutes(spec,{retiredOriginals:true});
  const filename=join(root,'build/academic-audits/retirada/urls-vivas.json');
  await mkdir(dirname(filename),{recursive:true});
  await writeFile(filename,JSON.stringify(report,null,2)+'\n');

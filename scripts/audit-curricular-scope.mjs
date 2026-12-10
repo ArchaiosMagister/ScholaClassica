@@ -162,7 +162,7 @@ export function loadCurricularScope(root){
   }]));
   return {
     source:parseVocabularySource(readFileSync(join(root,'vendor/vocabula/data.js'),'utf8')),
-    integrated:parseVocabularySource(readFileSync(join(root,'dist/apps/vocabulario/data.js'),'utf8')),
+    integrated:parseVocabularySource(readFileSync(join(root,'build/academic-audits/vocabulario/data.js'),'utf8')),
     bank:JSON.parse(readFileSync(join(root,'dist/apps/morfologia/data/paradigmas.json'),'utf8')),
     curricula
   };
