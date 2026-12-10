@@ -56,6 +56,7 @@
     "test:browser:etymologicon": "node tests/etymologicon-integration-browser.mjs && node tests/etymologicon-interface-browser.mjs",
     "backup:verify-copies": "node scripts/verify-backup-copies.mjs",
     "audit:fuentes:drift": "node scripts/audit-source-drift.mjs",
-    "backup:two-copies": "node scripts/backup-two-copies.mjs"
+    "backup:two-copies": "node scripts/backup-two-copies.mjs",
+    "build:glass-package": "node scripts/export-liquid-glass.mjs"
   }
 }

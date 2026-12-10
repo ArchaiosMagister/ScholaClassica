@@ -74,14 +74,15 @@ test('óptica original fijada y local, compilada como JS y fuera de las aplicaci
  assert.equal(lock.license,'MIT');
  assert.match(read('portal/glass/LICENSE.txt'),/Bilal Abdullah/);
  const worker=read('sw.js'),html=read('index.html');
- for(const path of ['adapter.js','course-popup.js','touch-activation.js','help-accordion.js','button-group.js','detail-popover.js','engine.js','dom-snapshot.js','LICENSE.txt','upstream.json']){
+ for(const path of ['adapter.js','surface.js','course-popup.js','touch-activation.js','help-accordion.js','button-group.js','detail-popover.js','engine.js','dom-snapshot.js','LICENSE.txt','upstream.json']){
    assert.ok(read('portal/glass/'+path).length>100,path);
    assert.ok(worker.includes("'./portal/glass/"+path+"'"),path);
  }
  assert.match(html,/src="\.\/portal\/glass\/adapter\.js"/);
  assert.match(read('portal/glass/engine.js'),/export function getGlassEngine/);
  assert.match(read('portal/glass/dom-snapshot.js'),/export function drawDom/);
- assert.match(read('portal/glass/adapter.js'),/refract:lerp\(44,37,pc\)/);
+ assert.match(read('portal/glass/surface.js'),/refract:lerp\(44,37,pc\)/);
+ assert.match(read('portal/glass/adapter.js'),/mountGlassSurface\(host,kind/);
  assert.doesNotMatch(read('apps/gramatica/index.html'),/portal\/glass\/adapter/);
 });
 
