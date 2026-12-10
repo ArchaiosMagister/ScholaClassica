@@ -48,16 +48,7 @@
     <div class="hero-copy">
       <h1 id="hero-title">Latín y griego</h1>
       <p>Gramática, vocabulario y ejercicios para ESO y Bachillerato.</p>
-      <div class="portal-hero-actions">
-        <a class="cta" href="#itinerario">Elegir mi curso</a>
-        <label class="theme-choice portal-style-choice" for="portal-style" hidden><span>Estilo</span>
-          <select id="portal-style" aria-label="Estilo visual de la portada">
-            <option value="classic">Clásico</option>
-            <option value="glass">Cristal</option>
-            <option value="auto">Automático</option>
-          </select>
-        </label>
-      </div>
+      <a class="cta" href="#itinerario">Elegir mi curso</a>
     </div>
     <img class="hero-image" src="./portal/epigrafia.webp" width="1050" height="700" alt="" fetchpriority="high">
   </section>
@@ -220,7 +211,14 @@
     </article>
   </section>
   <section id="ayuda" class="support" aria-labelledby="help-title">
-    <div class="section-heading"><h2 id="help-title">Instalación y progreso</h2></div>
+    <div class="section-heading"><h2 id="help-title">Instalación, aspecto y progreso</h2></div>
+    <label class="theme-choice portal-style-choice" id="apariencia" for="portal-style" hidden><span>Estilo de la portada</span>
+      <select id="portal-style" aria-label="Estilo visual de la portada">
+        <option value="classic">Clásico</option>
+        <option value="glass">Cristal</option>
+        <option value="auto">Automático</option>
+      </select>
+    </label>
     <details class="install-help">
       <summary>Instalar ScholaClassica en el móvil o la tableta</summary>
       <p><strong>iPhone y iPad:</strong> en Safari, abre Compartir y elige «Añadir a pantalla de inicio». Activa «Abrir como app» cuando aparezca.</p>

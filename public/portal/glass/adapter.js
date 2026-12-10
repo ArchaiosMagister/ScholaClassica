@@ -1,3 +1,4 @@
+import {mountCoursePopup} from './course-popup.js';
 /* Adaptador DOM de ScholaClassica. El motor y el capturador MIT se conservan
    literalmente en vendor/liquid-glass, sin React ni modificación del shader. */
 const root=document.documentElement;
@@ -186,7 +187,12 @@ async function sync(){
       const record=mount(host,kind,engine,api,snapshot);
       if(record)records.push(record);
     }
-    if(!records.length)fallback();
+    if(!records.length){fallback();return;}
+    const host=document.querySelector('.course-control');
+    if(host){
+      const popup=mountCoursePopup({host,engine,api,snapshot,onFailure:fallback});
+      if(popup)records.push(popup);
+    }
   }catch{fallback();}
 }
 new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-portal-style']});

@@ -19,6 +19,7 @@ export async function testPortalOptics(base){
   const style=page.locator('#portal-style');
   assert.equal(await style.inputValue(),'classic');
   await style.selectOption('glass');
+  await page.evaluate(()=>window.scrollTo(0,0));
   await page.waitForFunction(()=>document.documentElement.dataset.portalOptics==='webgl',null,{timeout:15000});
   await page.waitForFunction(()=>document.querySelectorAll('[data-schola-optics-ready]').length>=3);
   assert.equal(await page.evaluate(()=>!!window.__scholaTestGL),true);
@@ -38,13 +39,56 @@ export async function testPortalOptics(base){
   assert.equal(await page.locator('#tab-lenguas').getAttribute('aria-selected'),'true');
   assert.equal(await page.locator('#panel-lenguas').isVisible(),true);
   await page.locator('#tab-herramientas').click();
+
+  // El mismo motor original debe pintar el menú, sin sustituir el valor del select.
+  const combo=page.locator('#study-course-glass-trigger'),native=page.locator('#study-course');
+  await combo.scrollIntoViewIfNeeded();
+  await page.evaluate(()=>{
+   window.__courseChanges=0;
+   document.querySelector('#study-course').addEventListener('change',()=>window.__courseChanges++);
+  });
+  await combo.click();
+  await page.waitForFunction(()=>document.querySelector('.schola-course-popup')?.dataset.phase==='open');
+  assert.equal(await combo.getAttribute('aria-expanded'),'true');
+  const menuPixels=await page.locator('.schola-course-popup canvas').evaluate(canvas=>{
+   const d=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+   return d.some((v,i)=>i%4===3&&v>16);
+  });
+  assert.equal(menuPixels,true,'El menú debe usar la lente WebGL real');
+  await combo.press('End');
+  await combo.press('Enter');
+  assert.equal(await native.inputValue(),'gr2');
+  assert.equal(await page.evaluate(()=>window.__courseChanges),1);
+  assert.equal(await page.locator('.path-links a').count(),1);
+  await page.waitForFunction(()=>document.querySelector('.schola-course-popup')?.hidden);
+  await combo.press('Enter');
+  await page.waitForFunction(()=>document.querySelector('.schola-course-popup')?.dataset.phase==='open');
+  await combo.press('Home');await combo.press('Escape');
+  assert.equal(await native.inputValue(),'gr2');
+  assert.equal(await page.evaluate(()=>window.__courseChanges),1);
+  await page.waitForFunction(()=>document.querySelector('.schola-course-popup')?.hidden);
+  await combo.click();
+  await page.waitForFunction(()=>document.querySelector('.schola-course-popup')?.dataset.phase==='open');
+  await page.locator('#study-course-glass-options-4').click();
+  assert.equal(await native.inputValue(),'gr1');
+  assert.equal(await page.locator('.path-links a').count(),7);
+  assert.equal(await page.evaluate(()=>window.__courseChanges),2);
+  await page.waitForFunction(()=>document.querySelector('.schola-course-popup')?.hidden);
   for(const [width,height] of [[320,760],[390,844],[768,900],[1024,900]]){
    await page.setViewportSize({width,height});
    await page.evaluate(()=>window.scrollTo(0,0));
    await page.waitForTimeout(100);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Cristal: desborda a '+width);
    const quick=await page.locator('.resource-links [data-quick-tool="modificacion-preverbial"]').boundingBox();
-   assert.ok(quick&&quick.y+quick.height<=height,'Acceso rápido fuera de pantalla en cristal a '+width);
+   assert.ok(quick&&quick.y+quick.height<=height,'Acceso rápido fuera de pantalla en cristal a '+width+': '+JSON.stringify(quick));
+   if(width===320||width===390){
+    await combo.scrollIntoViewIfNeeded();await combo.click();
+    await page.waitForFunction(()=>document.querySelector('.schola-course-popup')?.dataset.phase==='open');
+    const menu=await page.locator('.schola-course-options').boundingBox();
+    assert.ok(menu&&menu.x>=0&&menu.y>=0&&menu.x+menu.width<=width+.5&&menu.y+menu.height<=height+.5,'Menú fuera de viewport: '+JSON.stringify(menu));
+    await combo.press('Escape');
+    await page.waitForFunction(()=>document.querySelector('.schola-course-popup')?.hidden);
+   }
   }
   await page.locator('#portal-theme').selectOption('oled');
   assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).backgroundColor),'rgb(0, 0, 0)');
@@ -58,6 +102,8 @@ export async function testPortalOptics(base){
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.waitForFunction(()=>document.documentElement.dataset.portalOptics==='fallback');
   assert.equal(await page.locator('[data-schola-optics-canvas]').count(),0);
+  assert.ok(await native.isVisible(),'El selector nativo reaparece con movimiento reducido');
+  assert.equal(await combo.count(),0);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.waitForFunction(()=>document.documentElement.dataset.portalOptics==='webgl');
   const loss=await page.evaluate(()=>{
@@ -83,10 +129,14 @@ export async function testPortalOptics(base){
   });
   await fallback.goto(base+'/',{waitUntil:'networkidle'});
   await fallback.locator('#portal-style').selectOption('glass');
+  await fallback.evaluate(()=>window.scrollTo(0,0));
   await fallback.waitForFunction(()=>document.documentElement.dataset.portalOptics==='fallback');
   assert.equal(await fallback.locator('[data-schola-optics-canvas]').count(),0);
   assert.match(await fallback.locator('.site-head nav').evaluate(n=>getComputedStyle(n).backdropFilter),/blur/);
   assert.equal(await fallback.locator('#portal-update').isEnabled(),true);
+  assert.ok(await fallback.locator('#study-course').isVisible());
+  await fallback.locator('#study-course').selectOption('gr1');
+  assert.equal(await fallback.locator('#study-course').inputValue(),'gr1');
  }finally{await browser.close();}
 }
 
@@ -101,6 +151,7 @@ export async function testPortalOpticsWebKit(browser,base){
    page.on('pageerror',err=>errors.push(err.message));
    await page.goto(base+'/',{waitUntil:'load'});
    await page.locator('#portal-style').selectOption('glass');
+   await page.evaluate(()=>window.scrollTo(0,0));
    await page.waitForFunction(()=>['webgl','fallback'].includes(document.documentElement.dataset.portalOptics),null,{timeout:20000});
    const renderer=await page.locator('html').getAttribute('data-portal-optics');
    if(renderer==='webgl'){
@@ -118,7 +169,13 @@ export async function testPortalOpticsWebKit(browser,base){
    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).backgroundColor),'rgb(0, 0, 0)');
    await page.locator('#tab-lenguas').tap();
    assert.equal(await page.locator('#tab-lenguas').getAttribute('aria-selected'),'true');
-   await page.locator('#study-course').selectOption('gr1');
+   if(renderer==='webgl'){
+    const combo=page.locator('#study-course-glass-trigger');
+    await combo.scrollIntoViewIfNeeded();await combo.tap();
+    await page.waitForFunction(()=>document.querySelector('.schola-course-popup')?.dataset.phase==='open');
+    await page.locator('#study-course-glass-options-4').tap();
+    await page.waitForFunction(()=>document.querySelector('.schola-course-popup')?.hidden);
+   }else await page.locator('#study-course').selectOption('gr1');
    assert.equal(await page.locator('#study-course').inputValue(),'gr1');
    await page.locator('#portal-style').selectOption('classic');
    await page.waitForFunction(()=>!document.querySelector('[data-schola-optics-canvas]'));

@@ -119,6 +119,7 @@ try{
   const glassPicker=page.locator('#portal-style');
   assert.equal(await glassPicker.inputValue(),'classic');
   await glassPicker.selectOption('glass');
+  await page.evaluate(()=>window.scrollTo(0,0));
   assert.equal(await page.locator('html').getAttribute('data-portal-style'),'glass');
   assert.equal(await picker.inputValue(),'system');
   const glassFilter=await page.locator('.site-head nav').evaluate(nav=>getComputedStyle(nav).backdropFilter);
