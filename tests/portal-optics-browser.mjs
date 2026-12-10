@@ -60,8 +60,18 @@ export async function testPortalOptics(base){
   assert.equal(await page.locator('[data-schola-optics-canvas]').count(),0);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.waitForFunction(()=>document.documentElement.dataset.portalOptics==='webgl');
+  const loss=await page.evaluate(()=>{
+   const extension=window.__scholaTestGL?.getExtension('WEBGL_lose_context');
+   if(!extension)return false;
+   extension.loseContext();return true;
+  });
+  if(loss){
+   await page.waitForFunction(()=>document.documentElement.dataset.portalOptics==='fallback');
+   assert.equal(await page.locator('[data-schola-optics-canvas]').count(),0);
+   assert.ok(await page.locator('#portal-update').isEnabled());
+  }
   await style.selectOption('classic');
-  assert.equal(await page.locator('[data-schola-optics-canvas]').count(),0);
+  await page.waitForFunction(()=>!document.querySelector('[data-schola-optics-canvas]'));
   assert.equal(errors.length,0,errors.join(' | '));
   // Un navegador sin WebGL no pierde controles ni el respaldo CSS.
   const fallback=await browser.newPage();
@@ -78,4 +88,42 @@ export async function testPortalOptics(base){
   assert.match(await fallback.locator('.site-head nav').evaluate(n=>getComputedStyle(n).backdropFilter),/blur/);
   assert.equal(await fallback.locator('#portal-update').isEnabled(),true);
  }finally{await browser.close();}
+}
+
+
+// WebKit Linux a dimensiones táctiles de iPad: comprobar óptica si el entorno
+// tiene WebGL2; si no, comprobar explícitamente el respaldo (sin fingir GPU).
+export async function testPortalOpticsWebKit(browser,base){
+ for(const [width,height] of [[820,1180],[1180,820],[390,844]]){
+  const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:2,isMobile:true,hasTouch:true,locale:'es-ES'});
+  try{
+   const page=await context.newPage(),errors=[];
+   page.on('pageerror',err=>errors.push(err.message));
+   await page.goto(base+'/',{waitUntil:'load'});
+   await page.locator('#portal-style').selectOption('glass');
+   await page.waitForFunction(()=>['webgl','fallback'].includes(document.documentElement.dataset.portalOptics),null,{timeout:20000});
+   const renderer=await page.locator('html').getAttribute('data-portal-optics');
+   if(renderer==='webgl'){
+    await page.waitForFunction(()=>document.querySelector('.site-head nav').dataset.scholaOpticsReady==='surface');
+    const pixels=await page.locator('.site-head nav canvas').evaluate(canvas=>{
+     const image=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height);
+     return image.data.some((v,i)=>i%4===3&&v>16);
+    });
+    assert.equal(pixels,true,'WebKit: lente sin píxeles');
+   }else{
+    assert.equal(await page.locator('[data-schola-optics-canvas]').count(),0);
+   }
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'WebKit: desbordamiento '+width);
+   await page.locator('#portal-theme').selectOption('oled');
+   assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).backgroundColor),'rgb(0, 0, 0)');
+   await page.locator('#tab-lenguas').tap();
+   assert.equal(await page.locator('#tab-lenguas').getAttribute('aria-selected'),'true');
+   await page.locator('#study-course').selectOption('gr1');
+   assert.equal(await page.locator('#study-course').inputValue(),'gr1');
+   await page.locator('#portal-style').selectOption('classic');
+   await page.waitForFunction(()=>!document.querySelector('[data-schola-optics-canvas]'));
+   assert.deepEqual(errors,[]);
+   console.log('ScholaGlass WebKit '+width+'x'+height+': '+renderer+', controles táctiles y OLED correctos');
+  }finally{await context.close();}
+ }
 }

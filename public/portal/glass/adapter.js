@@ -23,15 +23,15 @@ function mount(host,kind,engine,api,snapshot){
   canvas.dataset.scholaOpticsCanvas='';
   host.dataset.scholaOpticsHost=kind;
   host.prepend(canvas);
-  const tabs=kind==='tabs',button=kind==='button',clear=kind==='navigation';
+  const tabs=kind==='tabs',button=kind==='button',clear=kind==='navigation'||kind==='control';
   let hovered=false,pressed=false,disposed=false,ready=false,w=0,h=0,selection=null;
   const press={x:0,v:0},sx={x:0,v:0},sy={x:0,v:0};
   const travel=Array.from({length:4},()=>({x:0,v:0}));
-  let target=null,traveling=false;
+  let target=null,traveling=false,paintKey='',paintNear;
   const controller=new AbortController(),signal=controller.signal;
   const color=value=>engine.resolveColor(value).slice(0,3);
-  const dirty=()=>{if(!disposed){view.dirty=true;engine.wake();}};
-  const repaint=()=>{if(!disposed){view.repaint=true;engine.wake();}};
+  const dirty=()=>{if(!disposed){paintKey='';view.dirty=true;engine.wake();}};
+  const repaint=()=>{if(!disposed){paintKey='';view.repaint=true;engine.wake();}};
   const measureTabs=(snap=false)=>{
     if(!tabs)return;
     const selected=host.querySelector('[role="tab"][aria-selected="true"]');
@@ -108,19 +108,30 @@ function mount(host,kind,engine,api,snapshot){
         screenX:rect.left+cx,screenY:rect.top+cy,scale:1,
         reflection:{
           height:tabs?target[3]*2:Math.min(h,56),
-          paint(around,reach){drawAround(around,document.body,box,reach,{skip,onStale:repaint});}
+          paint(around,reach){
+            try{drawAround(around,document.body,box,reach,{skip,onStale:repaint});}
+            catch{fallback();}
+          }
         },
         refraction:{
           paint(back){
             // La textura procede del DOM real. El contenido interactivo sigue
             // siendo HTML; se excluye la propia lente para no duplicar sus rótulos.
+            // El mismo fondo durante los muelles no se captura ni se sube otra vez.
+            // Se invalida por scroll, cambios del DOM/tema, tamaño, imágenes o cohesión.
+            const key=[back.canvas.width,back.canvas.height,box.left.toFixed(2),box.top.toFixed(2),
+              width,height,root.dataset.theme,rgbCss(surface)].join('|');
+            if(key===paintKey&&paintNear===view.near)return false;
+            paintKey=key;paintNear=view.near;
             back.save();
-            back.fillStyle=rgbCss(surface);
-            back.fillRect(0,0,width,height);
-            drawDom(back,document.body,{origin:box,
-              region:{left:box.left,top:box.top,right:box.left+width,bottom:box.top+height},
-              skip,onStale:repaint,cacheKey:root.dataset.theme});
-            back.restore();
+            try{
+              back.fillStyle=rgbCss(surface);
+              back.fillRect(0,0,width,height);
+              drawDom(back,document.body,{origin:box,
+                region:{left:box.left,top:box.top,right:box.left+width,bottom:box.top+height},
+                skip,onStale:repaint,cacheKey:root.dataset.theme});
+            }catch{fallback();}
+            finally{back.restore();}
           },
           refract:lerp(44,37,pc),magnify:0,dispersion:.12,blurCenter:.35,blurEdge:2.2,
           frost:clear?(dark?.72:.52):tabs&&traveling?.35:.93,
@@ -129,7 +140,7 @@ function mount(host,kind,engine,api,snapshot){
       };
     },
     drawn(){
-      if(disposed)return;
+      if(disposed||failed)return;
       if(!ready){ready=true;host.dataset.scholaOpticsReady=tabs?'tabs':'surface';}
       root.dataset.portalOptics='webgl';
     },
@@ -143,9 +154,9 @@ function mount(host,kind,engine,api,snapshot){
   // Se conservan las acciones, el foco, el teclado y el área táctil nativos.
   if(button){
     const disabled=()=>host.matches(':disabled,[aria-disabled="true"]');
-    host.addEventListener('pointerenter',e=>{hovered=e.pointerType==='mouse'&&!disabled();dirty();},{signal});
-    host.addEventListener('pointerdown',()=>{pressed=!disabled();dirty();},{signal});
-    const release=()=>{pressed=false;dirty();};
+    host.addEventListener('pointerenter',e=>{hovered=e.pointerType==='mouse'&&!disabled();engine.wake();},{signal});
+    host.addEventListener('pointerdown',()=>{pressed=!disabled();engine.wake();},{signal});
+    const release=()=>{pressed=false;engine.wake();};
     host.addEventListener('pointerleave',()=>{hovered=false;release();},{signal});
     for(const type of ['pointerup','pointercancel','blur'])window.addEventListener(type,release,{signal});
   }
@@ -169,7 +180,7 @@ async function sync(){
     if(!window.ResizeObserver||!window.IntersectionObserver)throw Error('Observadores no disponibles');
     const engine=api.getGlassEngine();
     if(!engine)throw Error('WebGL2 no disponible');
-    for(const [selector,kind] of [['.site-head nav','navigation'],['.hero .cta','button'],['#portal-update','button'],['.tabs','tabs']]){
+    for(const [selector,kind] of [['.site-head nav','navigation'],['.hero .cta','button'],['#portal-update','button'],['.course-control','control'],['.tabs','tabs']]){
       const host=document.querySelector(selector);
       if(!host)continue;
       const record=mount(host,kind,engine,api,snapshot);

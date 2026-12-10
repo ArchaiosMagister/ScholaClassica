@@ -5,6 +5,7 @@ import {createServer} from 'node:http';
 import {readFile,stat} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import {chromium,webkit} from 'playwright';
+import {testPortalOpticsWebKit} from './portal-optics-browser.mjs';
 
 const root=resolve(import.meta.dirname,'../dist');
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8',
@@ -50,6 +51,7 @@ try{
  for(const [engine,type] of [['Chromium',chromium],['WebKit',webkit]]){
   const browser=await type.launch({headless:true});
   browsers.push(browser);
+  if(engine==='WebKit')await testPortalOpticsWebKit(browser,new URL(url).origin);
   const cases=engine==='WebKit'?devices.slice(0,3):devices;
   for(const d of cases){
    const context=await browser.newContext({

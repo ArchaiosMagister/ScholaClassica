@@ -132,12 +132,22 @@ html[data-portal-style="glass"] .portal [data-schola-optics-host] {
 .portal [data-schola-optics-canvas] {
   position: absolute;
   z-index: -1;
-  max-width: none;
+  /* Durante un resize, el buffer del fotograma anterior no puede ampliar la
+     anchura de la página mientras el motor espera su siguiente RAF. */
+  max-width: calc(100% + 28px);
+  max-height: calc(100% + 48px);
   pointer-events: none;
   width: 0;
   height: 0;
 }
 html[data-portal-style="glass"] .portal [data-schola-optics-ready="surface"] {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-portal-style="glass"] .portal .course-control[data-schola-optics-ready="surface"] select {
   background: transparent !important;
   border-color: transparent !important;
   box-shadow: none !important;
