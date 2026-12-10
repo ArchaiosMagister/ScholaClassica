@@ -36,10 +36,15 @@ export async function testPortableOffline(browser){
    pages.set('/'+name+'/index.html',{body:html,type:types['.html']});
    pages.set('/'+name+'/sw.js',{body:makeOfflineWorker({name,version,paths}),type:types['.js']});
   }
-  let onlineRequests=0,unexpected=[];
+  let onlineRequests=0,unexpected=[],offline=false;
+  const offlineAttempts=[];
   server=createServer(async(req,res)=>{
    try{
     const pathname=new URL(req.url,'http://127.0.0.1').pathname;
+    // Browser network emulation may not cover a worker's own update check.
+    // Refuse EVERY HTTP request after installation, including the SW script.
+    // The test must not succeed by fetching a missing module from localhost.
+    if(offline){offlineAttempts.push(pathname);res.destroy();return;}
     const direct=pages.get(pathname);
     if(direct){onlineRequests++;res.writeHead(200,{'content-type':direct.type,'cache-control':'no-store'});res.end(direct.body);return;}
     const match=pathname.match(/^\/[ab]\/vendor\/glass\/([A-Za-z0-9.-]+)$/);
@@ -77,11 +82,14 @@ export async function testPortableOffline(browser){
   // No network is available for reload, for the lazy dynamic import, or for
   // either application's controls. The request counter must remain stable.
   const before=onlineRequests;
+  offline=true;
   await context.setOffline(true);
   for(const page of [a,b]){
    await page.bringToFront();
    await page.reload({waitUntil:'load'});
    await page.waitForFunction(()=>window.demoGlass?.session.getStatus()==='classic');
+   assert.equal(await page.evaluate(()=>navigator.onLine),false);
+   assert.ok(await page.evaluate(()=>!!navigator.serviceWorker.controller));
    await page.locator('#enable').check();
    await page.waitForFunction(()=>document.querySelector('#increment').dataset.scholaOpticsReady==='surface');
    const pixels=await page.locator('#increment > canvas').evaluate(canvas=>{
@@ -100,7 +108,13 @@ export async function testPortableOffline(browser){
    });
    assert.equal(sweep,'function');
   }
-  assert.equal(onlineRequests,before);
+  assert.equal(onlineRequests,before,'Ningún recurso se sirve por HTTP tras desconectar');
+  // SW maintenance and an optional browser favicon may be attempted without
+  // a network connection. They have been denied too. Never accept a request
+  // for the page or any exported library resource, even if it is denied.
+  assert.deepEqual(offlineAttempts.filter(path=>!/^\/[ab]\/sw\.js$/.test(path)&&path!=='/favicon.ico'),[],
+   'Peticiones inesperadas durante la recarga offline: '+JSON.stringify(offlineAttempts));
+  console.log('Intentos de mantenimiento HTTP rechazados durante el ensayo offline:',JSON.stringify(offlineAttempts));
   assert.deepEqual(await a.evaluate(async()=>{
    const cache=await caches.open('unrelated-app');
    return [await (await cache.match('/sentinel')).text(),...(await caches.keys()).filter(key=>key.startsWith('glass-integration-')).sort()];
