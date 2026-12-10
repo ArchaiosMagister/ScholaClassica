@@ -15,18 +15,24 @@ const newer=bankFrom('dist/apps/vocabulario/data.js');
 
 test('Los 2055 identificadores originales siguen aceptándose en la app integrada',()=>{
  assert.equal(older.length,2055);
- assert.equal(newer.length,2055);
- const idsOld=older.map(entry=>entry.id).sort(),idsNew=newer.map(entry=>entry.id).sort();
+ assert.equal(newer.length,1924);
+ const classic=read('dist/apps/vocabulario/schola-all.js');
+ const m=/const SCHOLA_RESERVED_PROGRESS_IDS=Object\.freeze\((\[[^\n]*\])\);/.exec(classic);
+ assert.ok(m,'Falta registro de identificadores de reserva');
+ const reserved=JSON.parse(m[1]);
+ assert.equal(reserved.length,131);
+ const idsOld=older.map(entry=>entry.id).sort(),idsNew=[...newer.map(entry=>entry.id),...reserved].sort();
  assert.equal(new Set(idsOld).size,2055,'IDs antiguos duplicados');
  assert.equal(new Set(idsNew).size,2055,'IDs integrados duplicados');
- assert.deepEqual(idsNew,idsOld,'No deben cambiar ni eliminarse IDs que aparezcan en un JSON exportado');
+ assert.deepEqual(idsNew,idsOld,'No deben cambiar los IDs de un JSON exportado');
 });
 test('Exportación e importación de progreso v1 permanecen exactamente compatibles',()=>{
  const line=(source,prefix)=>source.split('\n').find(x=>x.startsWith(prefix));
  for(const control of ["$('export').onclick=","$('import').onchange="]){
   const before=line(original,control),after=line(integrated,control);
   assert.ok(before&&after,'Falta controlador de '+control);
-  assert.equal(after,before,'Cambió el formato del archivo de '+control);
+  const expected=control==="$('import').onchange="?before.replace('const ids=new Set(VOCAB.map(e=>e.id));','const ids=new Set([...VOCAB.map(e=>e.id),...SCHOLA_RESERVED_PROGRESS_IDS]);'):before;
+  assert.equal(after,expected,'Cambió el formato del archivo de '+control);
  }
  for(const source of [original,integrated]){
   assert.match(source,/localStorage\.getItem\('classics-progress-v1'\)/);

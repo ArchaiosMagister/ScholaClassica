@@ -8,6 +8,7 @@ import {correctLatin4Vocabula,LATIN4_LEXICAL_CORRECTIONS} from '../scripts/latin
 import {reconcileLatin4ExamUd8,LATIN4_UD8_EXAM_REVIEW} from '../scripts/latin4-ud8-reconciliation.mjs';
 import {applyGreek1KindynosUd5,GREEK1_KINDYNOS_GENERAL_ID,GREEK1_KINDYNOS_EXAM_ID} from '../scripts/greek1-kindynos-ud5-decision.mjs';
 import {adaptVocabulaAllHtml,adaptVocabulaAllApp,adaptVocabulaAllReport} from '../scripts/adapt-vocabula-all.mjs';
+import {scholaStudentVocabularyWords} from '../scripts/vocabula-all-model.mjs';
 import {adaptVocabulaOfflineHtml,adaptVocabulaOfflineTeacher} from '../scripts/adapt-vocabula-offline.mjs';
 import {adaptSharedNavigationHtml} from '../scripts/build-shared-navigation.mjs';
 const root=resolve(import.meta.dirname,'..');
@@ -80,7 +81,7 @@ test('no se publica la morfología anterior ni backend o datos internos',()=>{
 test('Cuatro enmiendas de 4.º se corrigen en la copia, preservando el origen completo',()=>{
  const from=JSON.parse(readFileSync(join(source,'data.js'),'utf8')
    .replace(/^window\.VOCAB\s*=\s*/,'').replace(/;\s*$/,''));
- const to=JSON.parse(readFileSync(join(target,'data.js'),'utf8')
+ const to=JSON.parse(readFileSync(join(root,'build/academic-audits/vocabulario/data.js'),'utf8')
    .replace(/^window\.VOCAB\s*=\s*/,'').replace(/;\s*$/,''));
  assert.equal(from.length,2055);
  assert.equal(to.length,from.length);
@@ -138,21 +139,25 @@ test('Cuatro enmiendas de 4.º se corrigen en la copia, preservando el origen co
    assert.deepEqual(toRecord.units,['UD 10']);
  }
  const teacher=JSON.parse(readFileSync(join(root,'dist/docente/vocabula-catalog.json'),'utf8'));
- assert.equal(teacher.words.length,from.length);
- for(const change of changes)
-   assert.equal(teacher.words.find(x=>x.id===change.id)?.form,change.form);
+ const projected=scholaStudentVocabularyWords(to);
+ assert.equal(teacher.words.length,projected.length);
+ for(const change of changes){
+   const student=projected.find(x=>x.id===change.id);
+   assert.equal(teacher.words.find(x=>x.id===change.id)?.form,student?.form);
+ }
  assert.deepEqual(teacher.words.find(x=>x.id===GREEK1_KINDYNOS_GENERAL_ID)?.units,['UD 5']);
  assert.deepEqual(teacher.words.find(x=>x.id===GREEK1_KINDYNOS_EXAM_ID)?.units,['UD 5']);
  assert.equal(digest(join(source,'data.js'))===digest(join(target,'data.js')),false);
 });
 
-test('La búsqueda docente combina las 2055 fichas originales y las aportaciones',()=>{
+test('La búsqueda docente combina las fichas públicas vigentes y las aportaciones',()=>{
   const generated=JSON.parse(readFileSync(join(root,'dist/docente/vocabula-catalog.json'),'utf8'));
   const original=JSON.parse(readFileSync(join(source,'data.js'),'utf8')
     .replace(/^window\.VOCAB\s*=\s*/,'').replace(/;\s*$/,''));
   assert.equal(generated.schema,1);
-  assert.equal(generated.words.length,original.length);
-  assert.ok(generated.words.length>=2000);
+  const audited=applyGreek1KindynosUd5(reconcileLatin4ExamUd8(correctLatin4Vocabula(original)));
+  assert.equal(generated.words.length,scholaStudentVocabularyWords(audited).length);
+  assert.equal(generated.words.length,1924);
   assert.deepEqual(generated.words[0].form,original[0].form);
   assert.ok(!JSON.stringify(generated).includes('teacher_note'));
   const extra={id:'00000000-0000-4000-8000-000000000111',subject:'lat1',

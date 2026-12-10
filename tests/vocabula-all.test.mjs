@@ -18,7 +18,7 @@ const origin=join(root,'vendor/vocabula');
 const integrated=join(root,'dist/apps/vocabulario');
 const raw=readFileSync(join(origin,'data.js'),'utf8');
 const source=JSON.parse(raw.replace(/^window\.VOCAB\s*=/u,'').replace(/;\s*$/u,''));
-const actual=JSON.parse(readFileSync(join(integrated,'data.js'),'utf8')
+const actual=JSON.parse(readFileSync(join(root,'build/academic-audits/vocabulario/data.js'),'utf8')
  .replace(/^window\.VOCAB\s*=/u,'').replace(/;\s*$/u,''));
 const sha=s=>createHash('sha256').update(s).digest('hex');
 const get=(id)=>actual.find(e=>e.id===id);
@@ -38,15 +38,16 @@ test('Vista Todo solo en el artefacto: conserva las 2055 fichas, los IDs y sus u
  const compiled=readFileSync(join(integrated,'schola-all.js'),'utf8');
  assert.ok(compiled.includes('function scholaVocabularyAll('));
  assert.doesNotMatch(compiled,/^export /mu);
- assert.equal(compiled,
+ assert.ok(compiled.startsWith(
    "'use strict';\n"+readFileSync(join(root,'scripts/vocabula-all-model.mjs'),'utf8')
-    .replace(/^export /gmu,''));
+    .replace(/^export /gmu,'')));
+ assert.match(compiled,/const SCHOLA_RESERVED_PROGRESS_IDS=Object\.freeze\(/);
  const app=readFileSync(join(integrated,'app.js'),'utf8');
  assert.match(app,/scholaVocabularyAll\(VOCAB/);
  assert.match(app,/scholaVocabularyRecordProgress\(progress,e,ok\)/);
  assert.match(app,/scholaVocabularyEditorialNote\(e\)/);
  assert.match(app,/scholaVocabularyVisibleUnits\(/);
- assert.match(app,/schola-lat4-extra-enabled/);
+ assert.doesNotMatch(app,/schola-lat4-extra-enabled/);
  assert.ok(!app.includes('VOCAB.push('));
  assert.match(readFileSync(join(integrated,'index.html'),'utf8'),
   /<option value="all">Todo el vocabulario<\/option>/u);

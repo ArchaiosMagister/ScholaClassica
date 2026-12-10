@@ -13,7 +13,7 @@ const root=resolve(import.meta.dirname,'..');
 const parse=file=>JSON.parse(readFileSync(file,'utf8')
  .replace(/^window\.VOCAB\s*=\s*/u,'').replace(/;\s*$/u,''));
 const origin=parse(join(root,'vendor/vocabula/data.js'));
-const current=parse(join(root,'dist/apps/vocabulario/data.js'));
+const current=parse(join(root,'build/academic-audits/vocabulario/data.js'));
 const key=s=>String(s).split(':')[0].split(/[,+(]/u)[0]
  .toLowerCase().replaceAll('æ','ae').replaceAll('œ','oe').replaceAll('ς','σ')
  .normalize('NFD').replace(/\p{M}/gu,'').replace(/\s+/gu,' ').trim();
@@ -46,7 +46,7 @@ test('No se modifican las fichas salvo decisiones de 4.º y κίνδυνος Gen
   assert.match(scholaVocabularyScopeDescription(sub,'all',''),
    /no exigibles automáticamente/);
  }
- assert.match(scholaVocabularyScopeDescription('lat4','general','origen'),/Mostrar ampliación/);
+ assert.match(scholaVocabularyScopeDescription('lat4','general','origen'),/ocho unidades habituales del curso/);
  assert.match(scholaVocabularyScopeDescription('lat4','examen','origen'),/unidades habituales/);
  assert.match(scholaVocabularyScopeDescription('lat4','all','origen'),/General y Examen/);
  assert.match(scholaVocabularyUnitCaption('lat4','UD 9'),/Ampliación/);
