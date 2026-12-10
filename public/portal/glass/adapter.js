@@ -1,3 +1,5 @@
+import {mountButtonGroup} from './button-group.js';
+import {mountDetailPopover} from './detail-popover.js';
 import {mountHelpTile} from './help-accordion.js';
 import {mountCoursePopup} from './course-popup.js';
 /* Adaptador DOM de ScholaClassica. El motor y el capturador MIT se conservan
@@ -25,7 +27,7 @@ function mount(host,kind,engine,api,snapshot){
   canvas.dataset.scholaOpticsCanvas='';
   host.dataset.scholaOpticsHost=kind;
   host.prepend(canvas);
-  const filters=kind==='filters',accordion=kind==='accordion',tabs=kind==='tabs'||filters,button=kind==='button',toast=kind==='toast',panel=kind==='panel'||toast||accordion,action=host.id==='portal-update',clear=kind==='navigation'||kind==='control'||panel;
+  const filters=kind==='filters',accordion=kind==='accordion',tabs=kind==='tabs'||filters,button=kind==='button'||kind==='button-group',toast=kind==='toast',panel=kind==='panel'||toast||accordion,action=host.id==='portal-update',clear=kind==='navigation'||kind==='control'||panel;
   let hovered=false,pressed=false,disposed=false,ready=false,w=host.offsetWidth,h=host.offsetHeight,selection=null,pulse=0;
   let phase=host.dataset.updateState;
   const press={x:0,v:0},sx={x:0,v:0},sy={x:0,v:0};
@@ -220,13 +222,22 @@ async function sync(){
     if(!window.ResizeObserver||!window.IntersectionObserver)throw Error('Observadores no disponibles');
     const engine=api.getGlassEngine();
     if(!engine)throw Error('WebGL2 no disponible');
-    for(const [selector,kind] of [['.site-head nav','navigation'],['.hero .cta','button'],['#portal-update','button'],['.course-control','control'],['.tabs','tabs'],['.portal-search-sheet','panel'],['.portal-search-filters [role="group"]','filters'],['.portal-toast-content','toast']]){
+    for(const [selector,kind] of [['.site-head nav','navigation'],['.portal-hero-actions','button-group'],['#portal-update','button'],['.course-control','control'],['.tabs','tabs'],['.portal-search-sheet','panel'],['.portal-search-filters [role="group"]','filters'],['.portal-toast-content','toast']]){
       const host=document.querySelector(selector);
       if(!host)continue;
       const record=mount(host,kind,engine,api,snapshot);
       if(record)records.push(record);
     }
     if(!records.length){fallback();return;}
+    const group=document.querySelector('.portal-hero-actions[data-schola-optics-host="button-group"]');
+    if(group){
+      const toolbar=mountButtonGroup(group);
+      if(toolbar)records.push(toolbar);
+    }
+    const detail=mountDetailPopover({trigger:document.getElementById('portal-toast-detail'),
+      toast:document.getElementById('portal-toast'),status:document.getElementById('portal-pwa-status'),
+      overlay:document.getElementById('portal-detail-popover'),engine,api,snapshot,onFailure:fallback});
+    if(detail)records.push(detail);
     for(const tile of document.querySelectorAll('.portal-help-tile')){
       const detail=tile.querySelector(':scope > details');
       if(!detail)continue;
