@@ -1,0 +1,7 @@
+# ScholaGlass 0.2 — piloto óptico
+
+Proveedor: [Liquid Glass UI](https://liquidglass.onemorethink.dev/), [fuente fijada](https://github.com/bilalgursen/liquid-glass/tree/bd3f6213581817b8f376e4183882c1b5e5683b1c/src/components/liquid-glass). Licencia MIT. Los dos archivos de motor y captura DOM están copiados literalmente; los hashes de blob se verifican durante el build. Se transpilán con Node 22 (sin nuevas dependencias) y se precachean con el adaptador y la licencia en el worker de la portada.
+
+El adaptador no usa React ni sustituye los controles HTML. Monta una lente de navegación, lentes de CTA/actualización y una lente móvil en las pestañas. Usa el shader, refracción, dispersión, reflejos y muelles originales. Conserva el aspecto anterior por defecto y el CSS como fallback cuando WebGL2 no está disponible, falla o el usuario solicita menos movimiento/transparencia. El motor conserva su único contexto compartido y su renderizado bajo demanda. No se interceptan acciones ni se modifica el almacenamiento docente. El selector de curso sigue siendo nativo; no se ha portado todavía GlassSelect/GlassPopup ni la fusión por arrastre de botones (pull desactivado para conservar áreas táctiles).
+
+Pruebas: integridad MIT/blob, cache local, navegación HTML, píxeles de lente WebGL con SwiftShader, pestañas, OLED, 320/390/768/1024 px, pérdida de red, movimiento reducido y navegador sin WebGL. La revisión visual/consumo en Safari/iPad real sigue pendiente; no fusionar sin validaciones.

@@ -64,3 +64,20 @@ test('los recursos del piloto se compilan y se precachean únicamente en la port
  assert.match(css,/html\[data-portal-style="glass"\] \.portal/);
  assert.doesNotMatch(read('apps/gramatica/index.html'),/schola-glass/);
 });
+
+test('óptica original fijada y local, compilada como JS y fuera de las aplicaciones hijas',()=>{
+ const lock=JSON.parse(read('portal/glass/upstream.json'));
+ assert.equal(lock.revision,'bd3f6213581817b8f376e4183882c1b5e5683b1c');
+ assert.equal(lock.license,'MIT');
+ assert.match(read('portal/glass/LICENSE.txt'),/Bilal Abdullah/);
+ const worker=read('sw.js'),html=read('index.html');
+ for(const path of ['adapter.js','engine.js','dom-snapshot.js','LICENSE.txt','upstream.json']){
+   assert.ok(read('portal/glass/'+path).length>100,path);
+   assert.ok(worker.includes("'./portal/glass/"+path+"'"),path);
+ }
+ assert.match(html,/src="\.\/portal\/glass\/adapter\.js"/);
+ assert.match(read('portal/glass/engine.js'),/export function getGlassEngine/);
+ assert.match(read('portal/glass/dom-snapshot.js'),/export function drawDom/);
+ assert.match(read('portal/glass/adapter.js'),/refract:lerp\(44,37,pc\)/);
+ assert.doesNotMatch(read('apps/gramatica/index.html'),/portal\/glass\/adapter/);
+});

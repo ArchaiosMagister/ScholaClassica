@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="style.css">
   <script src="./schola-glass.js"></script>
   <link rel="stylesheet" href="./schola-glass.css">
+  <script type="module" src="./portal/glass/adapter.js"></script>
   <script src="app.js" defer></script>
   <title>ScholaClassica · Latín y Griego</title>
 </head>
@@ -28,7 +29,6 @@
       <a href="#ayuda">Ayuda</a>
       <a id="profesorado" class="teacher-access" href="docente/index.html">Profesorado</a>
     </nav>
-    <div class="portal-preferences">
     <label class="theme-choice" for="portal-theme"><span>Aspecto</span>
       <select id="portal-theme" aria-label="Aspecto de la portada">
         <option value="system">Automático</option>
@@ -37,14 +37,6 @@
         <option value="oled">OLED</option>
       </select>
     </label>
-    <label class="theme-choice portal-style-choice" for="portal-style" hidden><span>Estilo</span>
-      <select id="portal-style" aria-label="Estilo visual de la portada">
-        <option value="classic">Clásico</option>
-        <option value="glass">Cristal</option>
-        <option value="auto">Auto (estilo)</option>
-      </select>
-    </label>
-    </div>
   </div>
   <div class="head-update pwa-controls">
     <button type="button" id="portal-update" class="portal-update" aria-describedby="portal-pwa-status">Actualizar ScholaClassica</button>
@@ -56,7 +48,16 @@
     <div class="hero-copy">
       <h1 id="hero-title">Latín y griego</h1>
       <p>Gramática, vocabulario y ejercicios para ESO y Bachillerato.</p>
-      <a class="cta" href="#itinerario">Elegir mi curso</a>
+      <div class="portal-hero-actions">
+        <a class="cta" href="#itinerario">Elegir mi curso</a>
+        <label class="theme-choice portal-style-choice" for="portal-style" hidden><span>Estilo</span>
+          <select id="portal-style" aria-label="Estilo visual de la portada">
+            <option value="classic">Clásico</option>
+            <option value="glass">Cristal</option>
+            <option value="auto">Automático</option>
+          </select>
+        </label>
+      </div>
     </div>
     <img class="hero-image" src="./portal/epigrafia.webp" width="1050" height="700" alt="" fetchpriority="high">
   </section>

@@ -1,17 +1,18 @@
 /* ScholaGlass 0.1: cristal CSS nativo, exclusivamente en la portada.
    El contenido editorial y las superficies de lengua permanecen opacos.
-   No hay bucles de animación, recursos externos ni contextos WebGL. */
-.portal .portal-preferences {
+   Respaldo CSS si el motor óptico original no está disponible. */
+.portal .portal-hero-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: .35rem .7rem;
+  gap: .4rem .65rem;
   min-width: 0;
-  max-width: 100%;
 }
-.portal .portal-preferences .theme-choice { min-width: 0; }
+.portal .portal-hero-actions .theme-choice { min-width: 0; }
 @media (max-width: 31rem) {
-  .portal .portal-preferences { flex-basis: 100%; }
+  .portal .portal-hero-actions { gap: .35rem; }
+  .portal .portal-hero-actions .cta { padding-inline: .7rem; }
+  .portal .portal-style-choice select { width: 6.7rem; }
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   html[data-portal-style="glass"] .portal {
@@ -41,7 +42,7 @@
     background-image: var(--glass-header-art);
     box-shadow: 0 .35rem 1.4rem var(--glass-shadow);
   }
-  html[data-portal-style="glass"] .portal :is(.site-head nav, .portal-preferences select, .course-control select, .tabs) {
+  html[data-portal-style="glass"] .portal :is(.site-head nav, .theme-choice select, .course-control select, .tabs) {
     background-color: var(--glass-face);
     background-image: linear-gradient(180deg,var(--glass-light),transparent 42%);
     border: 1px solid var(--glass-rim);
@@ -108,7 +109,7 @@
   }
   /* El sistema tiene la última palabra, incluso durante cambios de preferencias. */
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
-    html[data-portal-style="glass"] .portal :is(.site-head nav, .portal-preferences select, .course-control select, .tabs) {
+    html[data-portal-style="glass"] .portal :is(.site-head nav, .theme-choice select, .course-control select, .tabs) {
       background: var(--surface);
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
@@ -119,4 +120,38 @@
   @media (prefers-reduced-motion: reduce) {
     html[data-portal-style="glass"] .portal :is(.site-head nav a, .tabs button, .resource-links a, .cta, .portal-update) { transition: none; }
   }
+}
+
+
+/* Las lentes originales se pintan detrás del contenido HTML y no capturan eventos.
+   La apariencia CSS se retira solo tras recibir un fotograma válido. */
+html[data-portal-style="glass"] .portal [data-schola-optics-host] {
+  position: relative;
+  isolation: isolate;
+}
+.portal [data-schola-optics-canvas] {
+  position: absolute;
+  z-index: -1;
+  max-width: none;
+  pointer-events: none;
+  width: 0;
+  height: 0;
+}
+html[data-portal-style="glass"] .portal [data-schola-optics-ready="surface"] {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-portal-style="glass"] .portal [data-schola-optics-ready="tabs"] button[aria-selected="true"] {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+html[data-portal-style="glass"] .portal [data-schola-tabs-moving] button[aria-selected="true"] {
+  color: var(--accent) !important;
+}
+@media (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .portal [data-schola-optics-canvas] { visibility: hidden; }
 }

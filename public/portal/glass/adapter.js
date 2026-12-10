@@ -1,0 +1,183 @@
+/* Adaptador DOM de ScholaClassica. El motor y el capturador MIT se conservan
+   literalmente en vendor/liquid-glass, sin React ni modificación del shader. */
+const root=document.documentElement;
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+let records=[],generation=0,modules,failed=false;
+const wantsOptics=()=>root.dataset.portalStyle==='glass'&&!motion.matches&&!failed;
+const reset=()=>{
+  for(const record of records.splice(0))record.dispose();
+  delete root.dataset.portalOptics;
+};
+function fallback(){
+  failed=true;
+  // No mutar las vistas mientras el motor recorre su colección por contextlost.
+  queueMicrotask(()=>{reset();if(root.dataset.portalStyle==='glass')root.dataset.portalOptics='fallback';});
+}
+
+function mount(host,kind,engine,api,snapshot){
+  const {stepSpring,SPRINGS,clamp,lerp,DESIGN_HEIGHT,surfaceColorOf,rgbCss}=api;
+  const {drawDom,drawAround}=snapshot;
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+  if(!ctx)return null;
+  canvas.setAttribute('aria-hidden','true');
+  canvas.dataset.scholaOpticsCanvas='';
+  host.dataset.scholaOpticsHost=kind;
+  host.prepend(canvas);
+  const tabs=kind==='tabs',button=kind==='button',clear=kind==='navigation';
+  let hovered=false,pressed=false,disposed=false,ready=false,w=0,h=0,selection=null;
+  const press={x:0,v:0},sx={x:0,v:0},sy={x:0,v:0};
+  const travel=Array.from({length:4},()=>({x:0,v:0}));
+  let target=null,traveling=false;
+  const controller=new AbortController(),signal=controller.signal;
+  const color=value=>engine.resolveColor(value).slice(0,3);
+  const dirty=()=>{if(!disposed){view.dirty=true;engine.wake();}};
+  const repaint=()=>{if(!disposed){view.repaint=true;engine.wake();}};
+  const measureTabs=(snap=false)=>{
+    if(!tabs)return;
+    const selected=host.querySelector('[role="tab"][aria-selected="true"]');
+    if(!selected)return;
+    const r=selected.getBoundingClientRect(),b=host.getBoundingClientRect();
+    const next=[r.left-b.left+r.width/2,r.top-b.top+r.height/2,r.width/2,r.height/2];
+    if(!target||snap||selected===selection){
+      // A genuine layout change is not a change of option.
+      if(!target||snap||target.some((v,i)=>Math.abs(v-next[i])>.5)){
+        next.forEach((v,i)=>{travel[i].x=v;travel[i].v=0;});
+      }
+    }
+    selection=selected;target=next;
+  };
+  const pageBox=(rect,padX,padY,W,H)=>({left:rect.left-padX,top:rect.top-padY,width:W,height:H});
+  const skip=el=>el.hasAttribute('data-schola-optics-canvas')||
+    el.hasAttribute('data-glass-skip')||(!tabs&&el===host)||
+    (tabs&&el.matches('[role="tab"]')&&host.contains(el))||!!view.near?.includes(el);
+  const view={
+    canvas,ctx,dirty:true,visible:true,button,pull:false,
+    step(dt,still){
+      if(disposed)return false;
+      if(tabs&&target){
+        if(still)target.forEach((v,i)=>{travel[i].x=v;travel[i].v=0;});
+        const active=still?false:travel.map((spring,i)=>stepSpring(spring,target[i],SPRINGS.slide,dt)).some(Boolean);
+        if(traveling!==active){
+          traveling=active;
+          if(active)host.dataset.scholaTabsMoving='';
+          else delete host.dataset.scholaTabsMoving;
+          view.dirty=true;
+        }
+        return active;
+      }
+      if(!button)return false;
+      if(still){for(const s of [press,sx,sy])s.x=s.v=0;return false;}
+      const a=stepSpring(press,pressed?1:0,SPRINGS.press,dt);
+      const b=stepSpring(sx,hovered?1:0,SPRINGS.hoverX,dt);
+      const c=stepSpring(sy,hovered?1:0,SPRINGS.hoverY,dt);
+      return a||b||c;
+    },
+    lens(refresh){
+      if(disposed)return null;
+      const rect=host.getBoundingClientRect();
+      if(refresh){w=host.offsetWidth;h=host.offsetHeight;}
+      if(w<2||h<2||tabs&&!target)return null;
+      // Reservar sombra y elasticidad sin producir scroll horizontal a 320 px.
+      const padX=Math.max(0,Math.min(14,Math.floor(rect.left),Math.floor(innerWidth-rect.right)));
+      const padY=Math.max(0,Math.min(12,Math.floor(rect.top+scrollY)));
+      const width=w+2*padX,height=h+padY+Math.max(14,Math.min(36,h*.65));
+      const pc=clamp(press.x);
+      let cx=w/2,cy=h/2,hx=w/2,hy=h/2;
+      if(tabs){[cx,cy,hx,hy]=travel.map(s=>s.x);}
+      else if(button){hx+=w*.035*pc+h*.035*sx.x;hy+=h*.035*pc+h*.055*sy.x;}
+      const unit=Math.max(1,tabs?target[3]*2:Math.min(h,56))/DESIGN_HEIGHT;
+      const dark=root.dataset.theme!=='light';
+      const neutral=dark?'#2a281f':'#fffdf3';
+      const background=surfaceColorOf(host.parentElement);
+      const surface=color(background);
+      const computed=getComputedStyle(host);
+      // Conserva la jerarquía cromática y el contraste de la portada.
+      const accent=computed.getPropertyValue('--glass-selected').trim()||(dark?'#e8d58d':'#e4d28c');
+      const tint=clear||tabs&&traveling?neutral:host.id==='portal-update'?
+        computed.getPropertyValue('--head-ink').trim()||accent:accent;
+      const box=pageBox(rect,padX,padY,width,height);
+      const radius=tabs||button?999:Math.min(h/2,parseFloat(computed.borderTopLeftRadius)||24);
+      const bevel=lerp(DESIGN_HEIGHT*.42,62,pc);
+      return {
+        left:-padX-host.clientLeft,top:-padY-host.clientTop,width,height,unit,
+        cx:padX+cx,cy:padY+cy,hx,hy,radius,bodyX:0,
+        bevel:Math.min(bevel,radius/unit*1.2),shadow:.12*lerp(.55,1,pc),
+        shadowSoftness:34*lerp(.6,1,pc),shadowOffset:22*lerp(.5,1,pc),
+        strength:1,color:color(tint),surface,edgeClear:.2,cursorLight:true,
+        border:color(dark?'#e8d58d':'#756019'),borderAlpha:clear?.18:.12,borderWidth:1,
+        screenX:rect.left+cx,screenY:rect.top+cy,scale:1,
+        reflection:{
+          height:tabs?target[3]*2:Math.min(h,56),
+          paint(around,reach){drawAround(around,document.body,box,reach,{skip,onStale:repaint});}
+        },
+        refraction:{
+          paint(back){
+            // La textura procede del DOM real. El contenido interactivo sigue
+            // siendo HTML; se excluye la propia lente para no duplicar sus rótulos.
+            back.save();
+            back.fillStyle=rgbCss(surface);
+            back.fillRect(0,0,width,height);
+            drawDom(back,document.body,{origin:box,
+              region:{left:box.left,top:box.top,right:box.left+width,bottom:box.top+height},
+              skip,onStale:repaint,cacheKey:root.dataset.theme});
+            back.restore();
+          },
+          refract:lerp(44,37,pc),magnify:0,dispersion:.12,blurCenter:.35,blurEdge:2.2,
+          frost:clear?(dark?.72:.52):tabs&&traveling?.35:.93,
+          blur:clear?1.5:0
+        }
+      };
+    },
+    drawn(){
+      if(disposed)return;
+      if(!ready){ready=true;host.dataset.scholaOpticsReady=tabs?'tabs':'surface';}
+      root.dataset.portalOptics='webgl';
+    },
+    lost(){delete host.dataset.scholaOpticsReady;delete host.dataset.scholaTabsMoving;fallback();}
+  };
+  const ro=new ResizeObserver(()=>{measureTabs(true);dirty();});
+  const io=new IntersectionObserver(([entry])=>{view.visible=entry.isIntersecting;dirty();});
+  const mo=new MutationObserver(()=>{measureTabs(false);dirty();});
+  ro.observe(host);io.observe(host);
+  mo.observe(host,{subtree:tabs,attributes:true,attributeFilter:['aria-selected','disabled','aria-disabled'],childList:true});
+  // Se conservan las acciones, el foco, el teclado y el área táctil nativos.
+  if(button){
+    const disabled=()=>host.matches(':disabled,[aria-disabled="true"]');
+    host.addEventListener('pointerenter',e=>{hovered=e.pointerType==='mouse'&&!disabled();dirty();},{signal});
+    host.addEventListener('pointerdown',()=>{pressed=!disabled();dirty();},{signal});
+    const release=()=>{pressed=false;dirty();};
+    host.addEventListener('pointerleave',()=>{hovered=false;release();},{signal});
+    for(const type of ['pointerup','pointercancel','blur'])window.addEventListener(type,release,{signal});
+  }
+  window.addEventListener('scroll',repaint,{signal,passive:true,capture:true});
+  measureTabs(true);
+  engine.add(view);
+  return {dispose(){
+    disposed=true;controller.abort();ro.disconnect();io.disconnect();mo.disconnect();
+    engine.remove(view);canvas.remove();
+    delete host.dataset.scholaOpticsHost;delete host.dataset.scholaOpticsReady;delete host.dataset.scholaTabsMoving;
+  }};
+}
+async function sync(){
+  const ticket=++generation;
+  if(!wantsOptics()){reset();if(root.dataset.portalStyle==='glass')root.dataset.portalOptics='fallback';return;}
+  if(records.length)return;
+  try{
+    modules??=Promise.all([import('./engine.js'),import('./dom-snapshot.js')]);
+    const [api,snapshot]=await modules;
+    if(ticket!==generation||!wantsOptics())return;
+    if(!window.ResizeObserver||!window.IntersectionObserver)throw Error('Observadores no disponibles');
+    const engine=api.getGlassEngine();
+    if(!engine)throw Error('WebGL2 no disponible');
+    for(const [selector,kind] of [['.site-head nav','navigation'],['.hero .cta','button'],['#portal-update','button'],['.tabs','tabs']]){
+      const host=document.querySelector(selector);
+      if(!host)continue;
+      const record=mount(host,kind,engine,api,snapshot);
+      if(record)records.push(record);
+    }
+    if(!records.length)fallback();
+  }catch{fallback();}
+}
+new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-portal-style']});
+motion.addEventListener('change',sync);
+sync();

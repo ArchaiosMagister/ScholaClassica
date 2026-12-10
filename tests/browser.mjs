@@ -3,6 +3,7 @@ import {createServer} from 'node:http';
 import {readFile,stat} from 'node:fs/promises';
 import {resolve,join,extname,sep} from 'node:path';
 import {chromium} from 'playwright';
+import {testPortalOptics} from './portal-optics-browser.mjs';
 const root=resolve(import.meta.dirname,'../dist');
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon','.webmanifest':'application/manifest+json'};
 const server=createServer(async(req,res)=>{
@@ -121,7 +122,7 @@ try{
   assert.equal(await page.locator('html').getAttribute('data-portal-style'),'glass');
   assert.equal(await picker.inputValue(),'system');
   const glassFilter=await page.locator('.site-head nav').evaluate(nav=>getComputedStyle(nav).backdropFilter);
-  assert.match(glassFilter,/blur/);
+  assert.ok(/blur/.test(glassFilter)||await page.locator('.site-head nav').getAttribute('data-schola-optics-ready')==='surface');
   for(const width of [320,390,768,1024]){
     await page.setViewportSize({width,height:844});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Cristal: desbordamiento a '+width+' px');
@@ -142,6 +143,7 @@ try{
   await glassPicker.selectOption('classic');
   await picker.selectOption('system');
   assert.equal(await page.locator('html').getAttribute('data-portal-style'),'classic');
+  await testPortalOptics(base);
   // Palabra del día: enlace externo seguro, sin compartir cuentas ni cachés.
   const palabra=page.locator('.linked-project a[href="https://archaiosmagister.github.io/Palabra-del-dia/4eso/"]');
   assert.equal(await palabra.getAttribute('target'),'_blank');
