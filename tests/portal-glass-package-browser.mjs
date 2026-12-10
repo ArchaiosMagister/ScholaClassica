@@ -27,6 +27,14 @@ export async function testPortableGlass(browser){
   const button=page.locator('#increment'),toggle=page.locator('#enable');
   await button.click();assert.equal(await page.locator('#count').textContent(),'1');
   assert.equal(await page.locator('canvas').count(),0);
+  const ownership=await page.evaluate(async()=>{
+   const {createGlassSession}=await import(new URL('index.js',location.href).href);
+   const other=createGlassSession();let duplicate=false,invalid=false;
+   try{other.register(document.querySelector('#increment'));}catch(e){duplicate=/already registered/.test(e.message);}
+   try{other.register(document.querySelector('#enable'));}catch(e){invalid=/container/.test(e.message);}
+   other.dispose();return {duplicate,invalid};
+  });
+  assert.deepEqual(ownership,{duplicate:true,invalid:true});
   assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(e=>e.name.endsWith('/engine.js'))),false);
   await toggle.check();
   await page.waitForFunction(()=>window.demoGlass.session.getStatus()==='webgl');
@@ -36,6 +44,21 @@ export async function testPortableGlass(browser){
    return pixels.some((v,i)=>i%4===3&&v>12);
   });
   assert.equal(painted,true);
+  // A large panel retains its normal HTML/CSS and recovers when shrunk.
+  await page.locator('#panel').evaluate(el=>el.style.minHeight='4400px');
+  await page.waitForFunction(()=>!document.querySelector('#panel').hasAttribute('data-schola-optics-ready')&&document.querySelector('#panel > canvas').style.visibility==='hidden');
+  await page.locator('#panel').evaluate(el=>el.style.removeProperty('min-height'));
+  await page.waitForFunction(()=>document.querySelector('#panel').dataset.scholaOpticsReady==='surface');
+  // Simulate a dynamically regenerated component: removal must release its
+  // canvas and ownership without requiring the app to change style.
+  await page.evaluate(()=>{
+   const el=document.createElement('button');el.id='temporary';el.textContent='Temporal';
+   document.querySelector('main').append(el);
+   window.demoGlass.session.register(el);window.temporaryGlass=el;
+  });
+  await page.waitForFunction(()=>document.querySelector('#temporary').dataset.scholaOpticsReady==='surface');
+  await page.evaluate(()=>window.temporaryGlass.remove());
+  await page.waitForFunction(()=>!window.temporaryGlass.hasAttribute('data-schola-optics-host')&&!window.temporaryGlass.querySelector('canvas'));
   await button.click();assert.equal(await page.locator('#count').textContent(),'2');
   await page.getByRole('button',{name:'Griego',exact:true}).click();
   assert.equal(await page.getByRole('button',{name:'Griego',exact:true}).getAttribute('aria-pressed'),'true');
@@ -52,6 +75,11 @@ export async function testPortableGlass(browser){
   assert.equal(await page.locator('canvas').count(),0);
   await button.click();assert.equal(await page.locator('#count').textContent(),'3');
   await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.waitForFunction(()=>window.demoGlass.session.getStatus()==='webgl');
+  await page.emulateMedia({forcedColors:'active'});
+  await page.waitForFunction(()=>window.demoGlass.session.getStatus()==='classic');
+  assert.equal(await page.locator('[data-schola-glass-active],[data-schola-optics-canvas]').count(),0);
+  await page.emulateMedia({forcedColors:'none'});
   await page.waitForFunction(()=>window.demoGlass.session.getStatus()==='webgl');
   await toggle.uncheck();
   await page.waitForFunction(()=>window.demoGlass.session.getStatus()==='classic');

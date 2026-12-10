@@ -472,3 +472,13 @@ html[data-portal-style="glass"] .portal #portal-toast-detail[data-schola-detail-
 
 /* GlassSearch quick: grow only the results, never a transformed input or dialog. */
 html[data-portal-style="glass"] .portal .portal-search-dialog[data-search-growth="opening"] .portal-search-results {overflow:hidden;}
+
+
+/* Respect accessibility even after a valid GPU frame: the adapter removes
+   optical-ready markers before falling back. Keep the existing native layout. */
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+ html[data-portal-style="glass"] .portal :is(.portal-search-sheet,.portal-toast-content,.portal-help-tile > .install-help,.portal-hero-actions[role="toolbar"],.schola-course-trigger) {
+  background:var(--surface);border-color:var(--line);box-shadow:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+ }
+}

@@ -1,4 +1,4 @@
-# ScholaGlass DOM — 0.1.0-alpha.1
+# ScholaGlass DOM — 0.1.0-alpha.2
 
 Paquete local experimental de Liquid Glass UI para webapps HTML/CSS/JavaScript. No depende del portal ScholaClassica, de un CDN, de React, de una API o del almacenamiento de otra aplicación. Se exporta un directorio completo; la app receptora conserva esa copia y su versión, y puede actualizarla cuando se decida. El motor y los shaders vienen del upstream fijado en `upstream.json`; `LICENSE.txt` y los encabezados MIT de Distortion Waves deben distribuirse con él.
 
@@ -33,7 +33,7 @@ El directorio generado contiene módulos JavaScript, estilos, demo, licencia, lo
 </script>
 ```
 
-El paquete no implementa ni sustituye las acciones de los botones, el cambio de filtro, el estado de navegación, el foco de pestañas o la persistencia. Esos comportamientos siguen en el código HTML/JS de la aplicación. La vista del motor es decorativa, `aria-hidden` y sin eventos. Registra un elemento HTML conectado (un contenedor para inputs/selects, no un elemento void). No registres dos veces la misma superficie ni la dejes montada al retirarla del DOM.
+El paquete no implementa ni sustituye las acciones de los botones, el cambio de filtro, el estado de navegación, el foco de pestañas o la persistencia. Esos comportamientos siguen en el código HTML/JS de la aplicación. La vista del motor es decorativa, `aria-hidden` y sin eventos. Registra un elemento HTML conectado (un contenedor para inputs/selects, no un elemento void). El registro es exclusivo incluso en modo clásico; un elemento eliminado del documento se libera automáticamente. Usa igualmente la función de retirada al desmontar un componente. Si lo vuelves a insertar en una tarea posterior, regístralo de nuevo. Moverlo dentro del mismo documento no recrea la lente. No se admiten inputs, selects, textareas ni elementos void como hosts: registra su contenedor.
 
 ## API provisional
 
@@ -51,3 +51,5 @@ Precacha en el service worker **de la propia app** los archivos de `manifest.jso
 Los adaptadores de curso, búsqueda, avisos y panel de actualización de Schola no forman parte de esta primera API: tienen semántica específica de la portada. El paquete permite reutilizar su motor óptico y controles genéricos, no sustituir interfaces complejas automáticamente.
 
 Estado: experimental. Validar visualmente con los fondos, tipografías, tamaños, accesibilidad y rendimiento de cada app antes de activar por defecto.
+
+Las superficies se limitan a 6,5 millones de píxeles físicos (incluidos márgenes) y 4096 por lado; un panel muy grande conserva CSS sin crear una textura excesiva. Al reducir su tamaño puede recuperar WebGL. El límite es deliberadamente conservador para iPad; no cambia el contenido ni el tamaño del panel.

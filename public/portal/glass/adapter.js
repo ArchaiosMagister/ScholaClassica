@@ -8,8 +8,9 @@ import {mountCoursePopup} from './course-popup.js';
    literalmente en vendor/liquid-glass, sin React ni modificación del shader. */
 const root=document.documentElement;
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
+const accessible=['(prefers-reduced-transparency: reduce)','(prefers-contrast: more)','(forced-colors: active)'].map(q=>matchMedia(q));
 let records=[],generation=0,modules,failed=false;
-const wantsOptics=()=>root.dataset.portalStyle==='glass'&&!motion.matches&&!failed;
+const wantsOptics=()=>root.dataset.portalStyle==='glass'&&!motion.matches&&!accessible.some(q=>q.matches)&&!failed;
 const reset=()=>{
   for(const record of records.splice(0))record.dispose();
   delete root.dataset.portalOptics;
@@ -75,5 +76,5 @@ async function sync(){
   }catch{fallback();}
 }
 new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-portal-style']});
-motion.addEventListener('change',sync);
+for(const query of [motion,...accessible])query.addEventListener('change',sync);
 sync();

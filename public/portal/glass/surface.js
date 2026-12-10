@@ -1,5 +1,12 @@
 /* Shared DOM optical surface. Uses the pinned upstream shaders and springs.
    No application routes, storage, or academic data. Browser, same document. */
+// Bound device pixels before allocating the engine's framebuffers. This is
+// independent of the app's layout; oversized surfaces retain CSS and controls.
+export function fitsGlassTexture(width,height,dpr=1){
+  const scale=Math.min(2,Math.max(1,dpr||1));
+  const w=Math.ceil(width*scale),h=Math.ceil(height*scale);
+  return w>=2&&h>=2&&w<=4096&&h<=4096&&w*h<=6500000;
+}
 export function mountGlassSurface(host,kind,engine,api,snapshot,options={}){
   const root=host.ownerDocument.documentElement;
   const {action=false,onFailure=()=>{},onReady=()=>{},captureRoot=host.ownerDocument.body,
@@ -82,13 +89,13 @@ export function mountGlassSurface(host,kind,engine,api,snapshot,options={}){
       const rect=host.getBoundingClientRect();
       if(refresh){w=host.offsetWidth;h=host.offsetHeight;}
       if(w<2||h<2||tabs&&!target)return null;
-      // Una ayuda muy larga en un móvil no necesita un framebuffer enorme:
-      // conserva el cristal CSS legible y recupera la lente al encogerse.
-      if(accordion&&h>Math.min(1100,innerHeight*1.5)){
+      // Conservar el respaldo CSS en paneles grandes; contabilizar también
+      // el margen de sombra/elasticidad y la densidad real del framebuffer.
+      if(!fitsGlassTexture(w+28,h+48,window.devicePixelRatio)||accordion&&h>Math.min(1100,innerHeight*1.5)){
         ready=false;delete host.dataset.scholaOpticsReady;
         canvas.style.visibility='hidden';return null;
       }
-      if(accordion)canvas.style.removeProperty('visibility');
+      if(canvas.style.visibility==='hidden')canvas.style.removeProperty('visibility');
       // Reservar sombra y elasticidad sin producir scroll horizontal a 320 px.
       const padX=Math.max(0,Math.min(14,Math.floor(rect.left),Math.floor(innerWidth-rect.right)));
       const padY=Math.max(0,Math.min(12,Math.floor(rect.top+scrollY)));

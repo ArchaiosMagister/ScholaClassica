@@ -2,6 +2,8 @@ import {mountGlassSurface} from './surface.js';
 
 /* A local, app-owned session. No shared storage, network service or routing. */
 const KINDS=new Set(['button','button-group','navigation','control','panel','tabs','filters']);
+const owners=new WeakMap();
+const INVALID_HOST='area,base,br,col,embed,hr,img,input,link,meta,param,source,track,wbr,select,textarea,option,optgroup';
 const defaultLoad=()=>Promise.all([import('./engine.js'),import('./dom-snapshot.js')]);
 export function createGlassSession({enabled=false,onStatus=()=>{},load=defaultLoad,mount=mountGlassSurface}={}){
   const root=document.documentElement;
@@ -15,6 +17,17 @@ export function createGlassSession({enabled=false,onStatus=()=>{},load=defaultLo
   function unmount(record){
     const surface=record.surface;record.surface=null;record.ready=false;
     if(surface)surface.dispose();
+  }
+  function forget(host,record){
+    unmount(record);delete host.dataset.scholaGlassActive;records.delete(host);
+    if(owners.get(host)===record)owners.delete(host);
+  }
+  function prune(){
+    let changed=false;
+    for(const [host,record] of records){
+      if(!host.isConnected||host.ownerDocument!==document){forget(host,record);changed=true;}
+    }
+    return changed;
   }
   function clear(css){
     for(const [host,record] of records){
@@ -32,9 +45,7 @@ export function createGlassSession({enabled=false,onStatus=()=>{},load=defaultLo
   async function reconcile(){
     const ticket=++revision;
     if(disposed)return;
-    for(const [host,record] of records){
-      if(!host.isConnected){unmount(record);delete host.dataset.scholaGlassActive;records.delete(host);}
-    }
+    prune();
     if(!allows()||!records.size){clear(false);report('classic');return;}
     for(const [host,record] of records)host.dataset.scholaGlassActive=record.kind;
     if(failed||motion.matches||!window.ResizeObserver||!window.IntersectionObserver){clear(true);report('fallback');return;}
@@ -65,13 +76,14 @@ export function createGlassSession({enabled=false,onStatus=()=>{},load=defaultLo
   function register(host,kind='button',options={}){
     if(disposed)throw Error('Glass session disposed');
     if(!(host instanceof HTMLElement)||host.ownerDocument!==document||!host.isConnected)throw Error('Register a connected HTML element in this document');
+    if(host.matches(INVALID_HOST))throw Error('Register a container, not a native input or void element');
     if(!KINDS.has(kind))throw Error('Unknown surface: '+kind);
-    if(records.has(host)||host.hasAttribute('data-schola-optics-host')||host.hasAttribute('data-schola-glass-active'))throw Error('Surface already registered');
-    const record={kind,options,surface:null,ready:false};records.set(host,record);
+    if(owners.has(host)||host.hasAttribute('data-schola-optics-host')||host.hasAttribute('data-schola-glass-active'))throw Error('Surface already registered');
+    const record={kind,options,surface:null,ready:false};records.set(host,record);owners.set(host,record);
     void reconcile();
     return ()=>{
       if(records.get(host)!==record)return;
-      unmount(record);delete host.dataset.scholaGlassActive;records.delete(host);void reconcile();
+      forget(host,record);void reconcile();
     };
   }
   for(const query of [motion,...accessible])query.addEventListener('change',()=>void reconcile(),{signal});
@@ -79,9 +91,15 @@ export function createGlassSession({enabled=false,onStatus=()=>{},load=defaultLo
     for(const record of records.values())record.surface?.invalidate();
   });
   observer.observe(root,{attributes:true,attributeFilter:['data-theme','class']});
+  // Batch DOM removals; moving a still-connected host does not recreate its lens.
+  const removals=new MutationObserver(changes=>{
+    if(changes.some(change=>change.removedNodes.length)&&prune())void reconcile();
+  });
+  removals.observe(root,{subtree:true,childList:true});
   void reconcile();
   return Object.freeze({register,setEnabled(value){if(disposed)return;requested=Boolean(value);void reconcile();},
     getStatus:()=>status,invalidate(){for(const record of records.values())record.surface?.invalidate();},
-    dispose(){if(disposed)return;disposed=true;revision++;controller.abort();observer.disconnect();clear(false);records.clear();report('disposed');}
+    dispose(){if(disposed)return;disposed=true;revision++;controller.abort();observer.disconnect();removals.disconnect();
+      for(const [host,record] of records)forget(host,record);report('disposed');}
   });
 }
