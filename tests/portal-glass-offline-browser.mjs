@@ -11,7 +11,7 @@ import {exportGlassPackage} from '../scripts/export-liquid-glass.mjs';
 export function makeOfflineWorker({name,version,paths}){
  assert.match(name,/^[a-z0-9-]+$/);
  assert.match(version,/^[a-f0-9]{64}$/);
- assert.ok(paths.length&&paths.every(p=>/^\.\/(?:vendor\/glass\/)?[a-z0-9.-]+$/.test(p)&&!p.includes('..')));
+ assert.ok(paths.length&&paths.every(p=>/^\.\/(?:vendor\/glass\/)?[A-Za-z0-9.-]+$/.test(p)&&!p.includes('..')));
  const prefix='glass-integration-'+name+'-',cache=prefix+version;
  return 'const PREFIX='+JSON.stringify(prefix)+',CACHE='+JSON.stringify(cache)+',FILES='+JSON.stringify(paths)+';\n'+
   "self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting())));\n"+
@@ -42,7 +42,7 @@ export async function testPortableOffline(browser){
     const pathname=new URL(req.url,'http://127.0.0.1').pathname;
     const direct=pages.get(pathname);
     if(direct){onlineRequests++;res.writeHead(200,{'content-type':direct.type,'cache-control':'no-store'});res.end(direct.body);return;}
-    const match=pathname.match(/^\/[ab]\/vendor\/glass\/([a-z0-9.-]+)$/);
+    const match=pathname.match(/^\/[ab]\/vendor\/glass\/([A-Za-z0-9.-]+)$/);
     if(match&&(names.has(match[1])||match[1]==='manifest.json')){
      const bytes=await readFile(join(path,match[1]));onlineRequests++;
      res.writeHead(200,{'content-type':types[extname(match[1])]||'application/octet-stream','cache-control':'no-store'});res.end(bytes);return;
@@ -79,6 +79,7 @@ export async function testPortableOffline(browser){
   const before=onlineRequests;
   await context.setOffline(true);
   for(const page of [a,b]){
+   await page.bringToFront();
    await page.reload({waitUntil:'load'});
    await page.waitForFunction(()=>window.demoGlass?.session.getStatus()==='classic');
    await page.locator('#enable').check();
@@ -94,7 +95,7 @@ export async function testPortableOffline(browser){
    assert.equal(await page.getByRole('button',{name:'Latín',exact:true}).getAttribute('aria-pressed'),'true');
    // Sweep and its dependencies are independently cached, even if not used.
    const sweep=await page.evaluate(async()=>{
-    const api=await import('./vendor/glass/index.js');
+    const api=await import(new URL('./vendor/glass/index.js',location.href).href);
     return typeof (await api.loadGlassSweep()).sweepPage;
    });
    assert.equal(sweep,'function');

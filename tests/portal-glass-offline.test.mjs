@@ -12,7 +12,7 @@ test('worker de ensayo: recursos locales, aislamiento de ámbitos y versiones',a
   delete:async name=>{deleted.push(name);return true;}};
  const self={location:{origin:'https://test.local'},registration:{scope:'https://test.local/a/'},
   addEventListener:(type,fn)=>handlers[type]=fn,skipWaiting:async()=>{},clients:{claim:async()=>claimed.push(true)}};
- const files=['./index.html','./vendor/glass/engine.js'];
+ const files=['./index.html','./vendor/glass/engine.js','./vendor/glass/LICENSE.txt','./vendor/glass/manifest.json'];
  const source=makeOfflineWorker({name:'a',version,paths:files});
  runInNewContext(source,{self,caches,URL,fetch:()=>{throw Error('Network fallback unexpected');}});
  const fire=async type=>{let pending;handlers[type]({waitUntil:promise=>pending=promise});await pending;};
