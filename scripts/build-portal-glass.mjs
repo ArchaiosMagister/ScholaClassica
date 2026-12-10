@@ -11,12 +11,20 @@ export async function buildPortalGlass(out,root){
   const target=join(out,'portal/glass');
   const lock=JSON.parse(await readFile(join(source,'upstream.json'),'utf8'));
   await mkdir(target,{recursive:true});
+  const modules=new Set(lock.files.filter(e=>e.name.endsWith('.ts')).map(e=>e.name.slice(0,-3)));
   for(const entry of lock.files){
     const data=await readFile(join(source,entry.name));
     const blob=createHash('sha1').update('blob '+data.length+'\0').update(data).digest('hex');
     assert.equal(blob,entry.gitBlob,'Fuente Liquid Glass alterada: '+entry.name);
     if(entry.name.endsWith('.ts')){
-      const js=stripTypeScriptTypes(data.toString('utf8'),{mode:'transform'});
+      // Only resolve local static ESM specifiers to their compiled extension.
+      // Original source bytes and all shader/physics constants stay untouched.
+      const js=stripTypeScriptTypes(data.toString('utf8'),{mode:'transform'})
+        .replace(/^(import\s+[^\n;]+?\s+from\s+['"])(\.\/([^'"\n]+))(['"])/gm,
+          (_all,head,spec,name,quote)=>{
+            assert.ok(modules.has(name),'Importación Liquid Glass no fijada: '+name);
+            return head+spec+'.js'+quote;
+          });
       await writeFile(join(target,entry.name.replace(/\.ts$/,'.js')),js);
     }else if(entry.name==='LICENSE'){
       await writeFile(join(target,'LICENSE.txt'),data);
