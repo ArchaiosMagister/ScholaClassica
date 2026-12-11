@@ -99,10 +99,16 @@ try{
          await page.setViewportSize({width,height:844});
          await page.waitForFunction(()=>document.querySelector('header .topnav')?.hasAttribute('data-schola-module-rim'));
          const fit=await page.locator('header .topnav .study-tab').evaluateAll(nodes=>nodes.map(node=>{
-           const box=node.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(node);
-           return {width:box.width,height:box.height,fit:[...range.getClientRects()].every(r=>r.left>=box.left-1&&r.right<=box.right+1&&r.top>=box.top-1&&r.bottom<=box.bottom+1)};
+           const box=node.getBoundingClientRect(),walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT),rects=[];
+           // Only authored label glyphs; the absolute optical canvas is
+           // intentionally larger than the button and isn't text.
+           for(let text=walker.nextNode();text;text=walker.nextNode()){
+             if(!text.textContent.trim()||text.parentElement.closest('[aria-hidden="true"],[data-schola-optics-canvas]'))continue;
+             const range=document.createRange();range.selectNodeContents(text);rects.push(...range.getClientRects());
+           }
+           return {width:box.width,height:box.height,fit:rects.length>0&&rects.every(r=>r.left>=box.left-1&&r.right<=box.right+1&&r.top>=box.top-1&&r.bottom<=box.bottom+1)};
          }));
-         assert.ok(fit.length===3&&fit.every(x=>x.fit&&x.height>=44),name+' '+width+' '+JSON.stringify(fit));
+         assert.ok(fit.length===3&&fit.every(x=>x.fit&&x.height>=44)&&Math.max(...fit.map(x=>x.height))-Math.min(...fit.map(x=>x.height))<1,name+' '+width+' '+JSON.stringify(fit));
          await capture(route,'phone-'+width);
        }
        await page.setViewportSize({width:390,height:844});

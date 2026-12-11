@@ -88,7 +88,7 @@
  /* Keep the native study tabs readable down to 320 CSS pixels. The
     longest label can wrap rather than being clipped by equal-width pills. */
  @media(max-width:620px){
-   html[data-module-style="glass"] header .topnav{min-width:0;max-width:100%;width:100%;gap:5px}
+   html[data-module-style="glass"] header .topnav{min-width:0;max-width:100%;width:100%;gap:5px;align-items:stretch}
    html[data-module-style="glass"] header .topnav .study-tab{
      flex:1 1 0;min-width:0;min-height:44px;
      padding:8px 5px;font-size:clamp(12px,3.55vw,15px);
