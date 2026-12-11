@@ -5,7 +5,7 @@ import {join,resolve} from 'node:path';
 import {MODULE_GLASS_FILES,GLASS_MODULES} from '../scripts/build-module-glass.mjs';
 import {readStyle,wantsGlass,cardFrames,faceFrames,accordionEasing,selectionEasing,localSelectionBox,checkFrames,parseComputedColor,contrastRatio,safeOpticalOpacity,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
 import {stepSpring,SPRINGS} from '../dist/apps/etymologicon/schola-glass/engine.js';
-import {glassCardMaterial} from '../dist/apps/etymologicon/schola-glass/surface.js';
+import {glassCardMaterial,readCardCorners} from '../dist/apps/etymologicon/schola-glass/surface.js';
 const dist=resolve(import.meta.dirname,'../dist');
 const read=path=>readFile(join(dist,path),'utf8');
 test('un estilo compartido, reversible y accesible, independiente de los datos',()=>{
@@ -135,4 +135,11 @@ test('only module cards request the radial glass material',async()=>{
   const js=await read('apps/etymologicon/schola-glass/client.js'),css=await read('apps/etymologicon/schola-glass/module.css');
   assert.match(js,/cardMaterial:kind==='card'/);
   assert.match(css,/0 16\.5px 36px rgb\(0 0 0 \/ \.08\),0 26\.4px 55\.9px/);
+});
+
+test('native card corner radii retain order, zero and bounded geometry',()=>{
+ const css={borderTopLeftRadius:'12px',borderTopRightRadius:'20px',borderBottomRightRadius:'24px',borderBottomLeftRadius:'16px'};
+ assert.deepEqual(readCardCorners(css,240,120,12),[12,20,24,16]);
+ assert.deepEqual(readCardCorners({...css,borderTopLeftRadius:'0px',borderTopRightRadius:'80px',borderBottomRightRadius:'50%',borderBottomLeftRadius:'30px 8px'},240,120,12),[0,60,60,8]);
+ assert.deepEqual(readCardCorners({},240,120,10),[10,10,10,10]);
 });
