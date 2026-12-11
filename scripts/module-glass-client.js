@@ -106,9 +106,9 @@ const ACCORDIONS=Object.freeze({
   'evolucion-fonetica':'details.rule-reference'
 });
 // Chromium screenshots show native header labels can disappear beneath
-// a canvas when the theme changes. These two commands keep the CSS finish
-// and native semantics, rather than trading a legible label for GPU optics.
-export const CSS_ONLY_COMMANDS='#refresh-app,#open-report';
+// a canvas when the theme changes. Keep the two header commands and both
+// preverbial mode links CSS-only; native ink and hit areas always win.
+export const CSS_ONLY_COMMANDS='#refresh-app,#open-report,.preverbial-modes>a';
 const ACCORDION_SPRING=Object.freeze({omega:Math.sqrt(300),zeta:20/(2*Math.sqrt(300))});
 export const TOAST_ARRIVE=Object.freeze({omega:16,zeta:.6});
 // GlassDialog IN, upstream bd3f621, glass-dialog.tsx. The native modal's

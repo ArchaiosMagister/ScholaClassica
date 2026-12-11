@@ -103,12 +103,13 @@ try{
    // missing labels in the Chromium tablet captures. DOM text and computed
    // color alone do not prove that the browser actually paints the ink.
    const auditHeaderInk=async(route)=>{
-     const selector=route.startsWith('evolucion-fonetica/')?'#refresh-app':route.startsWith('repaso-gramatica/')?'#open-report':'';
+     const selector=route.startsWith('evolucion-fonetica/')?'#refresh-app':route.startsWith('repaso-gramatica/')?'#open-report':route.startsWith('modificacion-preverbial/')?'.preverbial-modes>a:not([aria-current])':'';
      if(!selector)return;
      const button=page.locator(selector);
      await page.waitForFunction(s=>{const n=document.querySelector(s);return n?.hasAttribute('data-schola-module-finish')&&!n.querySelector('[data-schola-optics-canvas]');},selector);
      const state=await button.evaluate(n=>({label:n.textContent.trim(),ink:getComputedStyle(n).color,fill:getComputedStyle(n).backgroundColor,canvas:!!n.querySelector('canvas'),disabled:n.disabled}));
      assert.ok(state.label&&!state.canvas&&!state.disabled,name+' '+route+' '+JSON.stringify(state));
+     if(route.startsWith('modificacion-preverbial/'))assert.equal(state.label,route.endsWith('estudio.html')?'Practicar':'Estudiar');
      const screenshot=await button.screenshot({animations:'disabled'});
      const glyphs=await page.evaluate(async encoded=>{
        const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
@@ -145,7 +146,7 @@ try{
          assert.ok(contrast.ratio>=4.5&&contrast.opacity==='1'&&contrast.href.startsWith('https://github.com/'),name+' Appendix '+value+' '+JSON.stringify(contrast));
        }
        assert.equal(await page.locator('#schola-module-style').inputValue(),'glass');
-       await capture(route,'ipad-'+value);
+       await capture(route,route.endsWith('modificacion-preverbial/estudio.html')?'study-ipad-'+value:'ipad-'+value);
      }
      await themePicker.selectOption('light');
      await page.waitForFunction(()=>document.documentElement.dataset.theme==='light');
@@ -201,6 +202,10 @@ try{
    await page.locator('#practice-tab').click();
    await page.waitForFunction(()=>document.querySelector('#practice-tab').getAttribute('aria-pressed')==='true');
    await verify('latinismos/práctica');
+   await page.setViewportSize({width:834,height:1194});
+   await page.goto(base+'apps/modificacion-preverbial/estudio.html');
+   await verify('modificacion-preverbial/estudio.html');
+   await checkTheme('modificacion-preverbial/estudio.html');
    // Exercise the real native actions, not a mock flip or a replacement button.
    await page.setViewportSize({width:834,height:1194});
    const recordMotion=async()=>{

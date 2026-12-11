@@ -166,7 +166,7 @@ test('the original PULL spring deforms only eligible optical button lenses',()=>
 });
 
 test('header update and reporting commands keep their native ink and CSS finish',async()=>{
- assert.equal(CSS_ONLY_COMMANDS,'#refresh-app,#open-report');
+ assert.equal(CSS_ONLY_COMMANDS,'#refresh-app,#open-report,.preverbial-modes>a');
  const header={matches:s=>s===CSS_ONLY_COMMANDS||s==='button,a[href]',closest:()=>null};
  assert.equal(allowsOpticalPull(header,'button'),false);
  const js=await read('apps/evolucion-fonetica/schola-glass/client.js');
