@@ -152,7 +152,7 @@ test('the original PULL spring deforms only eligible optical button lenses',()=>
  assert.equal(gel.move(1,100,20),true);step(44,44);
  const drawn=gel.shape(44,44);
  assert.ok(drawn.x>1&&drawn.x<PULL.smallReach+44*PULL.smallReachPerPx&&drawn.sx>1&&drawn.sy<1);
- gel.release(1);step(44,44);
+ assert.equal(gel.release(2),false);assert.equal(gel.release(1),true);assert.equal(gel.release(1),false);step(44,44);
  assert.deepEqual(gel.shape(44,44),{x:0,y:0,sx:1,sy:1});
  gel.begin(1,20,20,{left:0,top:0,width:200,height:44});gel.move(1,100,20);step(200,44);
  assert.deepEqual(gel.shape(200,44),{x:0,y:0,sx:1,sy:1});
