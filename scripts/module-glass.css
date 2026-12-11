@@ -105,6 +105,14 @@
    }
    @keyframes schola-local-sweep{from{background-position:100% 0}to{background-position:0 0}}
  }
+ /* Appendix's Valencian reporting link has no --surface variable in
+    its native theme. Keep its fixed geometry and link, but use the
+    actual paper/ink palette instead of the white fallback in OLED. */
+ html[data-module-style="glass"] .val-error-report{
+   background:var(--paper,#f6f7f3);color:var(--ink,#25334a);
+   border-color:var(--line,#cdd5ce);opacity:1;
+   box-shadow:inset 0 1px 0 rgb(255 255 255 / .15),0 3px 12px rgb(0 0 0 / .15);
+ }
  /* Configuration and study tools, not answer controls. These materials
     preserve native colors and typography; they remain on when GPU is off. */
  html[data-module-style="glass"]{
