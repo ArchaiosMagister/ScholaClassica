@@ -99,6 +99,26 @@ const UI_RULES=Object.freeze({
 });
 export const MAX_UI_DECORATIONS=48;
 const UI_CURVE='--schola-ui-spring';
+const SWITCH_CURVE='--schola-switch-spring';
+// Boolean settings only. A unit, academic response, or multi-selection
+// checkbox must retain its authored checkbox appearance and semantics.
+export const SWITCH_TARGETS=Object.freeze({
+  vocabulario:'label.check>input#errors[type="checkbox"]',
+  'repaso-gramatica':'label.check>input:is(#errors,#include-imported,#include-online)[type="checkbox"]',
+  latinismos:'label.check>input#errors[type="checkbox"]'
+});
+// Switch upstream bd3f621, default knobBounce=.3. Use the same position
+// spring for the existing single painted knob; no new drag or click logic.
+export const SWITCH_SPRING=Object.freeze({omega:15,zeta:.7});
+export const SWITCH_MS=650;
+export function switchCurve(step,count=33){
+ const state={x:0,v:0},samples=[];
+ for(let i=0;i<count;i++){
+  samples.push(state.x.toFixed(5));step(state,1,SWITCH_SPRING,(SWITCH_MS/1000)/(count-1));
+ }
+ samples.push('1');return 'linear('+samples.join(',')+')';
+}
+
 const ACCORDIONS=Object.freeze({
   gramatica:'details.lesson',
   etymologicon:'details.lexicon-group,details.progress-details,details.unit-progress,details.progress-management,details.lexicon-method',
@@ -260,11 +280,13 @@ export function collectModuleUI(doc,moduleId){
       if(!(node instanceof HTMLElement)||node.closest('table,[contenteditable="true"],.answer-grid,.choices,.grammar-choices,.matching-columns,.virtual-keyboard,.greek-keyboard'))continue;
       if(kind==='field'&&!node.matches('select,input[type="search"]'))continue;
       if(kind==='check'&&!node.matches('input[type="checkbox"],input[type="radio"]'))continue;
+      if(kind==='switch'&&!node.matches('input[type="checkbox"]'))continue;
+      if(kind==='check'&&result.get(node)==='switch')continue;
       result.set(node,kind);
     }
   };
   add('#schola-module-style,.schola-navigation select','field');
-  add(rules.fields,'field');add(rules.checks,'check');add(rules.panels,'panel');add(rules.notices,'notice');
+  add(rules.fields,'field');add(SWITCH_TARGETS[moduleId],'switch');add(rules.checks,'check');add(rules.panels,'panel');add(rules.notices,'notice');
   return result;
 }
 export function collectModuleSurfaces(doc,moduleId){
@@ -711,9 +733,11 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   }
   function springUI(){
     if(uiCurveReady||!engineModule)return;
-    uiCurveSaved=rememberVars(root,[UI_CURVE]);
+    uiCurveSaved=rememberVars(root,[UI_CURVE,SWITCH_CURVE]);
     const curve=selectionEasing(engineModule.stepSpring,engineModule.SPRINGS.press);
     if(CSS.supports('animation-timing-function',curve))root.style.setProperty(UI_CURVE,curve);
+    const knob=switchCurve(engineModule.stepSpring);
+    if(CSS.supports('transition-timing-function',knob))root.style.setProperty(SWITCH_CURVE,knob);
     uiCurveReady=true;
   }
   function configChange(event){
