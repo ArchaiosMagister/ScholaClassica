@@ -222,7 +222,7 @@ export function collectModuleSurfaces(doc,moduleId){
   return candidates;
 }
 const visibleRect=host=>{
-  if(!host.isConnected||host.closest('[hidden],[inert]'))return null;
+  if(!host?.isConnected||host.closest('[hidden],[inert]'))return null;
   const r=host.getBoundingClientRect(),s=getComputedStyle(host);
   return r.width>=2&&r.height>=2&&r.bottom>0&&r.right>0&&r.left<innerWidth&&r.top<innerHeight&&s.visibility!=='hidden'&&s.display!=='none'?r:null;
 };
@@ -239,14 +239,18 @@ function backdropColor(element,dark){
 // sRGB. This prevents a light lens from washing out white navigation labels.
 export function parseComputedColor(value){
   if(value==='transparent')return [0,0,0,0];
-  const m=/^rgba?\(([^)]+)\)$/.exec(String(value).trim());
-  if(!m)return null;
-  const parts=m[1].trim().split(/[\s,\/]+/).filter(Boolean);
-  if(parts.length<3||parts.length>4)return null;
-  const num=(v,max)=>v.endsWith('%')?parseFloat(v)*max/100:Number(v);
-  const a=parts.length===4?num(parts[3],1):1;
-  const values=[...parts.slice(0,3).map(v=>num(v,255)),a];
-  return values.every(Number.isFinite)&&values.slice(0,3).every(x=>x>=0&&x<=255)&&a>=0&&a<=1?values:null;
+  const match=/^(rgba?|color)\(([^)]+)\)$/i.exec(String(value).trim());if(!match)return null;
+  let body=match[2].trim(),scale=1;
+  if(match[1].toLowerCase()==='color'){
+    if(!/^srgb\s+/i.test(body))return null;
+    body=body.replace(/^srgb\s+/i,'');scale=255;
+  }
+  const parts=body.split(/[\s,\/]+/).filter(Boolean);
+  if(parts.length!==3&&parts.length!==4)return null;
+  const component=(v,limit)=>v.endsWith('%')?Number(v.slice(0,-1))*limit/100:Number(v);
+  const channels=parts.slice(0,3).map(v=>component(v,scale===255?1:255)*scale);
+  const alpha=parts.length===4?component(parts[3],1):1;
+  return channels.every(v=>Number.isFinite(v)&&v>=0&&v<=255)&&Number.isFinite(alpha)&&alpha>=0&&alpha<=1?[...channels,alpha]:null;
 }
 export function contrastRatio(a,b){
   const light=rgb=>rgb.slice(0,3).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
@@ -282,7 +286,7 @@ function solidBackdrop(node,theme){
   return base;
 }
 function surfaceOpacity(host,kind,theme){
-  const labels=kind==='filters'?[...host.querySelectorAll('button[aria-pressed]')]:
+  const labels=kind==='filters'?[...host.querySelectorAll('button,a[href]')]:
     kind==='card'?[host,...host.querySelectorAll('h2,h3,h4,p,strong,small,a,span')].slice(0,14):[host];
   let opacity=kind==='card'?.52:.72;
   for(const label of labels){
@@ -437,6 +441,9 @@ export function mountModuleGlass({doc=document,moduleId}={}){
         finishResize?.observe(host);finishResize?.observe(selected);
       }
       const item=finishes.get(host);
+      // A native group may keep its container but replace the children.
+      // Restore only the inert decoration, never the application's controls.
+      if(item.clip.parentElement!==host){delete host.dataset.scholaModuleRimSlide;host.append(item.clip);}
       const box=localSelectionBox(host.getBoundingClientRect(),selected.getBoundingClientRect(),host);
       if(!box){removeFinish(host);continue;}
       groups.push(host);
@@ -684,7 +691,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     }
   }
   function register(host,kind,opacity){
-    const selected=kind==='filters'?host.querySelector('button[aria-pressed="true"]'):host;
+    const selected=kind==='filters'?selectedFilter(host):host;
     const dark=root.dataset.theme!=='light';
     const face=backdropColor(selected||host,dark);
     const neutral=backdropColor(host,dark);
@@ -694,7 +701,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     if(getComputedStyle(host).position==='static')host.dataset.scholaModuleStatic='';
     try{
       const stop=session.register(host,kind==='card'?'panel':kind,{
-        captureRoot:captureRoot(host),
+        captureRoot:captureRoot(host),filterLinks:kind==='filters',
         theme:()=>root.dataset.theme||'light',
         palette:{lightNeutral:neutral,darkNeutral:neutral,lightAccent:face,darkAccent:face,
           lightBorder:'#7b9788',darkBorder:'#b8cbd0'}
@@ -740,7 +747,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
       // Never prepend a canvas to a disclosure, whose native summary must
       // remain its first control. Its shell and header keep CSS + springs.
       if(host.matches('details,summary')||host.querySelector(INPUTS)||hasMotion(host)||rect.height>500||rect.width*rect.height>280000)continue;
-      if(kind==='filters'&&!selectedFilter(host)?.matches('button'))continue;
+      if(kind==='filters'&&!visibleRect(selectedFilter(host)))continue;
       if(kind==='card'&&cards>=MAX_CARDS)continue;
       if(selected.some(x=>x.host.contains(host)||host.contains(x.host)))continue;
       if([...animations.keys()].some(node=>host.contains(node)))continue;
@@ -754,6 +761,9 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     session??=createGlassSession({onStatus:report});
     const oldSize=records.size;
     for(const {host,kind,opacity} of selected){
+      // A native innerHTML/replaceChildren refresh can remove the canvas
+      // while retaining its host. Recreate that surface through its owner.
+      if(records.has(host)&&host.hasAttribute('data-schola-optics-host')&&!host.querySelector(':scope > [data-schola-optics-canvas]'))release(host);
       const record=records.get(host);
       if(!record)register(host,kind,opacity);
       else if(Math.abs(record.opacity-opacity)>.01){record.opacity=opacity;host.style.setProperty('--schola-module-optical-opacity',String(opacity));}

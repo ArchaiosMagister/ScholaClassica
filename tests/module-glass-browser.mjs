@@ -286,6 +286,42 @@ try{
    // The native button remains clickable while its outline is travelling.
    await study.click();
    assert.equal(await study.getAttribute('aria-pressed'),'true');
+   // Rebuild the native group's children without replacing the container.
+   // The adapter must restore its single inert contour without touching the controls.
+   await group.evaluate(node=>node.replaceChildren(...node.querySelectorAll('button')));
+   await page.waitForFunction(()=>document.querySelectorAll('.mode-nav > [data-schola-rim-clip]').length===1);
+   assert.equal(await study.getAttribute('aria-pressed'),'true');
+   assert.equal(await practice.getAttribute('aria-pressed'),'false');
+
+   // Exercise the same compiled surface with native links and a recording
+   // engine. It must follow their actual geometry, never duplicate labels,
+   // and hide its old lens if the selection becomes ambiguous.
+   const links=await page.evaluate(async()=>{
+     const {mountGlassSurface}=await import('../latinismos/schola-glass/surface.js');
+     const api=await import('../latinismos/schola-glass/engine.js');
+     const nav=document.createElement('nav'),a=document.createElement('a'),b=document.createElement('a');
+     Object.assign(nav.style,{position:'fixed',left:'20px',top:'20px',display:'flex',gap:'12px',zIndex:'9999',background:'#fff',color:'#123'});
+     for(const [link,label] of [[a,'Inicio'],[b,'Estudio']]){link.href='#'+label;link.textContent=label;Object.assign(link.style,{display:'block',padding:'12px 20px'});nav.append(link);}
+     a.setAttribute('aria-current','page');document.body.append(nav);
+     let view,skip;
+     const engine={resolveColor:()=>[245,245,245,1],add:v=>{view=v;},remove(){},wake(){},light(){}};
+     const snapshot={drawAround(_ctx,_root,_box,_reach,options){skip=options.skip;},drawDom(){}};
+     const mounted=mountGlassSurface(nav,'filters',engine,api,snapshot,{filterLinks:true,captureRoot:nav,theme:()=> 'light'});
+     if(!mounted)throw Error('link lens not mounted');
+     const center=el=>{const r=el.getBoundingClientRect();return r.left+r.width/2;};
+     try{
+       const first=view.lens(true);first.reflection.paint(document.createElement('canvas').getContext('2d'),0);
+       const exclusions=skip(a)&&skip(b)&&!skip(nav);
+       const initial=Math.abs(first.screenX-center(a))<1;
+       a.removeAttribute('aria-current');b.setAttribute('aria-current','page');
+       await new Promise(resolve=>requestAnimationFrame(resolve));view.step(.016,true);
+       const second=view.lens(true),switched=!!second&&Math.abs(second.screenX-center(b))<1;
+       a.setAttribute('aria-current','page');await new Promise(resolve=>requestAnimationFrame(resolve));
+       const ambiguous=view.lens(true)===null&&nav.querySelector('canvas').style.visibility==='hidden';
+       return {initial,switched,ambiguous,exclusions};
+     }finally{mounted.dispose();nav.remove();}
+   });
+   assert.deepEqual(links,{initial:true,switched:true,ambiguous:true,exclusions:true},name);
    const search=page.locator('#search');
    await search.focus();
    await search.fill('a');

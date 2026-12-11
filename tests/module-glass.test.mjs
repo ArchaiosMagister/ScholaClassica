@@ -95,6 +95,10 @@ test('la opacidad del cristal no reduce el contraste de la tinta por debajo de 4
   assert.equal(safeOpticalOpacity(null,[255,255,255,1]),0);
   assert.deepEqual(parseComputedColor('rgba(10,20,30,.5)'),[10,20,30,.5]);
   assert.deepEqual(parseComputedColor('rgb(100% 0% 50% / 25%)'),[255,0,127.5,.25]);
+  assert.deepEqual(parseComputedColor('color(srgb 0.8 0.4 1 / 50%)'),[204,102,255,.5]);
+  assert.deepEqual(parseComputedColor('color(srgb 100% 0% 50%)'),[255,0,127.5,1]);
+  for(const invalid of ['color(display-p3 1 1 1)','color(srgb 1.1 0 0)','rgb(0 0)','rgba(0 0 0 / 2)'])assert.equal(parseComputedColor(invalid),null);
+  assert.ok(safeOpticalOpacity(parseComputedColor('rgb(32,61,55)'),parseComputedColor('color(srgb .98 .98 .96)'))>0);
 });
 test('la capa óptica no elimina el fondo ni el color de la selección nativa',async()=>{
   const css=await read('apps/etymologicon/schola-glass/module.css');

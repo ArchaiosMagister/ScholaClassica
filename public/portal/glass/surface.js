@@ -11,7 +11,7 @@ export function mountGlassSurface(host,kind,engine,api,snapshot,options={}){
   const root=host.ownerDocument.documentElement;
   const {action=false,onFailure=()=>{},onReady=()=>{},captureRoot=host.ownerDocument.body,
     theme=()=>root.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),
-    palette={}}=options;
+    palette={},filterLinks=false}=options;
   const {stepSpring,SPRINGS,clamp,lerp,smooth,DESIGN_HEIGHT,surfaceColorOf,rgbCss}=api;
   const {drawDom,drawAround}=snapshot;
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
@@ -34,7 +34,13 @@ export function mountGlassSurface(host,kind,engine,api,snapshot,options={}){
   const repaint=()=>{if(!disposed){paintKey='';view.repaint=true;engine.wake();}};
   const measureTabs=(snap=false)=>{
     if(!tabs)return;
-    const selected=host.querySelector(filters?'button[aria-pressed="true"]':'[role="tab"][aria-selected="true"]');
+    const selector=filters?(filterLinks?'button[aria-pressed="true"]:not([hidden]),a[aria-current="page"]:not([hidden])':'button[aria-pressed="true"]'):'[role="tab"][aria-selected="true"]';
+    const choices=host.querySelectorAll(selector),selected=choices[0];
+    if(filterLinks&&filters&&choices.length!==1){
+      selection=null;target=null;traveling=false;ready=false;
+      delete host.dataset.scholaOpticsReady;delete host.dataset.scholaTabsMoving;
+      canvas.style.visibility='hidden';return;
+    }
     if(!selected)return;
     const r=selected.getBoundingClientRect(),b=host.getBoundingClientRect();
     const next=[r.left-b.left+r.width/2,r.top-b.top+r.height/2,r.width/2,r.height/2];
@@ -49,7 +55,7 @@ export function mountGlassSurface(host,kind,engine,api,snapshot,options={}){
   const pageBox=(rect,padX,padY,W,H)=>({left:rect.left-padX,top:rect.top-padY,width:W,height:H});
   const skip=el=>el.hasAttribute('data-schola-optics-canvas')||
     el.hasAttribute('data-glass-skip')||(!tabs&&el===host)||
-    (tabs&&el.matches(filters?'button[aria-pressed]':'[role="tab"]')&&host.contains(el))||
+    (tabs&&el.matches(filters?(filterLinks?'button,a[href]':'button[aria-pressed]'):'[role="tab"]')&&host.contains(el))||
     (accordion&&el.classList.contains('portal-help-tile'))||!!view.near?.includes(el);
   const view={
     canvas,ctx,dirty:true,visible:!accordion&&!filters,button,pull:false,
@@ -186,7 +192,7 @@ export function mountGlassSurface(host,kind,engine,api,snapshot,options={}){
     dirty();
   });
   ro.observe(host);io.observe(host);
-  mo.observe(host,{subtree:tabs,attributes:true,attributeFilter:['aria-selected','aria-pressed','disabled','aria-disabled','data-update-state'],childList:true});
+  mo.observe(host,{subtree:tabs,attributes:true,attributeFilter:['aria-selected','aria-pressed','aria-current','hidden','disabled','aria-disabled','data-update-state'],childList:true});
   // Se conservan las acciones, el foco, el teclado y el área táctil nativos.
   if(button){
     const disabled=()=>host.matches(':disabled,[aria-disabled="true"]');
