@@ -103,12 +103,13 @@ try{
    // missing labels in the Chromium tablet captures. DOM text and computed
    // color alone do not prove that the browser actually paints the ink.
    const auditHeaderInk=async(route)=>{
-     const selector=route.startsWith('evolucion-fonetica/')?'#refresh-app':route.startsWith('repaso-gramatica/')?'#open-report':'';
+     const selector=route.startsWith('evolucion-fonetica/')?'#refresh-app':route.startsWith('repaso-gramatica/')?'#open-report':route.startsWith('modificacion-preverbial/')?'.preverbial-modes>a:not([aria-current])':'';
      if(!selector)return;
      const button=page.locator(selector);
      await page.waitForFunction(s=>{const n=document.querySelector(s);return n?.hasAttribute('data-schola-module-finish')&&!n.querySelector('[data-schola-optics-canvas]');},selector);
      const state=await button.evaluate(n=>({label:n.textContent.trim(),ink:getComputedStyle(n).color,fill:getComputedStyle(n).backgroundColor,canvas:!!n.querySelector('canvas'),disabled:n.disabled}));
      assert.ok(state.label&&!state.canvas&&!state.disabled,name+' '+route+' '+JSON.stringify(state));
+     if(route.startsWith('modificacion-preverbial/'))assert.equal(state.label,route.endsWith('estudio.html')?'Practicar':'Estudiar');
      const screenshot=await button.screenshot({animations:'disabled'});
      const glyphs=await page.evaluate(async encoded=>{
        const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
@@ -145,7 +146,7 @@ try{
          assert.ok(contrast.ratio>=4.5&&contrast.opacity==='1'&&contrast.href.startsWith('https://github.com/'),name+' Appendix '+value+' '+JSON.stringify(contrast));
        }
        assert.equal(await page.locator('#schola-module-style').inputValue(),'glass');
-       await capture(route,'ipad-'+value);
+       await capture(route,route.endsWith('modificacion-preverbial/estudio.html')?'study-ipad-'+value:'ipad-'+value);
      }
      await themePicker.selectOption('light');
      await page.waitForFunction(()=>document.documentElement.dataset.theme==='light');
@@ -201,6 +202,10 @@ try{
    await page.locator('#practice-tab').click();
    await page.waitForFunction(()=>document.querySelector('#practice-tab').getAttribute('aria-pressed')==='true');
    await verify('latinismos/práctica');
+   await page.setViewportSize({width:834,height:1194});
+   await page.goto(base+'apps/modificacion-preverbial/estudio.html');
+   await verify('modificacion-preverbial/estudio.html');
+   await checkTheme('modificacion-preverbial/estudio.html');
    // Exercise the real native actions, not a mock flip or a replacement button.
    await page.setViewportSize({width:834,height:1194});
    const recordMotion=async()=>{
@@ -274,13 +279,33 @@ try{
    assert.equal(await unit.isChecked(),!originalChecked);
    await page.waitForFunction(()=>window.__moduleMotions.some(m=>m.kind==='check'));
    await unit.check();
-   // Open the existing report dialog, preserve focus and native dismissal.
-   await page.locator('#open-report').click();
-   await page.waitForFunction(()=>document.querySelector('#report-dialog')?.open&&!document.querySelector('[data-schola-optics-canvas]'));
-   assert.equal(await page.locator('#report-dialog').evaluate(node=>node.contains(document.activeElement)),true);
-   assert.match(await page.locator('#report-dialog').evaluate(node=>getComputedStyle(node).boxShadow),/inset/);
-   await page.keyboard.press('Escape');
-   await page.waitForFunction(()=>!document.querySelector('#report-dialog').open);
+   // Observe the real native report dialog before clicking; no report is sent.
+   const auditDialog=async()=>{
+     await page.evaluate(()=>{
+       const dialog=document.querySelector('#report-dialog');
+       window.__dialogAudit=null;
+       const read=()=>{
+         const clip=dialog.querySelector(':scope > [data-schola-dialog-clip]'),ring=clip?.querySelector('[data-schola-dialog-ring]'),a=ring?.getAnimations()[0];
+         if(!clip||!a)return;
+         const style=getComputedStyle(dialog),r=dialog.getBoundingClientRect();
+         window.__dialogAudit={inert:clip.inert,aria:clip.getAttribute('aria-hidden'),pointer:getComputedStyle(clip).pointerEvents,contained:getComputedStyle(clip).contain.includes('paint'),duration:a.effect.getTiming().duration,transform:style.transform,scale:style.scale,opacity:style.opacity,focused:dialog.contains(document.activeElement),w:r.width,h:r.height,open:dialog.open};
+       };
+       const observer=new MutationObserver(read);observer.observe(dialog,{childList:true});
+       window.__stopDialogAudit=()=>observer.disconnect();
+     });
+     await page.locator('#open-report').click();
+     await page.waitForFunction(()=>window.__dialogAudit!==null&&!document.querySelector('[data-schola-optics-canvas]'));
+     const audit=await page.evaluate(()=>window.__dialogAudit);
+     const {w,h,...rest}=audit;assert.ok(w>0&&h>0);
+     assert.deepEqual(rest,{inert:true,aria:'true',pointer:'none',contained:true,duration:600,transform:'none',scale:'none',opacity:'1',focused:true,open:true});
+     await page.waitForFunction(()=>!document.querySelector('[data-schola-dialog-clip]'));
+     assert.deepEqual(await page.locator('#report-dialog').evaluate(n=>{const r=n.getBoundingClientRect();return [r.width,r.height,n.contains(document.activeElement),n.open];}),[w,h,true,true]);
+     assert.match(await page.locator('#report-dialog').evaluate(node=>getComputedStyle(node).boxShadow),/inset/);
+     await page.keyboard.press('Escape');
+     await page.waitForFunction(()=>!document.querySelector('#report-dialog').open&&!document.querySelector('[data-schola-dialog-clip]'));
+     await page.evaluate(()=>{window.__stopDialogAudit();delete window.__stopDialogAudit;delete window.__dialogAudit;});
+   };
+   await auditDialog();
    await page.locator('#start').click();
    await page.waitForFunction(()=>document.querySelector('#practice > .word')&&document.querySelector('#reveal'));
    await page.locator('#reveal').click();
@@ -297,6 +322,21 @@ try{
    await page.waitForFunction(()=>document.documentElement.dataset.moduleStyle==='glass'&&document.documentElement.dataset.moduleOptics==='fallback'&&!document.querySelector('[data-schola-optics-canvas]'));
    await picker.selectOption('classic');
    await page.waitForFunction(()=>document.documentElement.dataset.moduleStyle==='classic'&&!document.querySelector('[data-schola-module-glass],[data-schola-module-motion],[data-schola-accordion-motion],[data-schola-module-ui]'));
+   await page.emulateMedia({reducedMotion:'no-preference'});
+   await page.goto(base+'apps/repaso-gramatica/index.html');
+   await picker.selectOption('glass');
+   await verify('Repaso: diálogo de aviso');
+   await recordMotion();
+   await auditDialog();
+   await page.locator('#open-report').click();
+   await page.keyboard.press('Escape');
+   await page.waitForFunction(()=>!document.querySelector('#report-dialog').open&&!document.querySelector('[data-schola-dialog-clip]'));
+   await page.emulateMedia({reducedMotion:'reduce'});
+   await page.locator('#open-report').click();
+   await page.waitForFunction(()=>document.querySelector('#report-dialog').open);
+   assert.equal(await page.locator('[data-schola-dialog-clip]').count(),0);
+   await page.keyboard.press('Escape');
+   await picker.selectOption('classic');
    await page.goto(base,{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>document.documentElement.dataset.portalStyleChoice==='classic');
    assert.deepEqual(errors,[]);

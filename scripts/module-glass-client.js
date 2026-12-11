@@ -106,11 +106,20 @@ const ACCORDIONS=Object.freeze({
   'evolucion-fonetica':'details.rule-reference'
 });
 // Chromium screenshots show native header labels can disappear beneath
-// a canvas when the theme changes. These two commands keep the CSS finish
-// and native semantics, rather than trading a legible label for GPU optics.
-export const CSS_ONLY_COMMANDS='#refresh-app,#open-report';
+// a canvas when the theme changes. Keep the two header commands and both
+// preverbial mode links CSS-only; native ink and hit areas always win.
+export const CSS_ONLY_COMMANDS='#refresh-app,#open-report,.preverbial-modes>a';
 const ACCORDION_SPRING=Object.freeze({omega:Math.sqrt(300),zeta:20/(2*Math.sqrt(300))});
 export const TOAST_ARRIVE=Object.freeze({omega:16,zeta:.6});
+// GlassDialog IN, upstream bd3f621, glass-dialog.tsx. The native modal's
+// text, focus, scroll and hit area stay still; only its clipped rim grows.
+export const DIALOG_ARRIVE=Object.freeze([0,.094,.303,.54,.752,.914,1.02,1.076,1.094,1.089,1.07,1.048,1.027,1.011,1,.993,.991,.991,.993,.995,1]);
+export function dialogRimFrames(){
+  return DIALOG_ARRIVE.map((x,i)=>{
+    const t=i/(DIALOG_ARRIVE.length-1);
+    return {transform:'scale('+(.92+.08*x).toFixed(5)+')',opacity:Math.min(1,t*3)*Math.min(1,(1-t)*3)};
+  });
+}
 // Only existing marked navigation and study commands, not assessment
 // submission, answer buttons, checkboxes, or controls of the portal shell.
 export function allowsOpticalPull(host,kind){
@@ -328,6 +337,8 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   const finishResize=typeof ResizeObserver==='function'?new ResizeObserver(()=>schedule(false)):null;
   const faceState=new Map(),accordionIntents=new Map(),uiMarked=new Map(),noticeState=new WeakMap();
   let uiCurveSaved=null,uiCurveReady=false;
+  const reportDialog=['vocabulario','repaso-gramatica'].includes(moduleId)?doc.querySelector('dialog#report-dialog'):null;
+  let reportIntent=false,reportRim=null;
   const faceRules=FACE_RULES[moduleId]||[],faceSelectors=faceRules.map(([selector])=>selector).join(',');
   const noticeSelectors=UI_RULES[moduleId]?.notices||'';
   const accordionSelector=ACCORDIONS[moduleId];
@@ -337,7 +348,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   const eligible=()=>active&&!doc.hidden&&!doc.querySelector('dialog[open]');
   const relevant=changes=>changes.some(change=>change.type==='characterData'?
     Boolean(faceSelectors&&change.target.parentElement?.closest(faceSelectors)||noticeSelectors&&change.target.parentElement?.closest(noticeSelectors)):
-    change.type==='attributes'||[...change.addedNodes,...change.removedNodes].some(node=>!(node.nodeType===1&&(node.hasAttribute('data-schola-optics-canvas')||node.hasAttribute('data-schola-rim-clip')))));
+    change.type==='attributes'||[...change.addedNodes,...change.removedNodes].some(node=>!(node.nodeType===1&&(node.hasAttribute('data-schola-optics-canvas')||node.hasAttribute('data-schola-rim-clip')||node.hasAttribute('data-schola-dialog-clip')))));
   const observer=new MutationObserver(changes=>{if(relevant(changes))schedule(true);});
   const intersection=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
     for(const entry of entries){
@@ -494,6 +505,36 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     sweep=brand;if(getComputedStyle(brand).position==='static')brand.dataset.scholaSweepStatic='';
     brand.dataset.scholaLocalSweep='';sweepTimer=setTimeout(stopSweep,760);
   }
+  function clearReportRim(){
+    const item=reportRim;if(!item)return;
+    reportRim=null;item.animation?.cancel();item.clip.remove();
+  }
+  function requestReport(event){
+    if(!reportDialog||!active||doc.hidden||motion.matches||reportDialog.open||event.defaultPrevented||event.button!==0)return;
+    const trigger=event.target?.closest?.('#open-report');
+    if(!trigger||trigger.disabled||!visibleRect(trigger))return;
+    reportIntent=true;schedule(false);
+  }
+  function refreshReportRim(){
+    const pending=reportIntent;reportIntent=false;
+    if(!reportDialog?.open||!reportDialog.isConnected||doc.hidden||motion.matches){
+      clearReportRim();return;
+    }
+    if(reportRim&&reportRim.clip.parentNode!==reportDialog)clearReportRim();
+    if(!pending||reportRim||!reportDialog.animate||reportDialog.scrollTop!==0)return;
+    const p=visibleRect(reportDialog);
+    if(!p||p.height>840||p.width>1000||p.width*p.height>800000||getComputedStyle(reportDialog).position==='static')return;
+    const clip=doc.createElement('span'),ring=doc.createElement('span');
+    clip.dataset.scholaDialogClip='';ring.dataset.scholaDialogRing='';
+    clip.inert=true;clip.setAttribute('aria-hidden','true');
+    clip.append(ring);reportDialog.append(clip);
+    const item={clip,animation:null};reportRim=item;
+    try{
+      const animation=ring.animate(dialogRimFrames(),{duration:600,easing:'linear',fill:'none'});
+      item.animation=animation;
+      animation.finished.catch(()=>{}).finally(()=>{if(reportRim===item)clearReportRim();});
+    }catch{clearReportRim();}
+  }
   function release(host){
     const record=records.get(host);if(!record)return;
     record.stop();
@@ -580,6 +621,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   function clear(){
     observer.disconnect();intersection?.disconnect();
     clearUI();
+    reportIntent=false;clearReportRim();
     stopAnimations();stopOptics();clearFinishes();stopSweep();
     for(const host of [...marked.keys()])unmark(host);
     intersecting.clear();faceState.clear();scanFaces=true;
@@ -699,6 +741,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     }
   }
   function interruptMotion(event){
+    if(reportRim&&reportDialog?.contains(event.target))clearReportRim();
     for(const node of [...animations.keys()])if(node.contains(event.target))cancelMotion(node);
     if(event.type==='focusin'){
       for(const details of [...accordionIntents.keys()])if(details.contains(event.target)&&!event.target.closest('summary'))settleAccordion(details);
@@ -731,7 +774,13 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     frame=0;if(!active||disposed)return;
     const rescan=dirty;
     if(dirty){dirty=false;refresh();scanFaces=true;}
-    if(!eligible()){stopAnimations();stopOptics();clearFinishes();stopSweep();faceState.clear();scanFaces=true;return;}
+    if(!eligible()){
+      stopAnimations();stopOptics();clearFinishes();stopSweep();faceState.clear();scanFaces=true;
+      if(reportRim&&theme!==root.dataset.theme)clearReportRim();
+      theme=root.dataset.theme;
+      refreshReportRim();return;
+    }
+    reportIntent=false;clearReportRim();
     refreshFinishes(rescan);
     if(motion.matches){stopAnimations();stopOptics();removeGleam();stopSweep();faceState.clear();scanFaces=true;return;}
     if(!intersection){report('fallback');return;}
@@ -810,18 +859,21 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     apply();
   },{signal});
   doc.addEventListener('click',requestAccordion,{capture:true,signal});
+  doc.addEventListener('click',requestReport,{capture:true,signal});
+  doc.addEventListener('close',event=>{if(event.target===reportDialog){reportIntent=false;clearReportRim();schedule(false);}},{capture:true,signal});
+  doc.addEventListener('scroll',event=>{if(reportRim&&(event.target===reportDialog||reportDialog.contains(event.target)))clearReportRim();},{capture:true,passive:true,signal});
   doc.addEventListener('toggle',accordionChanged,{capture:true,signal});
   doc.addEventListener('pointerdown',interruptMotion,{capture:true,signal});
   doc.addEventListener('focusin',interruptMotion,{capture:true,signal});
   doc.addEventListener('change',configChange,{signal});
   for(const type of ['pointerover','pointermove','pointerdown'])doc.addEventListener(type,followGleam,{passive:true,capture:true,signal});
   for(const type of ['pointerout','pointerup','pointercancel'])doc.addEventListener(type,leaveGleam,{passive:true,capture:true,signal});
-  window.addEventListener('blur',removeGleam,{signal});
+  window.addEventListener('blur',()=>{reportIntent=false;clearReportRim();removeGleam();},{signal});
   for(const query of [motion,transparency,contrast,forced])query.addEventListener('change',apply,{signal});
   window.addEventListener('storage',event=>{if(event.key===STYLE_KEY)sync();},{signal});
   window.addEventListener('pageshow',sync,{signal});
-  window.addEventListener('pagehide',()=>{stopAnimations();stopOptics();clearFinishes();stopSweep();},{signal});
-  window.addEventListener('resize',()=>{for(const host of finishes.keys())delete host.dataset.scholaModuleRimSlide;schedule(false);},{signal,passive:true});
+  window.addEventListener('pagehide',()=>{reportIntent=false;clearReportRim();stopAnimations();stopOptics();clearFinishes();stopSweep();},{signal});
+  window.addEventListener('resize',()=>{reportIntent=false;clearReportRim();for(const host of finishes.keys())delete host.dataset.scholaModuleRimSlide;schedule(false);},{signal,passive:true});
   doc.addEventListener('visibilitychange',()=>schedule(false),{signal});
   apply();
   return {dispose(){disposed=true;controller.abort();if(frame)cancelAnimationFrame(frame);clear();session?.dispose();delete root.dataset.moduleStyle;delete root.dataset.moduleStyleChoice;delete root.dataset.moduleOptics;delete root.dataset.moduleMotionReady;}};
