@@ -105,7 +105,17 @@ const ACCORDIONS=Object.freeze({
   'modificacion-preverbial':'details.study-family,details.preverbial-theory',
   'evolucion-fonetica':'details.rule-reference'
 });
+// Chromium screenshots show native header labels can disappear beneath
+// a canvas when the theme changes. These two commands keep the CSS finish
+// and native semantics, rather than trading a legible label for GPU optics.
+export const CSS_ONLY_COMMANDS='#refresh-app,#open-report';
 const ACCORDION_SPRING=Object.freeze({omega:Math.sqrt(300),zeta:20/(2*Math.sqrt(300))});
+export const TOAST_ARRIVE=Object.freeze({omega:16,zeta:.6});
+// Only existing marked navigation and study commands, not assessment
+// submission, answer buttons, checkboxes, or controls of the portal shell.
+export function allowsOpticalPull(host,kind){
+  return kind==='button'&&!host.matches(CSS_ONLY_COMMANDS)&&host.matches('button,a[href]')&&!host.matches('#yes,#no,#submit,#submit-stage,#check-written,#check-table,#flashcard-known,#flashcard-forgotten,#self-review button,#open-report,[type="submit"]')&&!host.closest('form,dialog,.answer-grid,.choices,.grammar-choices,.matching-columns,.virtual-keyboard,.greek-keyboard');
+}
 const INPUTS='input,textarea,select,table,[contenteditable="true"],iframe,video';
 const CONTROLS='button,a,input,textarea,select,summary,[contenteditable="true"],[role="button"],[role="tab"]';
 const MAX_MOTIONS=6;
@@ -547,7 +557,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
       // Notifications only: never animate a score, answer, feedback live
       // region or counter on each academic action.
       cancelMotion(node);
-      startMotion(node,cardFrames(engineModule.stepSpring,engineModule.SPRINGS.press),'notice',420);
+      startMotion(node,cardFrames(engineModule.stepSpring,TOAST_ARRIVE),'notice',420);
     }
   }
   function springUI(){
@@ -702,7 +712,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     if(getComputedStyle(host).position==='static')host.dataset.scholaModuleStatic='';
     try{
       const stop=session.register(host,kind==='card'?'panel':kind,{
-        captureRoot:captureRoot(host),filterLinks:kind==='filters',cardMaterial:kind==='card',
+        captureRoot:captureRoot(host),filterLinks:kind==='filters',cardMaterial:kind==='card',opticalPull:allowsOpticalPull(host,kind),
         theme:()=>root.dataset.theme||'light',
         palette:{lightNeutral:neutral,darkNeutral:neutral,lightAccent:face,darkAccent:face,
           lightBorder:'#7b9788',darkBorder:'#b8cbd0'}
@@ -748,7 +758,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
       if(selected.length>=MAX_SURFACES)break;
       // Never prepend a canvas to a disclosure, whose native summary must
       // remain its first control. Its shell and header keep CSS + springs.
-      if(host.matches('details,summary')||host.querySelector(INPUTS)||hasMotion(host)||rect.height>500||rect.width*rect.height>280000)continue;
+      if(host.matches('details,summary,'+CSS_ONLY_COMMANDS)||host.querySelector(INPUTS)||hasMotion(host)||rect.height>500||rect.width*rect.height>280000)continue;
       if(kind==='filters'&&!visibleRect(selectedFilter(host)))continue;
       if(kind==='card'&&cards>=MAX_CARDS)continue;
       if(selected.some(x=>x.host.contains(host)||host.contains(x.host)))continue;

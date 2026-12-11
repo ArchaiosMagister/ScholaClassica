@@ -99,6 +99,32 @@ try{
    await page.waitForFunction(()=>document.querySelector('.header-nav')?.hasAttribute('data-schola-module-rim'));
    await page.setViewportSize({width:390,height:844});await verify(routes[0]);
    await capture(routes[0],'iphone');
+   // Raster-level contrast check on the light header buttons that showed
+   // missing labels in the Chromium tablet captures. DOM text and computed
+   // color alone do not prove that the browser actually paints the ink.
+   const auditHeaderInk=async(route)=>{
+     const selector=route.startsWith('evolucion-fonetica/')?'#refresh-app':route.startsWith('repaso-gramatica/')?'#open-report':'';
+     if(!selector)return;
+     const button=page.locator(selector);
+     await page.waitForFunction(s=>{const n=document.querySelector(s);return n?.hasAttribute('data-schola-module-finish')&&!n.querySelector('[data-schola-optics-canvas]');},selector);
+     const state=await button.evaluate(n=>({label:n.textContent.trim(),ink:getComputedStyle(n).color,fill:getComputedStyle(n).backgroundColor,canvas:!!n.querySelector('canvas'),disabled:n.disabled}));
+     assert.ok(state.label&&!state.canvas&&!state.disabled,name+' '+route+' '+JSON.stringify(state));
+     const screenshot=await button.screenshot({animations:'disabled'});
+     const glyphs=await page.evaluate(async encoded=>{
+       const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+       const image=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
+       const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;
+       const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);image.close();
+       const {width:w,height:h}=canvas,pixels=ctx.getImageData(0,0,w,h).data;
+       let dark=0,samples=0;
+       for(let y=Math.ceil(h*.23);y<Math.floor(h*.77);y++)for(let x=Math.ceil(w*.10);x<Math.floor(w*.90);x++){
+         const i=(y*w+x)*4;samples++;
+         if(pixels[i+3]>240&&Math.max(pixels[i],pixels[i+1],pixels[i+2])<145)dark++;
+       }
+       return {dark,samples,w,h};
+     },screenshot.toString('base64'));
+     assert.ok(glyphs.dark>=12&&glyphs.dark/glyphs.samples>.007,name+' '+route+' native header ink '+JSON.stringify({state,glyphs}));
+   };
    const checkTheme=async(route)=>{
      // Exercise the real picker, never overwrite the theme attribute directly.
      const themePicker=page.locator('select:is(#home-theme-select,#theme-mode,#theme-select,#portal-theme,#schola-theme)').first();
@@ -124,6 +150,7 @@ try{
      await themePicker.selectOption('light');
      await page.waitForFunction(()=>document.documentElement.dataset.theme==='light');
      await verify(route+' light');
+     await auditHeaderInk(route);
      await page.setViewportSize({width:390,height:844});
    };
    await checkTheme(routes[0]);
@@ -362,6 +389,47 @@ try{
    });
    assert.deepEqual(radial,{radial:.065,blur:3,frost:.85,darkFrost:.62,darkBorder:.45,corners:[12,20,24,16],stationary:true,bounds:true,text:'Tarjeta de estudio'},name);
 
+ // Exercise the compiled surface's native pointer integration, including
+ // cancellation, without clicking an academic command or moving its host.
+ const pullAudit=await page.evaluate(async path=>{
+  const {mountGlassSurface}=await import(path),api=await import(path.replace('surface.js','engine.js'));
+  const button=document.createElement('button');button.textContent='Óptica';button.type='button';
+  Object.assign(button.style,{position:'fixed',left:'60px',top:'60px',width:'44px',height:'44px',zIndex:'9999'});
+  document.body.append(button);let view;
+  const engine={resolveColor:()=>[245,245,245,1],add:v=>{view=v;},remove(){},wake(){},light(){}};
+  const painter={drawDom(){},drawAround(){}};
+  const session=mountGlassSurface(button,'button',engine,api,painter,{opticalPull:true,captureRoot:button,theme:()=> 'light'});
+  if(!session)throw Error('elastic button not mounted');
+  const event=(type,id,x,y,buttons,pointerType='mouse')=>new PointerEvent(type,{bubbles:true,pointerType,pointerId:id,isPrimary:true,clientX:x,clientY:y,button:0,buttons});
+  const run=()=>{for(let i=0;i<120;i++)view.step(1/60,false);};
+  try{
+   view.visible=true;
+   // Let initial ResizeObserver measure settle before simulating a press.
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+   const rect=button.getBoundingClientRect(),initial=view.lens(true);
+   button.dispatchEvent(event('pointerdown',1,rect.left+22,rect.top+22,1));
+   window.dispatchEvent(event('pointermove',1,rect.right+50,rect.top+22,1));run();
+   const moved=view.lens(true),after=button.getBoundingClientRect();
+   const fixed=rect.left===after.left&&rect.top===after.top&&rect.width===after.width&&rect.height===after.height&&!button.style.translate&&!button.style.scale;
+   window.dispatchEvent(event('pointercancel',1,rect.right+50,rect.top+22,0));run();
+   const rest=view.lens(true);
+   button.dispatchEvent(event('pointerdown',2,rect.left+22,rect.top+22,1,'touch'));
+   window.dispatchEvent(event('pointermove',2,rect.right+50,rect.top+22,1,'touch'));run();
+   const touch=view.lens(true);window.dispatchEvent(event('pointerup',2,rect.right+50,rect.top+22,0,'touch'));
+   return {pulled:moved.cx>initial.cx+1,fixed,settled:Math.abs(rest.cx-initial.cx)<.01,touchFixed:Math.abs(touch.cx-initial.cx)<.01,native:button.textContent==='Óptica'};
+  }finally{session.dispose();button.remove();}
+ },new URL('../latinismos/schola-glass/surface.js',page.url()).href);
+ assert.deepEqual(pullAudit,{pulled:true,fixed:true,settled:true,touchFixed:true,native:true});
+
+   const allow=await page.evaluate(async()=>{
+    const {allowsOpticalPull}=await import('../latinismos/schola-glass/client.js');
+    const native=document.createElement('button');native.id='next';native.type='button';
+    const accepted=allowsOpticalPull(native,'button');native.id='submit';
+    const answer=allowsOpticalPull(native,'button');native.id='next';
+    const form=document.createElement('form');form.append(native);
+    return {accepted,answer,form:allowsOpticalPull(native,'button'),card:allowsOpticalPull(native,'card')};
+   });
+   assert.deepEqual(allow,{accepted:true,answer:false,form:false,card:false},name);
    const search=page.locator('#search');
    await search.focus();
    await search.fill('a');
