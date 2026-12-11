@@ -584,7 +584,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     if(popupRim?.details===details&&!details.open)clearPopup();
     if(popupIntent?.details!==details)return;
     const {panel,summary,expires}=popupIntent;popupIntent=null;
-    if(!details.open||performance.now()>expires||!eligible()||motion.matches||panel.contains(doc.activeElement)||panel.scrollTop!==0||hasContainedOptics(panel))return;
+    if(!details.open||!details.isConnected||!panel.isConnected||performance.now()>expires||!eligible()||motion.matches||panel.contains(doc.activeElement)||panel.scrollTop!==0||hasContainedOptics(panel))return;
     const p=visibleRect(panel),a=visibleRect(summary);
     if(!p||!a||p.width>720||p.height>720||p.width*p.height>250000)return;
     const frames=popoverRimFrames(engineModule.stepSpring,engineModule.MORPH,p,a);
@@ -984,8 +984,9 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   window.addEventListener('pageshow',sync,{signal});
   window.addEventListener('pagehide',()=>{reportIntent=false;clearReportRim();stopAnimations();stopOptics();clearFinishes();stopSweep();},{signal});
   window.addEventListener('resize',()=>{cancelPopup();reportIntent=false;clearReportRim();if(gleam?.field)removeGleam();for(const host of finishes.keys())delete host.dataset.scholaModuleRimSlide;schedule(false);},{signal,passive:true});
-  doc.addEventListener('scroll',()=>{cancelPopup();if(gleam?.field)removeGleam();},{capture:true,passive:true,signal});
-  doc.addEventListener('visibilitychange',()=>schedule(false),{signal});
+  doc.addEventListener('scroll',()=>{clearPopup();if(gleam?.field)removeGleam();},{capture:true,passive:true,signal});
+  for(const type of ['wheel','touchmove'])doc.addEventListener(type,cancelPopup,{capture:true,passive:true,signal});
+  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)cancelPopup();schedule(false);},{signal});
   apply();
   return {dispose(){disposed=true;controller.abort();if(frame)cancelAnimationFrame(frame);clear();session?.dispose();delete root.dataset.moduleStyle;delete root.dataset.moduleStyleChoice;delete root.dataset.moduleOptics;delete root.dataset.moduleMotionReady;}};
 }
