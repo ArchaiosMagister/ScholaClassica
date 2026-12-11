@@ -103,3 +103,13 @@ test('la capa óptica no elimina el fondo ni el color de la selección nativa',a
   assert.doesNotMatch(css,/\[data-schola-optics-ready="tabs"\][^{]*\{[^}]*background:transparent/);
   assert.match(css,/select\[data-schola-module-ui="field"\]:not\(\[multiple\]\):not\(\[size\]\)\{\s*-webkit-appearance:none;appearance:none/);
 });
+
+test('las lentes de navegación se recortan sin recortar el foco ni las etiquetas',async()=>{
+  const css=await read('apps/repaso-gramatica/schola-glass/module.css'),client=await read('apps/repaso-gramatica/schola-glass/client.js');
+  assert.match(client,/a\[aria-current="page"\]:not\(\[hidden\]\)/);
+  assert.match(client,/clip\.inert=true/);
+  assert.match(client,/item\.clip\.remove\(\)/);
+  assert.match(css,/\[data-schola-module-rim\]>\[data-schola-rim-clip\]\{[^}]*contain:paint;pointer-events:none/);
+  assert.match(css,/header \.topnav \.study-tab\{[^}]*white-space:normal/);
+  assert.doesNotMatch(client,/startViewTransition\(/);
+});

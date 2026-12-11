@@ -41,7 +41,7 @@ jobs:
       - name: Pruebas unitarias de óptica, integridad y resortes
         run: node --test tests/module-glass.test.mjs
       - name: Chromium y WebKit · óptica real, controles y offline
-        timeout-minutes: 6
+        timeout-minutes: 8
         env:
           SCHOLA_GLASS_SCREENSHOTS: '1'
         run: node tests/module-glass-browser.mjs

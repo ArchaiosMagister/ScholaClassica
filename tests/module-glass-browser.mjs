@@ -67,13 +67,46 @@ try{
      }),null,{timeout:15000});
    }
    await capture(routes[0],'ipad');
+   await page.waitForFunction(()=>document.querySelector('.header-nav')?.hasAttribute('data-schola-module-rim'));
    await page.setViewportSize({width:390,height:844});await verify(routes[0]);
    await capture(routes[0],'iphone');
+   const checkTheme=async(route)=>{
+     // Exercise the real picker, never overwrite the theme attribute directly.
+     const themePicker=page.locator('select:is(#home-theme-select,#theme-mode,#theme-select,#portal-theme,#schola-theme)').first();
+     assert.equal(await themePicker.count(),1,route+' theme');
+     await page.setViewportSize({width:834,height:1194});
+     for(const value of ['dark','oled']){
+       if(!await themePicker.locator('option[value="'+value+'"]').count())continue;
+       await themePicker.selectOption(value);
+       await page.waitForFunction(value=>document.documentElement.dataset.theme===value,value);
+       await verify(route+' '+value);
+       assert.equal(await page.locator('#schola-module-style').inputValue(),'glass');
+       await capture(route,'ipad-'+value);
+     }
+     await themePicker.selectOption('light');
+     await page.waitForFunction(()=>document.documentElement.dataset.theme==='light');
+     await page.setViewportSize({width:390,height:844});
+   };
+   await checkTheme(routes[0]);
    for(const route of routes.slice(1)){
      await page.goto(base+'apps/'+route,{waitUntil:'domcontentloaded'});
      assert.equal(await picker.inputValue(),'glass',route);
      await verify(route);
      await capture(route,'iphone');
+     await checkTheme(route);
+     if(route.startsWith('repaso-gramatica/')){
+       for(const width of [390,320]){
+         await page.setViewportSize({width,height:844});
+         await page.waitForFunction(()=>document.querySelector('header .topnav')?.hasAttribute('data-schola-module-rim'));
+         const fit=await page.locator('header .topnav .study-tab').evaluateAll(nodes=>nodes.map(node=>{
+           const box=node.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(node);
+           return {width:box.width,height:box.height,fit:[...range.getClientRects()].every(r=>r.left>=box.left-1&&r.right<=box.right+1&&r.top>=box.top-1&&r.bottom<=box.bottom+1)};
+         }));
+         assert.ok(fit.length===3&&fit.every(x=>x.fit&&x.height>=44),name+' '+width+' '+JSON.stringify(fit));
+         await capture(route,'phone-'+width);
+       }
+       await page.setViewportSize({width:390,height:844});
+     }
      if(screenshots){
        await page.setViewportSize({width:834,height:1194});await verify(route);await capture(route,'ipad');
        await page.setViewportSize({width:390,height:844});await verify(route);
@@ -197,8 +230,9 @@ try{
    await page.waitForFunction(()=>document.querySelector('.mode-nav')?.hasAttribute('data-schola-module-rim')&&document.querySelector('.schola-back')?.hasAttribute('data-schola-module-finish'));
    assert.ok(await page.locator('[data-schola-module-finish]').count()<=24);
    assert.ok(await page.locator('[data-schola-module-rim]').count()<=4);
+   assert.equal(await group.locator('[data-schola-rim-clip]').evaluate(node=>node.inert&&node.getAttribute('aria-hidden')==='true'&&getComputedStyle(node).contain.includes('paint')&&getComputedStyle(node).pointerEvents==='none'),true);
    const state=()=>group.evaluate(node=>{
-     const selected=node.querySelector('button[aria-pressed="true"]'),style=getComputedStyle(node),pseudo=getComputedStyle(node,'::after');
+     const selected=node.querySelector('button[aria-pressed="true"]'),style=getComputedStyle(node),pseudo=getComputedStyle(node.querySelector(':scope > [data-schola-rim-clip]'),'::after');
      const box=node.getBoundingClientRect(),r=selected.getBoundingClientRect();
      const x=parseFloat(style.getPropertyValue('--schola-finish-x')),y=parseFloat(style.getPropertyValue('--schola-finish-y'));
      return {id:selected.id,x,y,w:parseFloat(style.getPropertyValue('--schola-finish-w')),actualX:r.left-box.left-node.clientLeft+node.scrollLeft,actualY:r.top-box.top-node.clientTop+node.scrollTop,actualWidth:r.width,hit:pseudo.pointerEvents,fill:getComputedStyle(selected).backgroundColor};
@@ -232,6 +266,7 @@ try{
    await page.mouse.move(1,1);
    await page.waitForFunction(()=>!document.querySelector('[data-schola-module-gleam]'));
    await page.setViewportSize({width:390,height:844});
+   await page.waitForFunction(()=>!document.querySelector('[data-schola-module-rim-slide]'));
    await page.waitForFunction(()=>{
      const group=document.querySelector('.mode-nav'),selected=group.querySelector('button[aria-pressed="true"]');
      return Math.abs(parseFloat(group.style.getPropertyValue('--schola-finish-w'))-selected.getBoundingClientRect().width)<1;
@@ -239,9 +274,9 @@ try{
    assert.ok(await page.locator('[data-schola-module-finish]').count()<=24);
    await page.emulateMedia({reducedMotion:'reduce'});
    await practice.click();
-   await page.waitForFunction(()=>document.querySelector('#practice-tab').getAttribute('aria-pressed')==='true'&&getComputedStyle(document.querySelector('.mode-nav'),'::after').transitionDuration==='0s');
+   await page.waitForFunction(()=>document.querySelector('#practice-tab').getAttribute('aria-pressed')==='true'&&getComputedStyle(document.querySelector('.mode-nav > [data-schola-rim-clip]'),'::after').transitionDuration==='0s');
    await page.locator('#schola-module-style').selectOption('classic');
-   await page.waitForFunction(()=>!document.querySelector('[data-schola-module-rim],[data-schola-module-finish],[data-schola-module-gleam],[data-schola-module-ui]'));
+   await page.waitForFunction(()=>!document.querySelector('[data-schola-module-rim],[data-schola-rim-clip],[data-schola-module-finish],[data-schola-module-gleam],[data-schola-module-ui],[data-schola-local-sweep]'));
    assert.deepEqual(errors,[]);
    await context.close();
   }finally{await browser.close();}
