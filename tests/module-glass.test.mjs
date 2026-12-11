@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {MODULE_GLASS_FILES,GLASS_MODULES} from '../scripts/build-module-glass.mjs';
-import {readStyle,wantsGlass,cardFrames,faceFrames,accordionEasing,selectionEasing,localSelectionBox,checkFrames,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
+import {readStyle,wantsGlass,cardFrames,faceFrames,accordionEasing,selectionEasing,localSelectionBox,checkFrames,parseComputedColor,contrastRatio,safeOpticalOpacity,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
 import {stepSpring,SPRINGS} from '../dist/apps/etymologicon/schola-glass/engine.js';
 const dist=resolve(import.meta.dirname,'../dist');
 const read=path=>readFile(join(dist,path),'utf8');
@@ -79,4 +79,27 @@ test('el relieve del campo aparece sin esperar una transición desde none',async
   assert.match(css,/\[data-schola-module-ui="field"\]\{[^}]*box-shadow:inset[^}]*!important/);
   assert.match(css,/\[data-schola-module-ui="field"\]:not\(:disabled\):focus\{[^}]*outline-offset:3px/);
   assert.match(css,/\[data-schola-module-ui="field"\]\{\s*transition:outline-offset/);
+});
+
+test('la opacidad del cristal no reduce el contraste de la tinta por debajo de 4.5:1',()=>{
+  const pairs=[['rgb(255,255,255)','rgb(20,65,112)'],['rgb(32,61,55)','rgb(255,254,249)'],['rgb(240,245,249)','rgb(15,24,31)']];
+  for(const [a,b] of pairs){
+    const ink=parseComputedColor(a),background=parseComputedColor(b),alpha=safeOpticalOpacity(ink,background);
+    assert.ok(alpha>0&&alpha<=.72);
+    for(const extreme of [0,255]){
+      const blend=background.slice(0,3).map(v=>v*(1-alpha)+extreme*alpha);
+      assert.ok(contrastRatio(ink,blend)>=4.5);
+    }
+  }
+  assert.equal(safeOpticalOpacity([128,128,128,1],[140,140,140,1]),0);
+  assert.equal(safeOpticalOpacity(null,[255,255,255,1]),0);
+  assert.deepEqual(parseComputedColor('rgba(10,20,30,.5)'),[10,20,30,.5]);
+  assert.deepEqual(parseComputedColor('rgb(100% 0% 50% / 25%)'),[255,0,127.5,.25]);
+});
+test('la capa óptica no elimina el fondo ni el color de la selección nativa',async()=>{
+  const css=await read('apps/etymologicon/schola-glass/module.css');
+  assert.match(css,/opacity:var\(--schola-module-optical-opacity,0\)/);
+  assert.doesNotMatch(css,/\[data-schola-optics-ready="surface"\]\{[^}]*background:transparent/);
+  assert.doesNotMatch(css,/\[data-schola-optics-ready="tabs"\][^{]*\{[^}]*background:transparent/);
+  assert.match(css,/select\[data-schola-module-ui="field"\]:not\(\[multiple\]\):not\(\[size\]\)\{\s*-webkit-appearance:none;appearance:none/);
 });

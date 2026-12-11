@@ -22,19 +22,16 @@
  html[data-module-style="glass"] [data-schola-glass-active] > [data-schola-optics-canvas]{
    position:absolute;z-index:-1;pointer-events:none;width:0;height:0;
    max-width:calc(100% + 28px);max-height:calc(100% + 48px);
+   opacity:var(--schola-module-optical-opacity,0);
  }
  html[data-module-style="glass"] [data-schola-glass-active]:not([data-schola-optics-ready]){
    -webkit-backdrop-filter:blur(10px) saturate(125%);backdrop-filter:blur(10px) saturate(125%);
  }
+ /* Keep the native fill, border and ink even when the real shader draws.
+    The optical layer has a contrast-bounded alpha; the selected native
+    button is never made transparent or recolored while its lens travels. */
  html[data-module-style="glass"] [data-schola-optics-ready="surface"]{
-   background:transparent!important;border-color:transparent!important;box-shadow:none!important;
    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
- }
- html[data-module-style="glass"] [data-schola-optics-ready="tabs"] button[aria-pressed="true"]{
-   background:transparent!important;border-color:transparent!important;box-shadow:none!important;
- }
- html[data-module-style="glass"] [data-schola-tabs-moving] button[aria-pressed="true"]{
-   color:inherit!important;
  }
  html[data-theme="oled"][data-module-style="glass"] [data-schola-module-glass]{
    box-shadow:inset 0 1px 0 rgb(255 255 255 / .19),0 1px 8px rgb(0 0 0 / .2);
@@ -72,7 +69,7 @@
  /* Contour-only sliding lens when GPU optics are absent. It keeps the
     selected button's original fill/ink and never intercepts an event. */
  html[data-module-style="glass"] [data-schola-module-rim-static]{position:relative}
- html[data-module-style="glass"] [data-schola-module-rim]:not([data-schola-optics-ready="tabs"])::after{
+ html[data-module-style="glass"] [data-schola-module-rim]::after{
    content:"";position:absolute;inset:auto;left:0;top:0;pointer-events:none;z-index:2;
    box-sizing:border-box;width:var(--schola-finish-w);height:var(--schola-finish-h);
    transform:translate3d(var(--schola-finish-x),var(--schola-finish-y),0);
@@ -80,7 +77,7 @@
    box-shadow:inset 0 1px 2px rgb(255 255 255 / .38),0 0 0 1px rgb(25 43 48 / .15),0 3px 8px rgb(20 35 42 / .13);
  }
  @media (prefers-reduced-motion:no-preference){
-   html[data-module-style="glass"] [data-schola-module-rim-slide]:not([data-schola-optics-ready="tabs"])::after{
+   html[data-module-style="glass"] [data-schola-module-rim-slide]::after{
      transition:transform 450ms var(--schola-finish-curve,cubic-bezier(.2,.8,.2,1)),width 450ms var(--schola-finish-curve,cubic-bezier(.2,.8,.2,1)),height 450ms var(--schola-finish-curve,cubic-bezier(.2,.8,.2,1));
    }
  }
@@ -113,6 +110,19 @@
       the classic 'none' shadow can otherwise yield an empty first paint. */
    box-shadow:inset 0 1px 3px var(--schola-ui-depth),0 1px 0 var(--schola-ui-highlight)!important;
    outline-offset:0;
+ }
+ /* WebKit's native menulist ignores box-shadow on its OS-painted face.
+    Style the face, not the native menu: the same select retains keyboard,
+    VoiceOver, change events and system picker. Leave listboxes alone. */
+ html[data-module-style="glass"] select[data-schola-module-ui="field"]:not([multiple]):not([size]){
+   -webkit-appearance:none;appearance:none;
+   background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);
+   background-position:calc(100% - 15px) center,calc(100% - 10px) center;
+   background-size:5px 5px;background-repeat:no-repeat;
+   box-sizing:border-box;max-width:100%;padding-inline-end:25px;
+ }
+ html[data-module-style="glass"] input[type="search"][data-schola-module-ui="field"]{
+   -webkit-appearance:none;appearance:none;
  }
  html[data-module-style="glass"] [data-schola-module-ui="field"]:not(:disabled):focus{
    /* Optical growth of the rim, not layout growth or a custom keyboard. */

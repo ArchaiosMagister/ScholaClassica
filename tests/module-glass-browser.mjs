@@ -36,6 +36,10 @@ try{
    await page.goto(base+'apps/'+routes[0]);
    await page.waitForFunction(()=>document.documentElement.dataset.moduleStyleChoice==='classic');
    await page.evaluate(()=>localStorage.setItem('module-glass-progress-sentinel','unchanged'));
+   // Record the authored nav ink and fill in Classic, then prove Glass
+   // never clears them. The real shader must still produce nonzero pixels.
+   const navState=()=>page.locator('.site-header :is(.header-link,.header-update)').evaluateAll(nodes=>nodes.map(n=>({color:getComputedStyle(n).color,background:getComputedStyle(n).backgroundColor})));
+   const originalNav=await navState();
    await picker.selectOption('glass');
    const verify=async(route)=>{
      await page.waitForFunction(()=>document.documentElement.dataset.moduleStyle==='glass'&&document.querySelector('.schola-back[data-schola-module-glass]'));
@@ -53,6 +57,7 @@ try{
      await page.screenshot({path:'glass-module-screenshots/'+name+'-'+route.split('/')[0]+'-'+size+'.png',animations:'disabled'});
    };
    await verify(routes[0]);
+   assert.deepEqual(await navState(),originalNav,name+' navigation ink/fill');
    assert.equal(await page.locator('.home-choice[data-schola-module-glass="card"]').count(),2);
    if(name==='chromium'){
      await page.waitForFunction(()=>document.documentElement.dataset.moduleOptics==='webgl',null,{timeout:15000});
@@ -134,8 +139,8 @@ try{
    await page.waitForFunction(()=>document.querySelector('#activity')?.dataset.scholaModuleUi==='field');
    const field=page.locator('#activity');
    await field.focus();
-   const focused=await field.evaluate(node=>({shadow:getComputedStyle(node).boxShadow,offset:getComputedStyle(node).outlineOffset,focused:document.activeElement===node,transition:getComputedStyle(node).transitionProperty}));
-   assert.ok(focused.focused&&focused.shadow.includes('inset')&&!focused.transition.split(',').map(s=>s.trim()).includes('box-shadow'),name+' '+JSON.stringify(focused));
+   const focused=await field.evaluate(node=>({shadow:getComputedStyle(node).boxShadow,offset:getComputedStyle(node).outlineOffset,focused:document.activeElement===node,transition:getComputedStyle(node).transitionProperty,appearance:getComputedStyle(node).appearance}));
+   assert.ok(focused.focused&&focused.appearance==='none'&&focused.shadow.includes('inset')&&!focused.transition.split(',').map(s=>s.trim()).includes('box-shadow'),name+' '+JSON.stringify(focused));
    await page.waitForFunction(()=>parseFloat(getComputedStyle(document.querySelector('#activity')).outlineOffset)>2.8);
    assert.equal(await field.inputValue(),'cards');
    const unit=page.locator('#units input[type="checkbox"]').first();

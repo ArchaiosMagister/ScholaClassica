@@ -232,6 +232,65 @@ function backdropColor(element,dark){
   }
   return dark?'#172b2b':'#f6f7f3';
 }
+// An optical texture can contain both bright highlights and deep shadows.
+// Preserve authored colors and bound its opacity against BOTH extremes in
+// sRGB. This prevents a light lens from washing out white navigation labels.
+export function parseComputedColor(value){
+  if(value==='transparent')return [0,0,0,0];
+  const m=/^rgba?\(([^)]+)\)$/.exec(String(value).trim());
+  if(!m)return null;
+  const parts=m[1].trim().split(/[\s,\/]+/).filter(Boolean);
+  if(parts.length<3||parts.length>4)return null;
+  const num=(v,max)=>v.endsWith('%')?parseFloat(v)*max/100:Number(v);
+  const a=parts.length===4?num(parts[3],1):1;
+  const values=[...parts.slice(0,3).map(v=>num(v,255)),a];
+  return values.every(Number.isFinite)&&values.slice(0,3).every(x=>x>=0&&x<=255)&&a>=0&&a<=1?values:null;
+}
+export function contrastRatio(a,b){
+  const light=rgb=>rgb.slice(0,3).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+  const x=light(a),y=light(b);
+  return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);
+}
+export function safeOpticalOpacity(ink,background,limit=.72){
+  if(!ink||!background||ink[3]!==1||contrastRatio(ink,background)<4.5)return 0;
+  const mix=(extreme,t)=>background.slice(0,3).map(v=>v*(1-t)+extreme*t);
+  // Luminance is monotonic for these extreme RGB colors. Checking the
+  // worse extreme on the same side of the ink gives a monotonic bound.
+  const lightInk=contrastRatio(ink,[0,0,0])>contrastRatio(background,[0,0,0]);
+  const safe=t=>contrastRatio(ink,mix(lightInk?255:0,t))>=4.5&&
+    (lightInk?contrastRatio(mix(255,t),[0,0,0])<contrastRatio(ink,[0,0,0]):contrastRatio(mix(0,t),[0,0,0])>contrastRatio(ink,[0,0,0]));
+  let lo=0,hi=Math.min(.85,Math.max(0,limit));
+  for(let i=0;i<16;i++){const mid=(lo+hi)/2;if(safe(mid))lo=mid;else hi=mid;}
+  return Math.floor(lo*100)/100;
+}
+function solidBackdrop(node,theme){
+  let base=theme==='light'?[246,247,243,1]:[23,43,43,1];
+  const layers=[];
+  for(let current=node;current instanceof HTMLElement;current=current.parentElement){
+    const css=getComputedStyle(current);
+    // Authored gradients/photographs have no single known background.
+    // The local fallback finish keeps those native colors, without optics.
+    if(css.backgroundImage!=='none'&&!current.hasAttribute('data-schola-module-finish'))return null;
+    const rgba=parseComputedColor(css.backgroundColor);
+    if(!rgba)return null;
+    if(rgba[3]>0)layers.push(rgba);
+    if(rgba[3]>=.999)break;
+  }
+  for(const layer of layers.reverse())base=[...base.slice(0,3).map((v,i)=>v*(1-layer[3])+layer[i]*layer[3]),1];
+  return base;
+}
+function surfaceOpacity(host,kind,theme){
+  const labels=kind==='filters'?[...host.querySelectorAll('button[aria-pressed]')]:
+    kind==='card'?[host,...host.querySelectorAll('h2,h3,h4,p,strong,small,a,span')].slice(0,14):[host];
+  let opacity=kind==='card'?.52:.72;
+  for(const label of labels){
+    if(!visibleRect(label))continue;
+    const ink=parseComputedColor(getComputedStyle(label).color),background=solidBackdrop(label,theme);
+    opacity=Math.min(opacity,safeOpticalOpacity(ink,background,opacity));
+    if(opacity<.12)return 0;
+  }
+  return opacity;
+}
 function captureRoot(host){
   const parent=host.parentElement;
   // Do not sample entered answers or large grammatical tables; a local
@@ -394,8 +453,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   function release(host){
     const record=records.get(host);if(!record)return;
     record.stop();
-    if(record.tint)host.style.setProperty('--glass-selected',record.tint,record.priority);
-    else host.style.removeProperty('--glass-selected');
+    restoreVars(host,record.vars);
     delete host.dataset.scholaModuleStatic;
     records.delete(host);
   }
@@ -601,13 +659,14 @@ export function mountModuleGlass({doc=document,moduleId}={}){
       for(const details of [...accordionIntents.keys()])if(details.contains(event.target)&&!event.target.closest('summary'))settleAccordion(details);
     }
   }
-  function register(host,kind){
+  function register(host,kind,opacity){
     const selected=kind==='filters'?host.querySelector('button[aria-pressed="true"]'):host;
     const dark=root.dataset.theme!=='light';
     const face=backdropColor(selected||host,dark);
     const neutral=backdropColor(host,dark);
-    const tint=host.style.getPropertyValue('--glass-selected'),priority=host.style.getPropertyPriority('--glass-selected');
+    const vars=rememberVars(host,['--glass-selected','--schola-module-optical-opacity']);
     host.style.setProperty('--glass-selected',face);
+    host.style.setProperty('--schola-module-optical-opacity',String(opacity));
     if(getComputedStyle(host).position==='static')host.dataset.scholaModuleStatic='';
     try{
       const stop=session.register(host,kind==='card'?'panel':kind,{
@@ -616,10 +675,9 @@ export function mountModuleGlass({doc=document,moduleId}={}){
         palette:{lightNeutral:neutral,darkNeutral:neutral,lightAccent:face,darkAccent:face,
           lightBorder:'#7b9788',darkBorder:'#b8cbd0'}
       });
-      records.set(host,{stop,tint,priority});
+      records.set(host,{stop,vars,opacity});
     }catch{
-      if(tint)host.style.setProperty('--glass-selected',tint,priority);
-      else host.style.removeProperty('--glass-selected');
+      restoreVars(host,vars);
       delete host.dataset.scholaModuleStatic;
     }
   }
@@ -661,14 +719,20 @@ export function mountModuleGlass({doc=document,moduleId}={}){
       if(kind==='card'&&cards>=MAX_CARDS)continue;
       if(selected.some(x=>x.host.contains(host)||host.contains(x.host)))continue;
       if([...animations.keys()].some(node=>host.contains(node)))continue;
-      selected.push({host,kind});if(kind==='card')cards++;
+      const opacity=surfaceOpacity(host,kind,root.dataset.theme||'light');
+      if(opacity<.12)continue;
+      selected.push({host,kind,opacity});if(kind==='card')cards++;
     }
     const keep=new Set(selected.map(x=>x.host));
     for(const host of [...records.keys()])if(!keep.has(host))release(host);
     if(!selected.length){report('fallback');return;}
     session??=createGlassSession({onStatus:report});
     const oldSize=records.size;
-    for(const {host,kind} of selected)if(!records.has(host))register(host,kind);
+    for(const {host,kind,opacity} of selected){
+      const record=records.get(host);
+      if(!record)register(host,kind,opacity);
+      else if(Math.abs(record.opacity-opacity)>.01){record.opacity=opacity;host.style.setProperty('--schola-module-optical-opacity',String(opacity));}
+    }
     if(records.size&&(!oldSize||oldSize!==records.size||session.getStatus()==='classic'))session.setEnabled(true);
     // Fallback status is intentionally sticky when WebGL context is unavailable.
   }
