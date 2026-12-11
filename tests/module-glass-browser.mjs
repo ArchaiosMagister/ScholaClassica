@@ -159,6 +159,13 @@ try{
      await page.goto(base+'apps/'+route,{waitUntil:'domcontentloaded'});
      assert.equal(await picker.inputValue(),'glass',route);
      await verify(route);
+     if(route.startsWith('vocabulario/')||route.startsWith('repaso-gramatica/')||route.startsWith('latinismos/')){
+       const expected=route.startsWith('repaso-gramatica/')?['errors','include-imported','include-online']:['errors'];
+       for(const id of expected)await page.waitForFunction(id=>document.getElementById(id)?.dataset.scholaModuleUi==='switch',id);
+       const switches=await page.locator('[data-schola-module-ui="switch"]').evaluateAll(nodes=>nodes.map(n=>n.id).sort());
+       assert.deepEqual(switches,expected.sort(),name+' '+route+' binary switch allowlist');
+       assert.equal(await page.locator('#units input[data-schola-module-ui="switch"]').count(),0);
+     }
      if(route.startsWith('vocabulario/')||route.startsWith('repaso-gramatica/')){
        const heading=route.startsWith('vocabulario/')?'Las palabras se aprenden volviendo a ellas.':'Repasa sintaxis y conceptos de latín y griego.';
        await page.setViewportSize({width:390,height:844});
@@ -383,6 +390,34 @@ try{
    await page.emulateMedia({reducedMotion:'no-preference'});
    await page.waitForFunction(()=>!matchMedia('(prefers-reduced-motion: reduce)').matches);
    assert.equal(await field.inputValue(),'cards');
+   // A real binary filter remains the authoritative native checkbox.
+   const errorSwitch=page.locator('#errors');
+   await page.waitForFunction(()=>document.querySelector('#errors')?.dataset.scholaModuleUi==='switch');
+   await errorSwitch.scrollIntoViewIfNeeded();
+   const switchState=()=>errorSwitch.evaluate(n=>{
+     const s=getComputedStyle(n);return {checked:n.checked,w:n.offsetWidth,h:n.offsetHeight,type:n.type,role:n.getAttribute('role'),position:s.backgroundPosition,appearance:s.appearance,transition:s.transitionProperty,duration:s.transitionDuration};
+   });
+   const beforeSwitch=await switchState();
+   assert.equal(beforeSwitch.type,'checkbox');assert.equal(beforeSwitch.role,null);
+   assert.equal(beforeSwitch.appearance,'none');assert.equal(beforeSwitch.w,40);assert.equal(beforeSwitch.h,24);
+   assert.match(beforeSwitch.transition,/background-position/);assert.match(beforeSwitch.duration,/0\.65s/);
+   await errorSwitch.focus();await errorSwitch.press('Space');
+   assert.equal(await errorSwitch.isChecked(),!beforeSwitch.checked);
+   await page.waitForFunction(position=>getComputedStyle(document.querySelector('#errors')).backgroundPosition!==position,beforeSwitch.position);
+   await errorSwitch.press('Space');assert.equal(await errorSwitch.isChecked(),beforeSwitch.checked);
+   await page.waitForFunction(position=>getComputedStyle(document.querySelector('#errors')).backgroundPosition===position,beforeSwitch.position);
+   assert.deepEqual(await switchState(),beforeSwitch);
+   assert.equal(await errorSwitch.evaluate(n=>document.activeElement===n),true);
+   assert.equal(await errorSwitch.evaluate(n=>n.querySelectorAll('*').length),0);
+   // Reduced motion still keeps the native state but not the travelling knob.
+   await page.emulateMedia({reducedMotion:'reduce'});
+   await page.waitForFunction(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
+   await errorSwitch.press('Space');assert.equal(await errorSwitch.isChecked(),!beforeSwitch.checked);
+   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+   assert.equal(await errorSwitch.evaluate(n=>n.getAnimations().some(a=>a.transitionProperty==='background-position')),false);
+   await errorSwitch.press('Space');assert.equal(await errorSwitch.isChecked(),beforeSwitch.checked);
+   await page.emulateMedia({reducedMotion:'no-preference'});
+   await page.waitForFunction(()=>!matchMedia('(prefers-reduced-motion: reduce)').matches);
    const unit=page.locator('#units input[type="checkbox"]').first();
    await page.waitForFunction(()=>document.querySelector('#units input[type="checkbox"]')?.dataset.scholaModuleUi==='check');
    const originalChecked=await unit.isChecked();
