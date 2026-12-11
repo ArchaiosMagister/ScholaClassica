@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {MODULE_GLASS_FILES,GLASS_MODULES} from '../scripts/build-module-glass.mjs';
-import {readStyle,wantsGlass,cardFrames,faceFrames,accordionEasing,ACCORDION_SPRING,ACCORDION_MS,readOnlyAccordion,selectionEasing,localSelectionBox,checkFrames,fieldLightOffsets,parseComputedColor,contrastRatio,safeOpticalOpacity,allowsOpticalPull,CSS_ONLY_COMMANDS,TOAST_ARRIVE,DIALOG_ARRIVE,dialogRimFrames,popoverRimFrames,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
+import {readStyle,wantsGlass,cardFrames,faceFrames,accordionEasing,ACCORDION_SPRING,ACCORDION_MS,readOnlyAccordion,selectionEasing,localSelectionBox,checkFrames,SWITCH_TARGETS,SWITCH_SPRING,SWITCH_MS,switchCurve,fieldLightOffsets,parseComputedColor,contrastRatio,safeOpticalOpacity,allowsOpticalPull,CSS_ONLY_COMMANDS,TOAST_ARRIVE,DIALOG_ARRIVE,dialogRimFrames,popoverRimFrames,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
 import {stepSpring,SPRINGS,PULL,MORPH,rubberBand} from '../dist/apps/etymologicon/schola-glass/engine.js';
 import {glassCardMaterial,readCardCorners,createOpticalPull,createTouchTap,TOUCH_PULSE} from '../dist/apps/etymologicon/schola-glass/surface.js';
 const dist=resolve(import.meta.dirname,'../dist');
@@ -236,4 +236,18 @@ test('GlassPopover: independent bounded axes and inert final rim',()=>{
   assert.deepEqual(popoverRimFrames(stepSpring,null,panel,anchor),[]);
   const tall=popoverRimFrames(stepSpring,MORPH,{width:200,height:320},anchor);
   assert.equal(tall[0].transform,'scale(0.80000,0.07500)');
+});
+
+test('GlassSwitch: exact spring and strictly limited binary settings',async()=>{
+  assert.deepEqual(SWITCH_SPRING,{omega:15,zeta:.7});
+  assert.equal(SWITCH_MS,650);
+  assert.deepEqual(Object.keys(SWITCH_TARGETS).sort(),['latinismos','repaso-gramatica','vocabulario']);
+  assert.ok(Object.values(SWITCH_TARGETS).every(s=>s.includes('label.check>input')&&s.includes('type="checkbox"')&&!s.includes('#units')));
+  const curve=switchCurve(stepSpring),values=curve.slice(7,-1).split(',').map(Number);
+  assert.equal(values.length,34);assert.equal(values[0],0);assert.equal(values.at(-1),1);
+  assert.ok(Math.max(...values)>1.04&&Math.max(...values)<1.05);assert.ok(Math.abs(values.at(-2)-1)<.01);
+  const css=await read('apps/vocabulario/schola-glass/module.css');
+  assert.match(css,/background-position 650ms var\(--schola-switch-spring/);
+  assert.match(css,/\[data-schola-module-ui="switch"\]:not\(:indeterminate\)/);
+  assert.doesNotMatch(css,/\[data-schola-module-ui="switch"\][^\n{]*::(?:before|after)/);
 });
