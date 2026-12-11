@@ -73,3 +73,10 @@ test('los controles de configuración usan el muelle original sin cambiar valor,
   assert.ok(frames.every(frame=>Object.keys(frame).length===1&&Number.isFinite(Number(frame.scale))));
   assert.ok(frames.some(frame=>Number(frame.scale)>1));
 });
+
+test('el relieve del campo aparece sin esperar una transición desde none',async()=>{
+  const css=await read('apps/vocabulario/schola-glass/module.css');
+  assert.match(css,/\[data-schola-module-ui="field"\]\{[^}]*box-shadow:inset[^}]*!important/);
+  assert.match(css,/\[data-schola-module-ui="field"\]:not\(:disabled\):focus\{[^}]*outline-offset:3px/);
+  assert.match(css,/\[data-schola-module-ui="field"\]\{\s*transition:outline-offset/);
+});

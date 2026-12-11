@@ -120,7 +120,9 @@ try{
    await page.waitForFunction(()=>document.querySelector('#activity')?.dataset.scholaModuleUi==='field');
    const field=page.locator('#activity');
    await field.focus();
-   assert.match(await field.evaluate(node=>getComputedStyle(node).boxShadow),/inset/);
+   const focused=await field.evaluate(node=>({shadow:getComputedStyle(node).boxShadow,offset:getComputedStyle(node).outlineOffset,focused:document.activeElement===node,transition:getComputedStyle(node).transitionProperty}));
+   assert.ok(focused.focused&&focused.shadow.includes('inset')&&!focused.transition.split(',').map(s=>s.trim()).includes('box-shadow'),name+' '+JSON.stringify(focused));
+   await page.waitForFunction(()=>parseFloat(getComputedStyle(document.querySelector('#activity')).outlineOffset)>2.8);
    assert.equal(await field.inputValue(),'cards');
    const unit=page.locator('#units input[type="checkbox"]').first();
    await page.waitForFunction(()=>document.querySelector('#units input[type="checkbox"]')?.dataset.scholaModuleUi==='check');
@@ -200,6 +202,7 @@ try{
    await search.fill('a');
    assert.equal(await search.inputValue(),'a');
    assert.match(await search.evaluate(node=>getComputedStyle(node).boxShadow),/inset/);
+   assert.equal(await search.evaluate(node=>document.activeElement===node),true);
    await search.fill('');
    assert.ok(await page.locator('[data-schola-module-ui]').count()<=48);
    const back=page.locator('.schola-back');
