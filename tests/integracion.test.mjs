@@ -1,3 +1,4 @@
+import {MODULE_GLASS_FILES} from '../scripts/build-module-glass.mjs';
 import {correctCastilianSourceWords} from '../scripts/evolutio-castellano-lote100.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -37,7 +38,7 @@ test('Appendix ES/VAL conserva fuentes y reproduce las enmiendas editoriales aut
     'assets/curriculum-griego1.json','val/curriculum-griego1.json',
     'assets/curriculum-latin4.json','val/curriculum-latin4.json',
     'assets/gramatica-offline.js','assets/grammar-reviewed.js','assets/grammar-reviewed.css',
-    ...SHARED_NAVIGATION_FILES,'sw.js'];
+    ...SHARED_NAVIGATION_FILES,...MODULE_GLASS_FILES,'sw.js'];
   compareApp(appendixSource,appendixTarget,adapted,extra);
   const curriculumFiles=['assets/curriculum.json','val/curriculum.json'];
   for(const name of editorialData){
@@ -87,7 +88,7 @@ test('Evolutio conserva el banco y el motor; ajusta dificultad solo en copia y m
   const source=join(root,'vendor/evolutio'),target=join(out,'apps/evolucion-fonetica');
   const adapted=['index.html','sw.js','src/app.mjs','src/difficulty.mjs','data/difficulty.json','data/pilot.json','style.css'];
   compareApp(source,target,adapted,['src/result-difficulty.mjs','src/practice-eligibility.mjs',
-    'schola-navigation.js','schola-navigation.css']);
+    'schola-navigation.js','schola-navigation.css',...MODULE_GLASS_FILES]);
   for(const file of adapted)assert.notEqual(hash(join(source,file)),hash(join(target,file)),'Adaptación no aplicada: '+file);
   for(const file of ['src/engine.mjs','src/rules.mjs','src/latin.mjs','manifest.webmanifest'])
     assert.equal(hash(join(source,file)),hash(join(target,file)),'Original alterado: '+file);

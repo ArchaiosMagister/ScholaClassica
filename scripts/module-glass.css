@@ -1,0 +1,220 @@
+/* Shared visual layer, scoped to the user's explicit style choice. No
+   modifications to field dimensions, answer state, print or academic colors. */
+.schola-navigation .schola-module-style{display:inline-flex;align-items:center;gap:.45rem;max-width:100%;margin-left:auto}
+.schola-navigation .schola-module-style select{min-width:0;width:auto}
+@media screen{
+ html[data-module-style="glass"] [data-schola-module-glass="button"]{
+   border-radius:999px;
+   box-shadow:inset 0 1px 0 rgb(255 255 255 / .42),0 3px 11px rgb(25 43 48 / .13);
+ }
+ html[data-module-style="glass"] [data-schola-module-glass="card"]{
+   /* GlassCard upstream uses two CSS shadows, rather than a shader shadow.
+      Preserve the authored background and corners; no pointer swelling. */
+   box-shadow:inset 0 1px 0 rgb(255 255 255 / .35),0 16.5px 36px rgb(0 0 0 / .08),0 26.4px 55.9px rgb(0 0 0 / .08);
+ }
+ html[data-module-style="glass"] :is([data-schola-module-glass="button"],[data-schola-module-glass="card"]):focus-visible{
+   outline-offset:3px;
+ }
+ html[data-module-style="glass"] [data-schola-glass-active][data-schola-optics-host]{
+   isolation:isolate;
+ }
+ html[data-module-style="glass"] [data-schola-module-static][data-schola-optics-host]{
+   position:relative;
+ }
+ html[data-module-style="glass"] [data-schola-glass-active] > [data-schola-optics-canvas]{
+   position:absolute;z-index:-1;pointer-events:none;width:0;height:0;
+   max-width:calc(100% + 28px);max-height:calc(100% + 48px);
+   opacity:var(--schola-module-optical-opacity,0);
+ }
+ /* Suppress previous-palette frames synchronously: native ink and fill
+    are always visible while the next optical session is prepared. */
+ html:not([data-theme="dark"],[data-theme="oled"]) :is([data-schola-optical-theme="dark"],[data-schola-optical-theme="oled"])>[data-schola-optics-canvas],
+ html[data-theme="dark"] :is([data-schola-optical-theme="light"],[data-schola-optical-theme="oled"])>[data-schola-optics-canvas],
+ html[data-theme="oled"] :is([data-schola-optical-theme="light"],[data-schola-optical-theme="dark"])>[data-schola-optics-canvas]{visibility:hidden!important}
+ html[data-module-style="glass"] [data-schola-glass-active]:not([data-schola-optics-ready]){
+   -webkit-backdrop-filter:blur(10px) saturate(125%);backdrop-filter:blur(10px) saturate(125%);
+ }
+ /* Keep the native fill, border and ink even when the real shader draws.
+    The optical layer has a contrast-bounded alpha; the selected native
+    button is never made transparent or recolored while its lens travels. */
+ html[data-module-style="glass"] [data-schola-optics-ready="surface"]{
+   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ html[data-theme="dark"][data-module-style="glass"] [data-schola-module-glass="card"]{
+   box-shadow:inset 0 1px 0 rgb(255 255 255 / .22),0 16.5px 36px rgb(0 0 0 / .14),0 26.4px 55.9px rgb(0 0 0 / .12);
+ }
+ html[data-theme="oled"][data-module-style="glass"] [data-schola-module-glass]{
+   box-shadow:inset 0 1px 0 rgb(255 255 255 / .19),0 1px 8px rgb(0 0 0 / .2);
+ }
+ @media (prefers-reduced-motion:no-preference){
+   html[data-module-style="glass"] :is(button,a,summary)[data-schola-module-glass]:not([data-schola-optics-host]){
+     transition:box-shadow .24s cubic-bezier(.2,.8,.2,1),translate .34s var(--schola-ui-spring,cubic-bezier(.2,.9,.3,1.15)),scale .34s var(--schola-ui-spring,cubic-bezier(.2,.9,.3,1.15));
+   }
+   html[data-module-style="glass"] :is(button,a,summary)[data-schola-module-glass]:not([data-schola-optics-host]):active{
+     translate:0 1px;scale:.985;
+   }
+   @media (hover:hover){
+     html[data-module-style="glass"] :is(button,a,summary)[data-schola-module-glass]:not([data-schola-optics-host]):hover{
+       box-shadow:inset 0 1px 0 rgb(255 255 255 / .55),0 7px 20px rgb(20 35 42 / .17);
+     }
+   }
+ }
+ /* A low-cost Fresnel-like finish: original backgrounds remain intact.
+    The moving sheen is available without WebGL and has no separate hit area. */
+ html[data-module-style="glass"] [data-schola-module-finish]:not([data-schola-optics-ready]){
+   background-image:linear-gradient(160deg,rgb(255 255 255 / .15),transparent 42%,rgb(20 30 35 / .035) 82%,rgb(255 255 255 / .09));
+ }
+ html[data-theme="dark"][data-module-style="glass"] [data-schola-module-finish]:not([data-schola-optics-ready]),
+ html[data-theme="oled"][data-module-style="glass"] [data-schola-module-finish]:not([data-schola-optics-ready]){
+   background-image:linear-gradient(160deg,rgb(255 255 255 / .11),transparent 40%,rgb(0 0 0 / .05) 80%,rgb(255 255 255 / .06));
+ }
+ @media (prefers-reduced-motion:no-preference){
+   html[data-module-style="glass"] [data-schola-module-gleam]:not([data-schola-optics-ready]){
+     background-image:radial-gradient(ellipse at var(--schola-gleam-x,50%) var(--schola-gleam-y,25%),rgb(255 255 255 / .23),transparent 72%),linear-gradient(160deg,rgb(255 255 255 / .12),transparent 45%,rgb(255 255 255 / .08));
+   }
+   html:is([data-theme="dark"],[data-theme="oled"])[data-module-style="glass"] [data-schola-module-gleam]:not([data-schola-optics-ready]){
+     background-image:radial-gradient(ellipse at var(--schola-gleam-x,50%) var(--schola-gleam-y,25%),rgb(255 255 255 / .14),transparent 72%),linear-gradient(160deg,rgb(255 255 255 / .10),transparent 45%,rgb(255 255 255 / .06));
+   }
+ }
+ /* Contour-only sliding lens when GPU optics are absent. It keeps the
+    selected button's original fill/ink and never intercepts an event. */
+ html[data-module-style="glass"] [data-schola-module-rim-static]{position:relative}
+ html[data-module-style="glass"] [data-schola-module-rim]>[data-schola-rim-clip]{
+   display:block;position:absolute;inset:0;min-width:0;min-height:0;
+   overflow:hidden;overflow:clip;contain:paint;pointer-events:none;z-index:2;
+ }
+ html[data-module-style="glass"] [data-schola-module-rim]>[data-schola-rim-clip]::after{
+   content:"";position:absolute;inset:auto;left:0;top:0;pointer-events:none;z-index:2;
+   box-sizing:border-box;width:var(--schola-finish-w);height:var(--schola-finish-h);
+   transform:translate3d(var(--schola-finish-x),var(--schola-finish-y),0);
+   border-radius:var(--schola-finish-radius,999px);border:1px solid rgb(255 255 255 / .58);
+   box-shadow:inset 0 1px 2px rgb(255 255 255 / .38),0 0 0 1px rgb(25 43 48 / .15),0 3px 8px rgb(20 35 42 / .13);
+ }
+ @media (prefers-reduced-motion:no-preference){
+   html[data-module-style="glass"] [data-schola-module-rim-slide]>[data-schola-rim-clip]::after{
+     transition:transform 450ms var(--schola-finish-curve,cubic-bezier(.2,.8,.2,1)),width 450ms var(--schola-finish-curve,cubic-bezier(.2,.8,.2,1)),height 450ms var(--schola-finish-curve,cubic-bezier(.2,.8,.2,1));
+   }
+ }
+ /* Keep the native study tabs readable down to 320 CSS pixels. The
+    longest label can wrap rather than being clipped by equal-width pills. */
+ @media(max-width:620px){
+   html[data-module-style="glass"] header .topnav{min-width:0;max-width:100%;width:100%;gap:5px;align-items:stretch}
+   html[data-module-style="glass"] header .topnav .study-tab{
+     flex:1 1 0;min-width:0;min-height:44px;
+     padding:8px 5px;font-size:clamp(12px,3.55vw,15px);
+     line-height:1.2;white-space:normal;overflow-wrap:anywhere;text-align:center;
+   }
+ }
+ @media (prefers-reduced-motion:no-preference){
+   html[data-module-style="glass"] [data-schola-sweep-static]{position:relative}
+   html[data-module-style="glass"] [data-schola-local-sweep]::after{
+     content:"";position:absolute;inset:0;pointer-events:none;
+     border-radius:inherit;clip-path:inset(0 round 5px);
+     background:linear-gradient(105deg,transparent 28%,rgb(255 255 255 / .22) 48%,transparent 69%);
+     background-size:270% 100%;animation:schola-local-sweep 720ms ease-out both;
+   }
+   @keyframes schola-local-sweep{from{background-position:100% 0}to{background-position:0 0}}
+ }
+ /* Appendix's Valencian reporting link has no --surface variable in
+    its native theme. Keep its fixed geometry and link, but use the
+    actual paper/ink palette instead of the white fallback in OLED. */
+ html[data-module-style="glass"] .val-error-report{
+   background:var(--paper,#f6f7f3);color:var(--ink,#25334a);
+   border-color:var(--line,#cdd5ce);opacity:1;
+   box-shadow:inset 0 1px 0 rgb(255 255 255 / .15),0 3px 12px rgb(0 0 0 / .15);
+ }
+ /* Configuration and study tools, not answer controls. These materials
+    preserve native colors and typography; they remain on when GPU is off. */
+ html[data-module-style="glass"]{
+   --schola-ui-rim:rgb(88 132 124 / .28);
+   --schola-ui-highlight:rgb(255 255 255 / .64);
+   --schola-ui-gloss:rgb(255 255 255 / .18);
+   --schola-ui-depth:rgb(23 55 60 / .15);
+ }
+ html[data-module-style="glass"]:is([data-theme="dark"],[data-theme="oled"]){
+   --schola-ui-rim:rgb(169 205 199 / .26);
+   --schola-ui-highlight:rgb(255 255 255 / .16);
+   --schola-ui-gloss:rgb(255 255 255 / .075);
+   --schola-ui-depth:rgb(0 0 0 / .28);
+ }
+ html[data-module-style="glass"] [data-schola-module-ui="panel"]{
+   border-radius:18px;
+   /* Explicit glass wins over old panel shadows, but only on the config shell. */
+   box-shadow:inset 0 1px 0 var(--schola-ui-highlight),inset 0 -1px 0 var(--schola-ui-gloss),0 6px 21px var(--schola-ui-depth)!important;
+ }
+ html[data-module-style="glass"] .schola-navigation[data-schola-module-ui="panel"]{
+   box-shadow:none!important;
+ }
+ html[data-module-style="glass"] [data-schola-module-ui="field"]{
+   border-radius:12px;
+   border-color:var(--schola-ui-rim);
+   /* Keep material present immediately on activation; a transition from
+      the classic 'none' shadow can otherwise yield an empty first paint. */
+   box-shadow:inset 0 1px 3px var(--schola-ui-depth),0 1px 0 var(--schola-ui-highlight)!important;
+   outline-offset:0;
+ }
+ /* WebKit's native menulist ignores box-shadow on its OS-painted face.
+    Style the face, not the native menu: the same select retains keyboard,
+    VoiceOver, change events and system picker. Leave listboxes alone. */
+ html[data-module-style="glass"] select[data-schola-module-ui="field"]:not([multiple]):not([size]){
+   -webkit-appearance:none;appearance:none;
+   background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);
+   background-position:calc(100% - 15px) center,calc(100% - 10px) center;
+   background-size:5px 5px;background-repeat:no-repeat;
+   box-sizing:border-box;max-width:100%;padding-inline-end:25px;
+ }
+ html[data-module-style="glass"] input[type="search"][data-schola-module-ui="field"]{
+   -webkit-appearance:none;appearance:none;
+ }
+ html[data-module-style="glass"] [data-schola-module-ui="field"]:not(:disabled):focus{
+   /* Optical growth of the rim, not layout growth or a custom keyboard. */
+   box-shadow:inset 0 1px 1px var(--schola-ui-highlight),0 0 0 3px var(--schola-ui-rim),0 4px 14px var(--schola-ui-depth)!important;
+   outline-offset:3px;
+ }
+ html[data-module-style="glass"] [data-schola-module-ui="check"]{
+   /* Preserve the native checkbox/radio and its selected state. */
+   filter:drop-shadow(0 1px 1px var(--schola-ui-depth));
+ }
+ html[data-module-style="glass"] [data-schola-module-ui="notice"]{
+   border-radius:12px;
+   box-shadow:inset 0 1px 0 var(--schola-ui-highlight);
+ }
+ /* Only the real report dialog, opened/closed by its original controller.
+    No extra dialog or focus trap; the GPU is suspended behind it. */
+ html[data-module-style="glass"] dialog#report-dialog[open]{
+   border-radius:22px;border-color:var(--schola-ui-rim);
+   box-shadow:inset 0 1px 0 var(--schola-ui-highlight),0 12px 40px var(--schola-ui-depth);
+ }
+ @media (prefers-reduced-motion:no-preference){
+   html[data-module-style="glass"] [data-schola-module-ui="field"]{
+     transition:outline-offset .34s var(--schola-ui-spring,cubic-bezier(.2,.8,.2,1.15)),border-color .22s ease;
+   }
+   html[data-module-style="glass"] dialog#report-dialog[open]{
+     animation:schola-native-dialog-arrive 380ms var(--schola-ui-spring,cubic-bezier(.2,.8,.2,1.15)) both;
+   }
+   @keyframes schola-native-dialog-arrive{
+     from{opacity:.86;box-shadow:inset 0 1px 0 var(--schola-ui-highlight),0 2px 8px var(--schola-ui-depth)}
+     to{opacity:1;box-shadow:inset 0 1px 0 var(--schola-ui-highlight),0 12px 40px var(--schola-ui-depth)}
+   }
+ }
+ /* Native disclosure is still responsible for open/closed state. Size
+    interpolation is progressive; WebKit without it uses the spring reveal. */
+ @supports selector(details::details-content) and (interpolate-size:allow-keywords) and (transition-behavior:allow-discrete){
+   @media (prefers-reduced-motion:no-preference){
+     html[data-module-style="glass"] details[data-schola-accordion-motion="native"]::details-content{
+       interpolate-size:allow-keywords;block-size:0;overflow:clip;
+       transition:block-size 440ms var(--schola-accordion-easing,cubic-bezier(.2,.8,.2,1)),content-visibility 440ms allow-discrete;
+     }
+     html[data-module-style="glass"] details[data-schola-accordion-motion="native"][open]::details-content{block-size:auto}
+   }
+ }
+ @media (prefers-reduced-motion:reduce),(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+   [data-schola-optics-canvas]{display:none!important}
+ }
+ @media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+   html[data-module-style="glass"] [data-schola-module-glass]{box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+   html[data-module-style="glass"] [data-schola-module-finish]:not([data-schola-optics-ready]){background-image:none!important}
+   html[data-module-style="glass"] [data-schola-rim-clip]{display:none!important}
+ }
+}
+@media print{.schola-module-style,[data-schola-optics-canvas],[data-schola-rim-clip]{display:none!important}}

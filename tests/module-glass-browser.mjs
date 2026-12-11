@@ -1,0 +1,413 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile,stat,mkdir} from 'node:fs/promises';
+import {resolve,extname,sep} from 'node:path';
+import {chromium,webkit} from 'playwright';
+const root=resolve(import.meta.dirname,'../dist'),prefix='/ScholaClassica/';
+const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json'};
+const server=createServer(async(req,res)=>{
+  try{
+    const path=new URL(req.url,'http://localhost').pathname;
+    if(!path.startsWith(prefix))throw Error('outside');
+    const file=resolve(root,decodeURIComponent(path.slice(prefix.length))+(path.endsWith('/')?'index.html':''));
+    if(!file.startsWith(root+sep)||!(await stat(file)).isFile())throw Error('not found');
+    res.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream','Cache-Control':'no-store'});
+    res.end(await readFile(file));
+  }catch{res.writeHead(404);res.end('Not found');}
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const origin='http://127.0.0.1:'+server.address().port,base=origin+prefix;
+const screenshots=process.env.SCHOLA_GLASS_SCREENSHOTS==='1';
+if(screenshots)await mkdir('glass-module-screenshots',{recursive:true});
+const routes=[
+  'etymologicon/index.html','gramatica/val/curso.html?lengua=griego&curso=1&unidad=5',
+  'vocabulario/index.html','evolucion-fonetica/index.html','repaso-gramatica/index.html',
+  'morfologia/index.html','modificacion-preverbial/index.html','latinismos/index.html'
+];
+try{
+ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
+  const browser=await type.launch({headless:true,...(name==='chromium'?{args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {})});
+  try{
+   // Functional/optical interactions have no live teacher backend. Block
+   // service workers in this context so a previously installed worker cannot
+   // bypass interception. The separate offline test below uses a real worker.
+   const context=await browser.newContext({viewport:{width:834,height:1194},hasTouch:true,deviceScaleFactor:1,serviceWorkers:'block'});
+   await context.route('**/*',async route=>{
+     const url=new URL(route.request().url());
+     if(url.origin===origin)return route.continue();
+     if(url.pathname.endsWith('/functions/v1/vocabulary')){
+       const headers={'access-control-allow-origin':'*','access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'content-type, authorization, apikey, x-client-info'};
+       if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+       const payload=route.request().postDataJSON();
+       assert.equal(payload.action,'public_words','No real teacher data or report submission in optics audit');
+       return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify({words:[]})});
+     }
+     return route.abort();
+   });
+   const page=await context.newPage(),errors=[];
+   page.on('pageerror',error=>errors.push(error.message));
+   const picker=page.locator('#schola-module-style');
+   await page.goto(base+'apps/'+routes[0]);
+   await page.waitForFunction(()=>document.documentElement.dataset.moduleStyleChoice==='classic');
+   await page.evaluate(()=>localStorage.setItem('module-glass-progress-sentinel','unchanged'));
+   // Record the authored nav ink and fill in Classic, then prove Glass
+   // never clears them. The real shader must still produce nonzero pixels.
+   const navState=()=>page.locator('.site-header :is(.header-link,.header-update)').evaluateAll(nodes=>nodes.map(n=>({color:getComputedStyle(n).color,background:getComputedStyle(n).backgroundColor})));
+   const originalNav=await navState();
+   await picker.selectOption('glass');
+   const verify=async(route)=>{
+     await page.waitForFunction(()=>document.documentElement.dataset.moduleStyle==='glass'&&document.querySelector('.schola-back[data-schola-module-glass]'));
+     await page.waitForFunction(()=>['webgl','fallback'].includes(document.documentElement.dataset.moduleOptics)&&[...document.querySelectorAll('[data-schola-optical-theme]')].every(node=>node.dataset.scholaOpticalTheme===(document.documentElement.dataset.theme||'light')));
+     const result=await page.evaluate(()=>{
+       const hosts=[...document.querySelectorAll('[data-schola-optics-host]')],nav=document.querySelector('.schola-navigation').getBoundingClientRect();
+       return {count:hosts.length,cards:hosts.filter(x=>x.dataset.scholaModuleGlass==='card').length,invalid:hosts.some(x=>x.matches('input,select,textarea,table,details,summary')||x.querySelector('input,textarea,select,table,[contenteditable="true"]')),navFits:nav.left>=-1&&nav.right<=innerWidth+1};
+     });
+     assert(result.count<=6&&result.cards<=2&&!result.invalid&&result.navFits,name+' '+route+' '+JSON.stringify(result));
+     assert.equal(await page.evaluate(()=>localStorage.getItem('module-glass-progress-sentinel')),'unchanged');
+   };
+   const capture=async(route,size)=>{
+     if(!screenshots)return;
+     // Both browsers capture the actual published module build, not a demo.
+     await page.screenshot({path:'glass-module-screenshots/'+name+'-'+route.split('/')[0]+'-'+size+'.png',animations:'disabled'});
+   };
+   await verify(routes[0]);
+   assert.deepEqual(await navState(),originalNav,name+' navigation ink/fill');
+   assert.equal(await page.locator('.home-choice[data-schola-module-glass="card"]').count(),2);
+   if(name==='chromium'){
+     await page.waitForFunction(()=>document.documentElement.dataset.moduleOptics==='webgl',null,{timeout:15000});
+     await page.waitForFunction(()=>[...document.querySelectorAll('[data-schola-optics-canvas]')].some(c=>{
+       if(c.width<2||c.height<2)return false;const ctx=c.getContext('2d');const d=ctx.getImageData(0,0,c.width,c.height).data;
+       for(let i=3;i<d.length;i+=4)if(d[i]>16)return true;return false;
+     }),null,{timeout:15000});
+   }
+   // Simulate only the transient CSS theme attribute in the test. The
+   // registered canvas must be hidden before any observer/frame executes.
+   const themeGuard=await page.evaluate(()=>{
+     const canvas=document.querySelector('[data-schola-optical-theme] > [data-schola-optics-canvas]');
+     if(!canvas)return null;
+     const root=document.documentElement,previous=root.getAttribute('data-theme');
+     const own=canvas.parentElement.dataset.scholaOpticalTheme;
+     try{
+       return ['light','dark','oled'].filter(value=>value!==own).every(value=>{
+         root.dataset.theme=value;return getComputedStyle(canvas).visibility==='hidden';
+       });
+     }finally{if(previous===null)root.removeAttribute('data-theme');else root.setAttribute('data-theme',previous);}
+   });
+   if(name==='chromium')assert.equal(themeGuard,true);
+   else if(themeGuard!==null)assert.equal(themeGuard,true);
+   await capture(routes[0],'ipad');
+   await page.waitForFunction(()=>document.querySelector('.header-nav')?.hasAttribute('data-schola-module-rim'));
+   await page.setViewportSize({width:390,height:844});await verify(routes[0]);
+   await capture(routes[0],'iphone');
+   const checkTheme=async(route)=>{
+     // Exercise the real picker, never overwrite the theme attribute directly.
+     const themePicker=page.locator('select:is(#home-theme-select,#theme-mode,#theme-select,#portal-theme,#schola-theme)').first();
+     assert.equal(await themePicker.count(),1,route+' theme');
+     await page.setViewportSize({width:834,height:1194});
+     for(const value of ['dark','oled']){
+       if(!await themePicker.locator('option[value="'+value+'"]').count())continue;
+       await themePicker.selectOption(value);
+       await page.waitForFunction(value=>document.documentElement.dataset.theme===value,value);
+       await verify(route+' '+value);
+       if(route.startsWith('gramatica/val/')){
+         const contrast=await page.locator('.val-error-report').evaluate(node=>{
+           const css=getComputedStyle(node),rgb=value=>value.match(/\d+(?:\.\d+)?/g).slice(0,3).map(Number);
+           const lum=values=>values.map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+           const a=lum(rgb(css.color)),b=lum(rgb(css.backgroundColor));
+           return {ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),opacity:css.opacity,href:node.getAttribute('href')};
+         });
+         assert.ok(contrast.ratio>=4.5&&contrast.opacity==='1'&&contrast.href.startsWith('https://github.com/'),name+' Appendix '+value+' '+JSON.stringify(contrast));
+       }
+       assert.equal(await page.locator('#schola-module-style').inputValue(),'glass');
+       await capture(route,'ipad-'+value);
+     }
+     await themePicker.selectOption('light');
+     await page.waitForFunction(()=>document.documentElement.dataset.theme==='light');
+     await verify(route+' light');
+     await page.setViewportSize({width:390,height:844});
+   };
+   await checkTheme(routes[0]);
+   for(const route of routes.slice(1)){
+     await page.goto(base+'apps/'+route,{waitUntil:'domcontentloaded'});
+     assert.equal(await picker.inputValue(),'glass',route);
+     await verify(route);
+     await capture(route,'iphone');
+     await checkTheme(route);
+     if(route.startsWith('repaso-gramatica/')){
+       for(const width of [390,320]){
+         await page.setViewportSize({width,height:844});
+         await page.waitForFunction(()=>document.querySelector('header .topnav')?.hasAttribute('data-schola-module-rim'));
+         const fit=await page.locator('header .topnav .study-tab').evaluateAll(nodes=>nodes.map(node=>{
+           const box=node.getBoundingClientRect(),walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT),rects=[];
+           // Only authored label glyphs; the absolute optical canvas is
+           // intentionally larger than the button and isn't text.
+           for(let text=walker.nextNode();text;text=walker.nextNode()){
+             if(!text.textContent.trim()||text.parentElement.closest('[aria-hidden="true"],[data-schola-optics-canvas]'))continue;
+             const range=document.createRange();range.selectNodeContents(text);rects.push(...range.getClientRects());
+           }
+           return {width:box.width,height:box.height,fit:rects.length>0&&rects.every(r=>r.left>=box.left-1&&r.right<=box.right+1&&r.top>=box.top-1&&r.bottom<=box.bottom+1)};
+         }));
+         assert.ok(fit.length===3&&fit.every(x=>x.fit&&x.height>=44)&&Math.max(...fit.map(x=>x.height))-Math.min(...fit.map(x=>x.height))<1,name+' '+width+' '+JSON.stringify(fit));
+         await capture(route,'phone-'+width);
+       }
+       await page.setViewportSize({width:390,height:844});
+     }
+     if(screenshots){
+       await page.setViewportSize({width:834,height:1194});await verify(route);await capture(route,'ipad');
+       await page.setViewportSize({width:390,height:844});await verify(route);
+     }
+   }
+   await page.locator('#practice-tab').click();
+   await page.waitForFunction(()=>document.querySelector('#practice-tab').getAttribute('aria-pressed')==='true');
+   await verify('latinismos/práctica');
+   // Exercise the real native actions, not a mock flip or a replacement button.
+   await page.setViewportSize({width:834,height:1194});
+   const recordMotion=async()=>{
+     await page.waitForFunction(()=>document.documentElement.dataset.moduleMotionReady==='true');
+     await page.evaluate(()=>{
+       window.__moduleMotions=[];
+       new MutationObserver(changes=>{
+         for(const change of changes){
+           const node=change.target,value=node.dataset.scholaModuleMotion||node.dataset.scholaAccordionMotion;
+           if(value)window.__moduleMotions.push({kind:value,id:node.id,within:node.closest('#flashcard-back,#inverse-answer,.lexicon-group,#answerarea')?.id||node.closest('.lexicon-group')?.className||''});
+         }
+       }).observe(document.body,{subtree:true,attributes:true,attributeFilter:['data-schola-module-motion','data-schola-accordion-motion']});
+     });
+   };
+   await page.goto(base+'apps/etymologicon/practicar.html');
+   await verify('Etymologicon tarjetas');
+   await page.waitForFunction(()=>document.querySelector('#exercise-content')?.hidden===false);
+   await recordMotion();
+   await page.locator('#activity-type').selectOption('cards');
+   await page.locator('#flashcard-reveal').click();
+   await page.waitForFunction(()=>!document.querySelector('#flashcard-back').hidden);
+   assert.equal(await page.locator('#flashcard-back').evaluate(node=>node.contains(document.activeElement)),true);
+   await page.waitForFunction(()=>window.__moduleMotions.some(m=>m.kind==='reveal'&&m.within==='flashcard-back'));
+   await page.evaluate(()=>{window.__moduleMotions.length=0;});
+   await page.locator('#flashcard-forgotten').click();
+   assert.match(await page.locator('#flashcard-feedback').textContent(),/marcado para repaso/);
+   // Give mutation processing two paints; feedback must not replay the reveal.
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   assert.equal(await page.evaluate(()=>window.__moduleMotions.some(m=>m.kind==='reveal'&&m.within==='flashcard-back')),false);
+   await page.goto(base+'apps/etymologicon/estudio.html');
+   await verify('Etymologicon glosario');
+   await page.waitForFunction(()=>document.querySelector('#study-loading')?.hidden===true);
+   await recordMotion();
+   const summaryIndex=await page.locator('.lexicon-group').evaluateAll(nodes=>nodes.findIndex(node=>!node.open));
+   assert.ok(summaryIndex>=0,'A collapsed native glossary group is required');
+   const summary=page.locator('.lexicon-group > summary').nth(summaryIndex);
+   await summary.click();
+   assert.equal(await summary.evaluate(node=>node.parentElement.open),true);
+   await page.waitForFunction(()=>window.__moduleMotions.some(m=>m.kind==='accordion'||m.kind==='native'));
+   await summary.press('Enter');
+   await page.waitForFunction(index=>!document.querySelectorAll('.lexicon-group')[index].open,summaryIndex);
+   assert.equal(await summary.evaluate(node=>node.parentElement.open),false);
+   await page.locator('#study-inverse-toggle').click();
+   const previousWord=await page.locator('#inverse-word').textContent();
+   await page.locator('#inverse-reveal').click();
+   assert.equal(await page.locator('#inverse-reveal').getAttribute('aria-expanded'),'true');
+   await page.waitForFunction(()=>window.__moduleMotions.some(m=>m.kind==='reveal'&&m.within==='inverse-answer'));
+   await page.locator('#inverse-next').click();
+   assert.notEqual(await page.locator('#inverse-word').textContent(),previousWord);
+   assert.equal(await page.locator('#inverse-answer').isVisible(),false);
+   await page.goto(base+'apps/vocabulario/index.html?subject=lat1');
+   await verify('Vocabula tarjetas');
+   // The native teacher.js sync calls setup() and invalidates an existing
+   // practice session when it completes. Finish the deterministic initial
+   // sync BEFORE selecting units or starting a session.
+   await page.waitForFunction(()=>document.querySelector('#cloud-status')?.textContent.includes('Vocabulario actualizado'));
+   assert.equal(await page.locator('#subject').inputValue(),'lat1');
+   await recordMotion();
+   await page.locator('#activity').selectOption('cards');
+   await page.waitForFunction(()=>document.querySelector('#activity')?.dataset.scholaModuleUi==='field');
+   const field=page.locator('#activity');
+   await field.focus();
+   const focused=await field.evaluate(node=>({shadow:getComputedStyle(node).boxShadow,offset:getComputedStyle(node).outlineOffset,focused:document.activeElement===node,transition:getComputedStyle(node).transitionProperty,appearance:getComputedStyle(node).appearance}));
+   assert.ok(focused.focused&&focused.appearance==='none'&&focused.shadow.includes('inset')&&!focused.transition.split(',').map(s=>s.trim()).includes('box-shadow'),name+' '+JSON.stringify(focused));
+   await page.waitForFunction(()=>parseFloat(getComputedStyle(document.querySelector('#activity')).outlineOffset)>2.8);
+   assert.equal(await field.inputValue(),'cards');
+   const unit=page.locator('#units input[type="checkbox"]').first();
+   await page.waitForFunction(()=>document.querySelector('#units input[type="checkbox"]')?.dataset.scholaModuleUi==='check');
+   const originalChecked=await unit.isChecked();
+   await unit.setChecked(!originalChecked);
+   assert.equal(await unit.isChecked(),!originalChecked);
+   await page.waitForFunction(()=>window.__moduleMotions.some(m=>m.kind==='check'));
+   await unit.check();
+   // Open the existing report dialog, preserve focus and native dismissal.
+   await page.locator('#open-report').click();
+   await page.waitForFunction(()=>document.querySelector('#report-dialog')?.open&&!document.querySelector('[data-schola-optics-canvas]'));
+   assert.equal(await page.locator('#report-dialog').evaluate(node=>node.contains(document.activeElement)),true);
+   assert.match(await page.locator('#report-dialog').evaluate(node=>getComputedStyle(node).boxShadow),/inset/);
+   await page.keyboard.press('Escape');
+   await page.waitForFunction(()=>!document.querySelector('#report-dialog').open);
+   await page.locator('#start').click();
+   await page.waitForFunction(()=>document.querySelector('#practice > .word')&&document.querySelector('#reveal'));
+   await page.locator('#reveal').click();
+   assert.equal(await page.locator('#answerarea > .original').isVisible(),true);
+   assert.equal(await page.locator('#practice input[data-schola-module-ui],#practice textarea[data-schola-module-ui]').count(),0);
+   await page.waitForFunction(()=>window.__moduleMotions.some(m=>m.kind==='reveal'&&m.within==='answerarea'));
+   await page.locator('#yes').click();
+   assert.equal(await page.locator('#next').isEnabled(),true);
+   assert.match(await page.locator('#cloud-status').textContent(),/Vocabulario actualizado/);
+   await page.emulateMedia({reducedMotion:'reduce'});
+   await picker.selectOption('auto');
+   await page.waitForFunction(()=>document.documentElement.dataset.moduleStyle==='classic'&&!document.querySelector('[data-schola-optics-canvas]'));
+   await picker.selectOption('glass');
+   await page.waitForFunction(()=>document.documentElement.dataset.moduleStyle==='glass'&&document.documentElement.dataset.moduleOptics==='fallback'&&!document.querySelector('[data-schola-optics-canvas]'));
+   await picker.selectOption('classic');
+   await page.waitForFunction(()=>document.documentElement.dataset.moduleStyle==='classic'&&!document.querySelector('[data-schola-module-glass],[data-schola-module-motion],[data-schola-accordion-motion],[data-schola-module-ui]'));
+   await page.goto(base,{waitUntil:'domcontentloaded'});
+   await page.waitForFunction(()=>document.documentElement.dataset.portalStyleChoice==='classic');
+   assert.deepEqual(errors,[]);
+   await context.close();
+  }finally{await browser.close();}
+ }
+ // Force WebGL failure, rather than relying on an incidental driver fallback.
+ // Check actual native selections, pointer hit targets, reduced motion and
+ // removal of the CSS-only decoration in Classic on both engines.
+ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
+  const browser=await type.launch({headless:true});
+  try{
+   const context=await browser.newContext({viewport:{width:834,height:1194},deviceScaleFactor:1});
+   await context.addInitScript(()=>{
+     const original=HTMLCanvasElement.prototype.getContext;
+     HTMLCanvasElement.prototype.getContext=function(type,...args){return type==='webgl2'?null:original.call(this,type,...args);};
+     localStorage.setItem('scholaclassica-estilo-portada-v1','glass');
+   });
+   const page=await context.newPage(),errors=[];
+   page.on('pageerror',error=>errors.push(error.message));
+   await page.goto(base+'apps/latinismos/index.html');
+   await page.waitForFunction(()=>document.documentElement.dataset.moduleOptics==='fallback');
+   const group=page.locator('.mode-nav'),study=page.locator('#study-tab'),practice=page.locator('#practice-tab');
+   await page.waitForFunction(()=>document.querySelector('.mode-nav')?.hasAttribute('data-schola-module-rim')&&document.querySelector('.schola-back')?.hasAttribute('data-schola-module-finish'));
+   assert.ok(await page.locator('[data-schola-module-finish]').count()<=24);
+   assert.ok(await page.locator('[data-schola-module-rim]').count()<=4);
+   assert.equal(await group.locator('[data-schola-rim-clip]').evaluate(node=>node.inert&&node.getAttribute('aria-hidden')==='true'&&getComputedStyle(node).contain.includes('paint')&&getComputedStyle(node).pointerEvents==='none'),true);
+   const state=()=>group.evaluate(node=>{
+     const selected=node.querySelector('button[aria-pressed="true"]'),style=getComputedStyle(node),pseudo=getComputedStyle(node.querySelector(':scope > [data-schola-rim-clip]'),'::after');
+     const box=node.getBoundingClientRect(),r=selected.getBoundingClientRect();
+     const x=parseFloat(style.getPropertyValue('--schola-finish-x')),y=parseFloat(style.getPropertyValue('--schola-finish-y'));
+     return {id:selected.id,x,y,w:parseFloat(style.getPropertyValue('--schola-finish-w')),actualX:r.left-box.left-node.clientLeft+node.scrollLeft,actualY:r.top-box.top-node.clientTop+node.scrollTop,actualWidth:r.width,hit:pseudo.pointerEvents,fill:getComputedStyle(selected).backgroundColor};
+   });
+   let before=await state();
+   assert.equal(before.id,'study-tab');assert.equal(before.hit,'none');
+   assert.ok(Math.abs(before.x-before.actualX)<1&&Math.abs(before.y-before.actualY)<1&&Math.abs(before.w-before.actualWidth)<1,name);
+   assert.notEqual(before.fill,'rgba(0, 0, 0, 0)');
+   await practice.click();
+   await page.waitForFunction(()=>document.querySelector('.mode-nav').hasAttribute('data-schola-module-rim-slide'));
+   const after=await state();
+   assert.equal(after.id,'practice-tab');assert.notEqual(after.x,before.x);
+   assert.ok(Math.abs(after.x-after.actualX)<1&&Math.abs(after.w-after.actualWidth)<1,name);
+   assert.equal(await practice.getAttribute('aria-pressed'),'true');
+   // The native button remains clickable while its outline is travelling.
+   await study.click();
+   assert.equal(await study.getAttribute('aria-pressed'),'true');
+   // Rebuild the native group's children without replacing the container.
+   // The adapter must restore its single inert contour without touching the controls.
+   await group.evaluate(node=>node.replaceChildren(...node.querySelectorAll('button')));
+   await page.waitForFunction(()=>document.querySelectorAll('.mode-nav > [data-schola-rim-clip]').length===1);
+   assert.equal(await study.getAttribute('aria-pressed'),'true');
+   assert.equal(await practice.getAttribute('aria-pressed'),'false');
+
+   // Exercise the same compiled surface with native links and a recording
+   // engine. It must follow their actual geometry, never duplicate labels,
+   // and hide its old lens if the selection becomes ambiguous.
+   const links=await page.evaluate(async()=>{
+     const {mountGlassSurface}=await import('../latinismos/schola-glass/surface.js');
+     const api=await import('../latinismos/schola-glass/engine.js');
+     const nav=document.createElement('nav'),a=document.createElement('a'),b=document.createElement('a');
+     Object.assign(nav.style,{position:'fixed',left:'20px',top:'20px',display:'flex',gap:'12px',zIndex:'9999',background:'#fff',color:'#123'});
+     for(const [link,label] of [[a,'Inicio'],[b,'Estudio']]){link.href='#'+label;link.textContent=label;Object.assign(link.style,{display:'block',padding:'12px 20px'});nav.append(link);}
+     a.setAttribute('aria-current','page');document.body.append(nav);
+     let view,skip;
+     const engine={resolveColor:()=>[245,245,245,1],add:v=>{view=v;},remove(){},wake(){},light(){}};
+     const snapshot={drawAround(_ctx,_root,_box,_reach,options){skip=options.skip;},drawDom(){}};
+     const mounted=mountGlassSurface(nav,'filters',engine,api,snapshot,{filterLinks:true,captureRoot:nav,theme:()=> 'light'});
+     if(!mounted)throw Error('link lens not mounted');
+     const center=el=>{const r=el.getBoundingClientRect();return r.left+r.width/2;};
+     try{
+       const first=view.lens(true);first.reflection.paint(document.createElement('canvas').getContext('2d'),0);
+       const exclusions=skip(a)&&skip(b)&&!skip(nav);
+       const initial=Math.abs(first.screenX-center(a))<1;
+       a.removeAttribute('aria-current');b.setAttribute('aria-current','page');
+       await new Promise(resolve=>requestAnimationFrame(resolve));view.step(.016,true);
+       const second=view.lens(true),switched=!!second&&Math.abs(second.screenX-center(b))<1;
+       a.setAttribute('aria-current','page');await new Promise(resolve=>requestAnimationFrame(resolve));
+       const ambiguous=view.lens(true)===null&&nav.querySelector('canvas').style.visibility==='hidden';
+       return {initial,switched,ambiguous,exclusions};
+     }finally{mounted.dispose();nav.remove();}
+   });
+   assert.deepEqual(links,{initial:true,switched:true,ambiguous:true,exclusions:true},name);
+
+   // Inspect the actual compiled lens descriptor, in both themes, using
+   // the same surface factory as the real GPU integration.
+   const radial=await page.evaluate(async()=>{
+     const {mountGlassSurface}=await import('../latinismos/schola-glass/surface.js');
+     const api=await import('../latinismos/schola-glass/engine.js');
+     const card=document.createElement('article');
+     card.textContent='Tarjeta de estudio';Object.assign(card.style,{position:'fixed',left:'20px',top:'20px',width:'240px',height:'120px',borderRadius:'12px 20px 24px 16px',background:'#fafafa'});
+     document.body.append(card);let view,theme='light';
+     const engine={resolveColor:()=>[245,245,245,1],add:v=>{view=v;},remove(){},wake(){},light(){}};
+     const snapshot={drawAround(){},drawDom(){}};
+     const mounted=mountGlassSurface(card,'panel',engine,api,snapshot,{cardMaterial:true,captureRoot:card,theme:()=>theme});
+     if(!mounted)throw Error('card mount');
+     try{
+       const l=view.lens(true),box=card.getBoundingClientRect();
+       theme='dark';const d=view.lens(true);
+       return {radial:l.refraction.radial,blur:l.refraction.blur,frost:l.refraction.frost,darkFrost:d.refraction.frost,
+         darkBorder:d.borderAlpha,corners:l.corners,stationary:!l.cursorLight&&!l.pointerLight&&l.shadow===0&&!view.step(.016,false),
+         bounds:l.hx===card.offsetWidth/2&&l.hy===card.offsetHeight/2&&Math.abs(l.screenX-(box.left+box.width/2))<1,
+         text:card.textContent};
+     }finally{mounted.dispose();card.remove();}
+   });
+   assert.deepEqual(radial,{radial:.065,blur:3,frost:.85,darkFrost:.62,darkBorder:.45,corners:[12,20,24,16],stationary:true,bounds:true,text:'Tarjeta de estudio'},name);
+
+   const search=page.locator('#search');
+   await search.focus();
+   await search.fill('a');
+   assert.equal(await search.inputValue(),'a');
+   assert.match(await search.evaluate(node=>getComputedStyle(node).boxShadow),/inset/);
+   assert.equal(await search.evaluate(node=>document.activeElement===node),true);
+   await search.fill('');
+   assert.ok(await page.locator('[data-schola-module-ui]').count()<=48);
+   const back=page.locator('.schola-back');
+   await back.hover();
+   await page.waitForFunction(()=>document.querySelector('.schola-back').hasAttribute('data-schola-module-gleam'));
+   const shine=await back.evaluate(node=>({x:node.style.getPropertyValue('--schola-gleam-x'),image:getComputedStyle(node).backgroundImage}));
+   assert.ok(shine.x.endsWith('%')&&shine.image.includes('radial-gradient'),name);
+   await page.mouse.move(1,1);
+   await page.waitForFunction(()=>!document.querySelector('[data-schola-module-gleam]'));
+   await page.setViewportSize({width:390,height:844});
+   await page.waitForFunction(()=>!document.querySelector('[data-schola-module-rim-slide]'));
+   await page.waitForFunction(()=>{
+     const group=document.querySelector('.mode-nav'),selected=group.querySelector('button[aria-pressed="true"]');
+     return Math.abs(parseFloat(group.style.getPropertyValue('--schola-finish-w'))-selected.getBoundingClientRect().width)<1;
+   });
+   assert.ok(await page.locator('[data-schola-module-finish]').count()<=24);
+   await page.emulateMedia({reducedMotion:'reduce'});
+   await practice.click();
+   await page.waitForFunction(()=>document.querySelector('#practice-tab').getAttribute('aria-pressed')==='true'&&getComputedStyle(document.querySelector('.mode-nav > [data-schola-rim-clip]'),'::after').transitionDuration==='0s');
+   await page.locator('#schola-module-style').selectOption('classic');
+   await page.waitForFunction(()=>!document.querySelector('[data-schola-module-rim],[data-schola-rim-clip],[data-schola-module-finish],[data-schola-module-gleam],[data-schola-module-ui],[data-schola-local-sweep]'));
+   assert.deepEqual(errors,[]);
+   await context.close();
+  }finally{await browser.close();}
+ }
+ // Exact offline resources in a real isolated service worker; optics can be
+ // requested for the first time with the network disconnected.
+ const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ try{
+   const ctx=await browser.newContext({viewport:{width:834,height:1194}});
+   const page=await ctx.newPage();
+   await page.goto(base+'apps/etymologicon/index.html');
+   await page.evaluate(()=>navigator.serviceWorker.ready);
+   await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller),null,{timeout:20000});
+   await ctx.setOffline(true);
+   await page.reload({waitUntil:'domcontentloaded'});
+   await page.locator('#schola-module-style').selectOption('glass');
+   await page.waitForFunction(()=>document.documentElement.dataset.moduleOptics==='webgl',null,{timeout:20000});
+   assert.equal(await page.locator('.home-choice[data-schola-module-glass="card"]').count(),2);
+   await ctx.close();
+ }finally{await browser.close();}
+ console.log('Module Glass: eight study modules, real optics, reversible native controls, reduced motion and offline verified.');
+}finally{await new Promise(r=>server.close(r));}

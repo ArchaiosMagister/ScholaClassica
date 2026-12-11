@@ -1,0 +1,145 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {join,resolve} from 'node:path';
+import {MODULE_GLASS_FILES,GLASS_MODULES} from '../scripts/build-module-glass.mjs';
+import {readStyle,wantsGlass,cardFrames,faceFrames,accordionEasing,selectionEasing,localSelectionBox,checkFrames,parseComputedColor,contrastRatio,safeOpticalOpacity,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
+import {stepSpring,SPRINGS} from '../dist/apps/etymologicon/schola-glass/engine.js';
+import {glassCardMaterial,readCardCorners} from '../dist/apps/etymologicon/schola-glass/surface.js';
+const dist=resolve(import.meta.dirname,'../dist');
+const read=path=>readFile(join(dist,path),'utf8');
+test('un estilo compartido, reversible y accesible, independiente de los datos',()=>{
+  assert.equal(readStyle(null),'classic');
+  assert.equal(readStyle({getItem:key=>{assert.equal(key,'scholaclassica-estilo-portada-v1');return 'glass'}}),'glass');
+  assert.equal(readStyle({getItem:()=>{throw Error('blocked')}}),'classic');
+  assert.equal(wantsGlass('auto',{motion:true}),false);
+  assert.equal(wantsGlass('glass',{motion:true}),true);
+  for(const key of ['transparency','contrast','forced'])assert.equal(wantsGlass('glass',{[key]:true}),false);
+  assert.equal(wantsGlass('glass',{supported:false}),false);
+  assert.equal(MAX_SURFACES,6);assert.equal(MAX_CARDS,2);
+});
+test('la entrada de tarjeta usa muestras del muelle original, termina sin transformaciones',()=>{
+  const frames=cardFrames(stepSpring,SPRINGS.press);
+  assert.equal(frames[0].opacity,.76);assert.deepEqual(frames.at(-1),{transform:'none',opacity:1});
+  assert.ok(frames.every(frame=>!frame.transform.includes('NaN')&&frame.opacity>=.76&&frame.opacity<=1));
+  assert.ok(frames.some(frame=>frame.transform.includes('scale(1.00')),'El resorte debe sobrepasar suavemente su equilibrio');
+});
+test('el giro de las tarjetas y el despliegue muestrean los resortes sin invertir ni ocultar la respuesta',()=>{
+  for(const kind of ['face','reveal','result','accordion']){
+    const frames=faceFrames(stepSpring,SPRINGS.press,kind);
+    assert.ok(frames.every(frame=>frame.opacity>=.86&&frame.opacity<=1&&JSON.stringify(frame).includes('NaN')===false));
+    assert.deepEqual(frames.at(-1),kind==='accordion'?{clipPath:'none',opacity:1}:{transform:'none',opacity:1});
+    if(kind==='reveal')assert.match(frames[0].transform,/rotateY\(-14\.000deg\)/);
+    if(kind==='accordion')assert.match(frames[0].clipPath,/22\.000%/);
+  }
+  const curve=accordionEasing(stepSpring);
+  assert.match(curve,/^linear\(0\.0000,/);assert.match(curve,/,1\)$/);
+});
+test('cada módulo posee el motor original, licencia, recursos locales y precaché propio',async()=>{
+  for(const id of GLASS_MODULES){
+    const dir='apps/'+id+'/';
+    const html=await read(dir+'index.html'),sw=await read(dir+'sw.js');
+    assert.match(html,/id="schola-module-style"/,id);
+    assert.ok(html.includes('schola-glass/client.js'),id);
+    assert.doesNotMatch(html,/portal\/glass\/adapter/);
+    for(const path of MODULE_GLASS_FILES){
+      const content=await read(dir+path);
+      assert.ok(content.length>100,path);
+      assert.ok(sw.includes('./'+path),id+' no precarga '+path);
+    }
+    assert.equal(await read(dir+'schola-glass/engine.js'),await read('portal/glass/engine.js'));
+    assert.equal(await read(dir+'schola-glass/dom-snapshot.js'),await read('portal/glass/dom-snapshot.js'));
+  }
+  const val=await read('apps/gramatica/val/curso.html');
+  assert.match(val,/\.\.\/schola-glass\/client\.js/);
+  assert.match(val,/Estil de la interfície/);
+  assert.doesNotMatch(await read('docente/index.html'),/schola-glass\/client/);
+});
+
+test('la lente de selección de compatibilidad usa coordenadas locales y el resorte original',()=>{
+  const group={left:40,top:25},button={left:90,top:30,width:130,height:44};
+  assert.deepEqual(localSelectionBox(group,button,{clientLeft:1,clientTop:2,scrollLeft:10,scrollTop:3}),{x:59,y:6,w:130,h:44});
+  assert.equal(localSelectionBox(group,{...button,width:0}),null);
+  assert.equal(localSelectionBox(group,{...button,left:Infinity}),null);
+  const curve=selectionEasing(stepSpring,SPRINGS.slide);
+  assert.match(curve,/^linear\(0\.00000,/);assert.match(curve,/,1\)$/);
+  assert.ok(curve.split(',').some(value=>parseFloat(value)>1),'Conservar el leve rebote del muelle de desplazamiento');
+});
+
+test('los controles de configuración usan el muelle original sin cambiar valor, foco ni geometría final',()=>{
+  const frames=checkFrames(stepSpring,SPRINGS.press);
+  assert.equal(MAX_UI_DECORATIONS,48);
+  assert.equal(frames[0].scale,'0.94000');
+  assert.deepEqual(frames.at(-1),{scale:'1'});
+  assert.ok(frames.every(frame=>Object.keys(frame).length===1&&Number.isFinite(Number(frame.scale))));
+  assert.ok(frames.some(frame=>Number(frame.scale)>1));
+});
+
+test('el relieve del campo aparece sin esperar una transición desde none',async()=>{
+  const css=await read('apps/vocabulario/schola-glass/module.css');
+  assert.match(css,/\[data-schola-module-ui="field"\]\{[^}]*box-shadow:inset[^}]*!important/);
+  assert.match(css,/\[data-schola-module-ui="field"\]:not\(:disabled\):focus\{[^}]*outline-offset:3px/);
+  assert.match(css,/\[data-schola-module-ui="field"\]\{\s*transition:outline-offset/);
+});
+
+test('la opacidad del cristal no reduce el contraste de la tinta por debajo de 4.5:1',()=>{
+  const pairs=[['rgb(255,255,255)','rgb(20,65,112)'],['rgb(32,61,55)','rgb(255,254,249)'],['rgb(240,245,249)','rgb(15,24,31)']];
+  for(const [a,b] of pairs){
+    const ink=parseComputedColor(a),background=parseComputedColor(b),alpha=safeOpticalOpacity(ink,background);
+    assert.ok(alpha>0&&alpha<=.72);
+    for(const extreme of [0,255]){
+      const blend=background.slice(0,3).map(v=>v*(1-alpha)+extreme*alpha);
+      assert.ok(contrastRatio(ink,blend)>=4.5);
+    }
+  }
+  assert.equal(safeOpticalOpacity([128,128,128,1],[140,140,140,1]),0);
+  assert.equal(safeOpticalOpacity(null,[255,255,255,1]),0);
+  assert.deepEqual(parseComputedColor('rgba(10,20,30,.5)'),[10,20,30,.5]);
+  assert.deepEqual(parseComputedColor('rgb(100% 0% 50% / 25%)'),[255,0,127.5,.25]);
+  assert.deepEqual(parseComputedColor('color(srgb 0.8 0.4 1 / 50%)'),[204,102,255,.5]);
+  assert.deepEqual(parseComputedColor('color(srgb 100% 0% 50%)'),[255,0,127.5,1]);
+  for(const invalid of ['color(display-p3 1 1 1)','color(srgb 1.1 0 0)','rgb(0 0)','rgba(0 0 0 / 2)'])assert.equal(parseComputedColor(invalid),null);
+  assert.ok(safeOpticalOpacity(parseComputedColor('rgb(32,61,55)'),parseComputedColor('color(srgb .98 .98 .96)'))>0);
+});
+test('la capa óptica no elimina el fondo ni el color de la selección nativa',async()=>{
+  const css=await read('apps/etymologicon/schola-glass/module.css');
+  assert.match(css,/opacity:var\(--schola-module-optical-opacity,0\)/);
+  assert.doesNotMatch(css,/\[data-schola-optics-ready="surface"\]\{[^}]*background:transparent/);
+  assert.doesNotMatch(css,/\[data-schola-optics-ready="tabs"\][^{]*\{[^}]*background:transparent/);
+  assert.match(css,/select\[data-schola-module-ui="field"\]:not\(\[multiple\]\):not\(\[size\]\)\{\s*-webkit-appearance:none;appearance:none/);
+});
+
+test('las lentes de navegación se recortan sin recortar el foco ni las etiquetas',async()=>{
+  const css=await read('apps/repaso-gramatica/schola-glass/module.css'),client=await read('apps/repaso-gramatica/schola-glass/client.js');
+  assert.match(client,/a\[aria-current="page"\]:not\(\[hidden\]\)/);
+  assert.match(client,/clip\.inert=true/);
+  assert.match(client,/item\.clip\.remove\(\)/);
+  assert.match(css,/\[data-schola-module-rim\]>\[data-schola-rim-clip\]\{[^}]*contain:paint;pointer-events:none/);
+  assert.match(css,/header \.topnav \.study-tab\{[^}]*white-space:normal/);
+  assert.doesNotMatch(client,/startViewTransition\(/);
+});
+
+test('GlassCard uses the pinned radial material, not the button material',()=>{
+  const light=glassCardMaterial(),dark=glassCardMaterial(true);
+  for(const material of [light,dark]){
+    assert.deepEqual(material.tune,{bendCurve:12,bendDepth:.7,saturation:1.5,frostEdge:1});
+    assert.equal(material.refraction.radial,.065);assert.equal(material.refraction.blur,3);
+    assert.equal(material.refraction.dispersion,0);assert.equal(material.refraction.blurMix,1);
+    assert.equal(material.cursorLight,false);assert.equal(material.pointerLight,false);assert.equal(material.shadow,0);
+  }
+  assert.equal(light.refraction.frost,.85);assert.equal(dark.refraction.frost,.62);
+  assert.equal(light.borderAlpha,0);assert.equal(dark.borderAlpha,.45);
+  assert.deepEqual(dark.outline,{color:[0,0,0],alpha:.17,width:.1});
+});
+test('only module cards request the radial glass material',async()=>{
+  const js=await read('apps/etymologicon/schola-glass/client.js'),css=await read('apps/etymologicon/schola-glass/module.css');
+  assert.match(js,/cardMaterial:kind==='card'/);
+  assert.match(css,/0 16\.5px 36px rgb\(0 0 0 \/ \.08\),0 26\.4px 55\.9px/);
+});
+
+test('native card corner radii retain order, zero and bounded geometry',()=>{
+ const css={borderTopLeftRadius:'12px',borderTopRightRadius:'20px',borderBottomRightRadius:'24px',borderBottomLeftRadius:'16px'};
+ assert.deepEqual(readCardCorners(css,240,120,12),[12,20,24,16]);
+ assert.deepEqual(readCardCorners({...css,borderTopLeftRadius:'0px',borderTopRightRadius:'80px',borderBottomRightRadius:'50%',borderBottomLeftRadius:'30px 8px'},240,120,12),[0,60,60,8]);
+ assert.deepEqual(readCardCorners({},240,120,10),[10,10,10,10]);
+});

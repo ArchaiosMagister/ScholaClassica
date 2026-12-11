@@ -1,0 +1,820 @@
+/* UI enhancement of the eight public study modules. No academic imports,
+   storage of answers, event interception, or replacements of native controls. */
+import {createGlassSession} from './runtime.js';
+export const STYLE_KEY='scholaclassica-estilo-portada-v1';
+export const MAX_SURFACES=6;
+export const MAX_CARDS=2;
+const MODES=new Set(['classic','glass','auto']);
+const RULES=Object.freeze({
+  gramatica:{
+    buttons:'#unit-buttons button,#unit-buttons a,.paradigm-controls button',
+    cards:'a.path,.lesson > summary',groups:'#unit-buttons'
+  },
+  vocabulario:{
+    buttons:'#start,#reveal,#next,#again,#retry,#yes,#no,.study-tab,#open-report,#all,#none',
+    cards:'#practice,.original',groups:'header .topnav'
+  },
+  'repaso-gramatica':{
+    buttons:'.grammar-actions button,#grammar-start,#start,.study-tab,#open-report,#all,#none',
+    cards:'.grammar-practice,.grammar-result,.grammar-question',groups:'header .topnav'
+  },
+  'evolucion-fonetica':{
+    buttons:'.button-primary,.button-secondary,.back-button,.study-more,#refresh-app,.experience-tab,.study-change-tab,.study-subtype',
+    cards:'.study-word-button,.study-rule-button,.study-word-card,.practice-card',
+    groups:'.experience-tabs,.study-change-tabs'
+  },
+  morfologia:{
+    buttons:'#start,#next,#new,#repeat,#check-written,#check-table',
+    cards:'#session,#summary',groups:''
+  },
+  etymologicon:{
+    buttons:'.primary-button,.secondary-button,.header-update,.header-link,#flashcard-reveal,#flashcard-known,#flashcard-forgotten,#inverse-next',
+    cards:'.home-choice,.lexical-word,.lexicon-group > summary,.flashcard-back',
+    groups:'header .header-nav'
+  },
+  'modificacion-preverbial':{
+    buttons:'.actions .primary,.actions .secondary,.preverbial-modes>a',
+    cards:'.practice-card,.study-family > summary,.pau-card',groups:'.study-views'
+  },
+  latinismos:{
+    buttons:'#start,#submit,#next,#retry,#again,#self-review button,.mode-nav>button',
+    cards:'.study-grid > article,#round',groups:'.mode-nav'
+  }
+});
+// Animate only known presentation nodes; these are not the exercise controls.
+const FACE_RULES=Object.freeze({
+  vocabulario:[['#practice > .word','face'],['#answerarea > .original','reveal'],['#feedback > .original','result']],
+  'repaso-gramatica':[['.grammar-question','face'],['#grammar-feedback','result']],
+  'evolucion-fonetica':[['.practice-card .latin-word','face'],['.practice-card .completed-word','result'],['.practice-card .feedback','result']],
+  morfologia:[['#question-title','face'],['#feedback','result'],['#final-score','result']],
+  etymologicon:[['#exercise-title','face'],['.inverse-card-heading','face'],['#flashcard-back','reveal'],['#inverse-answer','reveal'],['#meaning-card','reveal']],
+  latinismos:[['#question','face'],['#explanation','result']],
+  'modificacion-preverbial':[['#result','result']]
+});
+// UI controls are selected by module and role. In particular, never
+// decorate an answer text field, answer-choice radio or virtual keyboard.
+const UI_RULES=Object.freeze({
+  gramatica:{
+    panels:'.schola-navigation,.paradigm-controls',
+    fields:'#site-language,#theme-mode,#home-language,#home-year,input#search[type="search"]',
+    checks:'',notices:''
+  },
+  vocabulario:{
+    panels:'aside.panel,.header-actions',
+    fields:'#theme-select,#subject,#corpus,#activity,#length',
+    checks:'#errors,#units input[type="checkbox"]',notices:'#cloud-status,#storage'
+  },
+  'repaso-gramatica':{
+    panels:'aside.panel,.header-actions',
+    fields:'#theme-select,#subject,#category,#answer-mode,#length',
+    checks:'#errors,#units input[type="checkbox"],#include-imported,#include-online',
+    notices:'#imported-status,#online-status'
+  },
+  'evolucion-fonetica':{
+    panels:'.side-panel,.study-panel,.experience-tabs',
+    fields:'#theme-select,#focus-rule,input#study-search[type="search"]',
+    checks:'input[name="practice-scope"][type="radio"],input[name="mode"][type="radio"],input[data-rule][type="checkbox"]',
+    notices:''
+  },
+  morfologia:{
+    panels:'section[aria-labelledby="selection-title"],.progress-tools',
+    fields:'#subject,#unit,#activity,#kind,#review-mode,#theme-select',
+    checks:'',notices:'#network-status'
+  },
+  etymologicon:{
+    panels:'.panel.settings,.lexicon-tools,.progress-panel',
+    fields:'#home-theme-select,#activity-type,#practice-mode,#unit-select,#theme-select,#etymon-select,#study-unit,#study-sort,#study-theme,input#study-search[type="search"]',
+    checks:'',notices:'#study-update-status,#offline-status,#progress-status'
+  },
+  'modificacion-preverbial':{
+    panels:'.study-filters,.preverbial-modes,.study-views',
+    fields:'#portal-theme,#practice-unit,#practice-family,#round,#study-family,#study-prefix,#study-unit,#pau-year,#pau-session,#pau-kind,input#study-search[type="search"]',
+    checks:'',notices:'#base-status,#study-action-status'
+  },
+  latinismos:{
+    panels:'.panel[aria-label="Selección de latinismos"],#stats-panel,.mode-nav',
+    fields:'#portal-theme,#filter,#kind,input#search[type="search"]',
+    checks:'#errors',notices:'#storage-status'
+  }
+});
+export const MAX_UI_DECORATIONS=48;
+const UI_CURVE='--schola-ui-spring';
+const ACCORDIONS=Object.freeze({
+  gramatica:'details.lesson',
+  etymologicon:'details.lexicon-group,details.progress-details,details.unit-progress,details.progress-management,details.lexicon-method',
+  'modificacion-preverbial':'details.study-family,details.preverbial-theory',
+  'evolucion-fonetica':'details.rule-reference'
+});
+const ACCORDION_SPRING=Object.freeze({omega:Math.sqrt(300),zeta:20/(2*Math.sqrt(300))});
+const INPUTS='input,textarea,select,table,[contenteditable="true"],iframe,video';
+const CONTROLS='button,a,input,textarea,select,summary,[contenteditable="true"],[role="button"],[role="tab"]';
+const MAX_MOTIONS=6;
+const MAX_FINISH_GROUPS=4;
+const MAX_FINISH_SURFACES=24;
+const FINISH_VARS=['--schola-finish-x','--schola-finish-y','--schola-finish-w','--schola-finish-h','--schola-finish-curve','--schola-finish-radius'];
+const SELECTED_FILTER='button[aria-pressed="true"]:not([hidden]),a[aria-current="page"]:not([hidden])';
+function selectedFilter(group){const nodes=group.querySelectorAll(SELECTED_FILTER);return nodes.length===1?nodes[0]:null;}
+const GLEAM_VARS=['--schola-gleam-x','--schola-gleam-y'];
+const BLOCKED='[hidden],[inert],dialog,table,[contenteditable="true"],.virtual-keyboard,.greek-keyboard,.answer-grid,.choices,.grammar-choices,.matching-columns';
+export function readStyle(storage){
+  try{const value=storage?.getItem(STYLE_KEY);return MODES.has(value)?value:'classic';}
+  catch{return 'classic';}
+}
+export function wantsGlass(choice,{supported=true,motion=false,transparency=false,contrast=false,forced=false}={}){
+  return MODES.has(choice)&&choice!=='classic'&&supported&&!transparency&&!contrast&&!forced&&(choice==='glass'||!motion);
+}
+// Real spring from the pinned engine; Web Animations only samples the curve.
+// A new card enters once, never a repeated flash on every answer or re-render.
+export function cardFrames(step,spring,count=28){
+  const state={x:0,v:0},frames=[];
+  for(let i=0;i<count;i++){
+    const x=state.x,opacity=Math.min(1,.76+Math.max(0,x)*.24);
+    frames.push({transform:'translateY('+((1-x)*7).toFixed(3)+'px) scale('+(.975+.025*x).toFixed(5)+')',opacity});
+    step(state,1,spring,.46/(count-1));
+  }
+  frames.push({transform:'none',opacity:1});
+  return frames;
+}
+// The text becomes available at its native time. This is a shallow optical
+// turn, not a 180-degree duplicate face that could hide text or focus.
+export function faceFrames(step,spring,kind='face',count=26){
+  const state={x:0,v:0},frames=[],duration=kind==='accordion'?.42:.38;
+  for(let i=0;i<count;i++){
+    const x=state.x,tail=1-x,opacity=Math.min(1,.86+Math.max(0,x)*.14);
+    if(kind==='accordion'){
+      frames.push({clipPath:'inset(0 0 '+(Math.max(0,tail)*22).toFixed(3)+'% 0)',opacity});
+    }else{
+      const angle=kind==='reveal'?14:kind==='face'?8:0;
+      frames.push({transform:'perspective(900px) rotateY('+(-angle*tail).toFixed(3)+'deg) translateY('+(5*tail).toFixed(3)+'px) scale('+(.985+.015*x).toFixed(5)+')',opacity});
+    }
+    step(state,1,spring,duration/(count-1));
+  }
+  frames.push(kind==='accordion'?{clipPath:'none',opacity:1}:{transform:'none',opacity:1});
+  return frames;
+}
+export function accordionEasing(step,count=22){
+  const state={x:0,v:0},samples=[];
+  for(let i=0;i<count;i++){
+    samples.push(Math.min(1,Math.max(0,state.x)).toFixed(4));
+    step(state,1,ACCORDION_SPRING,.42/(count-1));
+  }
+  samples.push('1');
+  return 'linear('+samples.join(',')+')';
+}
+// A fallback contour follows the same slide spring, but never covers the
+// native selected background or its text. On resize it snaps to geometry.
+export function selectionEasing(step,spring,count=26){
+  const state={x:0,v:0},samples=[];
+  for(let i=0;i<count;i++){
+    samples.push(state.x.toFixed(5));step(state,1,spring,.44/(count-1));
+  }
+  samples.push('1');
+  return 'linear('+samples.join(',')+')';
+}
+export function localSelectionBox(group,button,{clientLeft=0,clientTop=0,scrollLeft=0,scrollTop=0}={}){
+  const box={x:button.left-group.left-clientLeft+scrollLeft,y:button.top-group.top-clientTop+scrollTop,w:button.width,h:button.height};
+  return Object.values(box).every(Number.isFinite)&&box.w>=2&&box.h>=2?box:null;
+}
+// Press spring applied to the native checkbox/radio glyph only. No
+// replacement widget, click redirection, delayed state or answer access.
+export function checkFrames(step,spring,count=26){
+  const state={x:0,v:0},frames=[];
+  for(let i=0;i<count;i++){
+    const scale=.94+.06*state.x;
+    frames.push({scale:scale.toFixed(5)});
+    step(state,1,spring,.36/(count-1));
+  }
+  frames.push({scale:'1'});
+  return frames;
+}
+export function collectModuleUI(doc,moduleId){
+  const rules=UI_RULES[moduleId],result=new Map();
+  if(!rules)return result;
+  const add=(selector,kind)=>{
+    if(!selector)return;
+    for(const node of doc.querySelectorAll(selector)){
+      if(result.size>=MAX_UI_DECORATIONS)break;
+      if(!(node instanceof HTMLElement)||node.closest('table,[contenteditable="true"],.answer-grid,.choices,.grammar-choices,.matching-columns,.virtual-keyboard,.greek-keyboard'))continue;
+      if(kind==='field'&&!node.matches('select,input[type="search"]'))continue;
+      if(kind==='check'&&!node.matches('input[type="checkbox"],input[type="radio"]'))continue;
+      result.set(node,kind);
+    }
+  };
+  add('#schola-module-style,.schola-navigation select','field');
+  add(rules.fields,'field');add(rules.checks,'check');add(rules.panels,'panel');add(rules.notices,'notice');
+  return result;
+}
+export function collectModuleSurfaces(doc,moduleId){
+  const rules=RULES[moduleId];if(!rules)return new Map();
+  const candidates=new Map();
+  const add=(selector,kind)=>{
+    if(!selector)return;
+    for(const node of doc.querySelectorAll(selector)){
+      if(!(node instanceof HTMLElement)||node.closest(BLOCKED)||node.matches(':disabled,[aria-disabled="true"]'))continue;
+      if(kind==='button'&&node.matches('input,select,textarea,summary'))continue;
+      // Only a group with one native selection may get a travelling lens.
+      if(kind==='filters'&&!selectedFilter(node))continue;
+      candidates.set(node,kind);
+    }
+  };
+  add('.schola-back','button');add(rules.buttons,'button');
+  add(rules.cards,'card');add(rules.groups,'filters');
+  return candidates;
+}
+const visibleRect=host=>{
+  if(!host?.isConnected||host.closest('[hidden],[inert]'))return null;
+  const r=host.getBoundingClientRect(),s=getComputedStyle(host);
+  return r.width>=2&&r.height>=2&&r.bottom>0&&r.right>0&&r.left<innerWidth&&r.top<innerHeight&&s.visibility!=='hidden'&&s.display!=='none'?r:null;
+};
+const transparent=value=>!value||value==='transparent'||/^rgba\([^)]*,\s*0(?:\.0+)?\s*\)$/.test(value);
+function backdropColor(element,dark){
+  for(let node=element;node&&node instanceof HTMLElement;node=node.parentElement){
+    const value=getComputedStyle(node).backgroundColor;
+    if(!transparent(value))return value;
+  }
+  return dark?'#172b2b':'#f6f7f3';
+}
+// An optical texture can contain both bright highlights and deep shadows.
+// Preserve authored colors and bound its opacity against BOTH extremes in
+// sRGB. This prevents a light lens from washing out white navigation labels.
+export function parseComputedColor(value){
+  if(value==='transparent')return [0,0,0,0];
+  const match=/^(rgba?|color)\(([^)]+)\)$/i.exec(String(value).trim());if(!match)return null;
+  let body=match[2].trim(),scale=1;
+  if(match[1].toLowerCase()==='color'){
+    if(!/^srgb\s+/i.test(body))return null;
+    body=body.replace(/^srgb\s+/i,'');scale=255;
+  }
+  const parts=body.split(/[\s,\/]+/).filter(Boolean);
+  if(parts.length!==3&&parts.length!==4)return null;
+  const component=(v,limit)=>v.endsWith('%')?Number(v.slice(0,-1))*limit/100:Number(v);
+  const channels=parts.slice(0,3).map(v=>component(v,scale===255?1:255)*scale);
+  const alpha=parts.length===4?component(parts[3],1):1;
+  return channels.every(v=>Number.isFinite(v)&&v>=0&&v<=255)&&Number.isFinite(alpha)&&alpha>=0&&alpha<=1?[...channels,alpha]:null;
+}
+export function contrastRatio(a,b){
+  const light=rgb=>rgb.slice(0,3).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+  const x=light(a),y=light(b);
+  return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);
+}
+export function safeOpticalOpacity(ink,background,limit=.72){
+  if(!ink||!background||ink[3]!==1||contrastRatio(ink,background)<4.5)return 0;
+  const mix=(extreme,t)=>background.slice(0,3).map(v=>v*(1-t)+extreme*t);
+  // Luminance is monotonic for these extreme RGB colors. Checking the
+  // worse extreme on the same side of the ink gives a monotonic bound.
+  const lightInk=contrastRatio(ink,[0,0,0])>contrastRatio(background,[0,0,0]);
+  const safe=t=>contrastRatio(ink,mix(lightInk?255:0,t))>=4.5&&
+    (lightInk?contrastRatio(mix(255,t),[0,0,0])<contrastRatio(ink,[0,0,0]):contrastRatio(mix(0,t),[0,0,0])>contrastRatio(ink,[0,0,0]));
+  let lo=0,hi=Math.min(.85,Math.max(0,limit));
+  for(let i=0;i<16;i++){const mid=(lo+hi)/2;if(safe(mid))lo=mid;else hi=mid;}
+  return Math.floor(lo*100)/100;
+}
+function solidBackdrop(node,theme){
+  let base=theme==='light'?[246,247,243,1]:[23,43,43,1];
+  const layers=[];
+  for(let current=node;current instanceof HTMLElement;current=current.parentElement){
+    const css=getComputedStyle(current);
+    // Authored gradients/photographs have no single known background.
+    // The local fallback finish keeps those native colors, without optics.
+    if(css.backgroundImage!=='none'&&!current.hasAttribute('data-schola-module-finish'))return null;
+    const rgba=parseComputedColor(css.backgroundColor);
+    if(!rgba)return null;
+    if(rgba[3]>0)layers.push(rgba);
+    if(rgba[3]>=.999)break;
+  }
+  for(const layer of layers.reverse())base=[...base.slice(0,3).map((v,i)=>v*(1-layer[3])+layer[i]*layer[3]),1];
+  return base;
+}
+function surfaceOpacity(host,kind,theme){
+  const labels=kind==='filters'?[...host.querySelectorAll('button,a[href]')]:
+    kind==='card'?[host,...host.querySelectorAll('h2,h3,h4,p,strong,small,a,span')].slice(0,14):[host];
+  let opacity=kind==='card'?.52:.72;
+  for(const label of labels){
+    if(!visibleRect(label))continue;
+    const ink=parseComputedColor(getComputedStyle(label).color),background=solidBackdrop(label,theme);
+    opacity=Math.min(opacity,safeOpticalOpacity(ink,background,opacity));
+    if(opacity<.12)return 0;
+  }
+  return opacity;
+}
+function captureRoot(host){
+  const parent=host.parentElement;
+  // Do not sample entered answers or large grammatical tables; a local
+  // neutral lens still has the original refraction and edge shader.
+  return parent&&!parent.querySelector(INPUTS)?parent:host;
+}
+export function mountModuleGlass({doc=document,moduleId}={}){
+  const picker=doc.querySelector('#schola-module-style');
+  if(!picker||!RULES[moduleId])return null;
+  const root=doc.documentElement;
+  const controller=new AbortController(),signal=controller.signal;
+  const motion=matchMedia('(prefers-reduced-motion: reduce)'),transparency=matchMedia('(prefers-reduced-transparency: reduce)'),contrast=matchMedia('(prefers-contrast: more)'),forced=matchMedia('(forced-colors: active)');
+  const supported=Boolean(window.CSS?.supports?.('backdrop-filter','blur(1px)')||window.CSS?.supports?.('-webkit-backdrop-filter','blur(1px)'));
+  let choice='classic';try{choice=readStyle(localStorage);}catch{}
+  let active=false,disposed=false,session=null,frame=0,dirty=false,theme='',engineModule=null,enginePromise=null;
+  const marked=new Map(),intersecting=new Set(),records=new Map(),animations=new Map();
+  const seen=new WeakMap(),recent=new Set();
+  const finishes=new Map(),plainFinishes=new Set();let gleam=null,gleamFrame=0,gleamPoint=null,finishTheme='',finishViewport='',sweep=null,sweepTimer=0;
+  const finishResize=typeof ResizeObserver==='function'?new ResizeObserver(()=>schedule(false)):null;
+  const faceState=new Map(),accordionIntents=new Map(),uiMarked=new Map(),noticeState=new WeakMap();
+  let uiCurveSaved=null,uiCurveReady=false;
+  const faceRules=FACE_RULES[moduleId]||[],faceSelectors=faceRules.map(([selector])=>selector).join(',');
+  const noticeSelectors=UI_RULES[moduleId]?.notices||'';
+  const accordionSelector=ACCORDIONS[moduleId];
+  const nativeAccordion=Boolean(window.CSS?.supports?.('selector(details::details-content)')&&window.CSS?.supports?.('interpolate-size','allow-keywords')&&window.CSS?.supports?.('transition-behavior','allow-discrete'));
+  let scanFaces=true,engineFailed=false;
+  const report=status=>root.dataset.moduleOptics=status;
+  const eligible=()=>active&&!doc.hidden&&!doc.querySelector('dialog[open]');
+  const relevant=changes=>changes.some(change=>change.type==='characterData'?
+    Boolean(faceSelectors&&change.target.parentElement?.closest(faceSelectors)||noticeSelectors&&change.target.parentElement?.closest(noticeSelectors)):
+    change.type==='attributes'||[...change.addedNodes,...change.removedNodes].some(node=>!(node.nodeType===1&&(node.hasAttribute('data-schola-optics-canvas')||node.hasAttribute('data-schola-rim-clip')))));
+  const observer=new MutationObserver(changes=>{if(relevant(changes))schedule(true);});
+  const intersection=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      if(entry.isIntersecting&&marked.has(entry.target))intersecting.add(entry.target);
+      else intersecting.delete(entry.target);
+    }
+    schedule(false);
+  }):null;
+  // Style-only effects do not introduce interactive elements or intercept a
+  // click. Keep original inline properties, including their priority.
+  function rememberVars(node,names){
+    return names.map(name=>[name,node.style.getPropertyValue(name),node.style.getPropertyPriority(name)]);
+  }
+  function restoreVars(node,values){
+    for(const [name,value,priority] of values){
+      if(value)node.style.setProperty(name,value,priority);
+      else node.style.removeProperty(name);
+    }
+  }
+  function removeGleam(){
+    if(gleamFrame)cancelAnimationFrame(gleamFrame);
+    gleamFrame=0;gleamPoint=null;
+    if(!gleam)return;
+    const {host,vars}=gleam;gleam=null;
+    restoreVars(host,vars);delete host.dataset.scholaModuleGleam;
+  }
+  function paintGleam(){
+    gleamFrame=0;
+    if(!gleam||!gleamPoint||!eligible()||motion.matches){removeGleam();return;}
+    const {host}=gleam,rect=visibleRect(host);
+    if(!rect||host.dataset.scholaOpticsReady){removeGleam();return;}
+    const clamp=n=>Math.min(100,Math.max(0,n)).toFixed(1)+'%';
+    host.style.setProperty(GLEAM_VARS[0],clamp((gleamPoint.x-rect.left)*100/rect.width));
+    host.style.setProperty(GLEAM_VARS[1],clamp((gleamPoint.y-rect.top)*100/rect.height));
+    host.dataset.scholaModuleGleam='';
+  }
+  function followGleam(event){
+    if(!eligible()||motion.matches||!event.isPrimary)return;
+    // Touch feedback is confined to the press; never follow a scroll gesture.
+    if(event.type==='pointermove'&&event.pointerType!=='mouse'&&event.pointerType!=='pen')return;
+    if(event.type==='pointerover'&&event.pointerType==='touch')return;
+    const host=event.target?.closest?.('[data-schola-module-finish]');
+    if(!host||host.dataset.scholaOpticsReady||!host.matches('button,a,summary')||host.matches(':disabled,[aria-disabled="true"]')||host.querySelector(INPUTS)){removeGleam();return;}
+    if(event.type==='pointerdown'&&event.button!==0)return;
+    if(gleam?.host!==host){removeGleam();gleam={host,vars:rememberVars(host,GLEAM_VARS)};}
+    gleamPoint={x:event.clientX,y:event.clientY};
+    if(!gleamFrame)gleamFrame=requestAnimationFrame(paintGleam);
+  }
+  function leaveGleam(event){
+    if(!gleam)return;
+    if(event.type==='pointerout'&&event.relatedTarget instanceof Node&&gleam.host.contains(event.relatedTarget))return;
+    if(event.type==='pointerup'&&event.pointerType==='mouse')return;
+    removeGleam();
+  }
+  function removeFinish(host){
+    if(gleam?.host===host)removeGleam();
+    if(plainFinishes.delete(host))delete host.dataset.scholaModuleFinish;
+    const item=finishes.get(host);
+    if(item){
+      finishResize?.unobserve(host);finishResize?.unobserve(item.selected);
+      item.clip.remove();restoreVars(host,item.vars);delete host.dataset.scholaModuleRim;
+      delete host.dataset.scholaModuleRimSlide;delete host.dataset.scholaModuleRimStatic;
+      finishes.delete(host);
+    }
+  }
+  function clearFinishes(){
+    removeGleam();
+    for(const node of [...new Set([...plainFinishes,...finishes.keys()])])removeFinish(node);
+    finishResize?.disconnect();finishTheme='';finishViewport='';
+  }
+  function refreshFinishes(rescan=false){
+    // Closed glossary entries can contain hundreds of hidden lexical cards.
+    // Allocate decorative CSS only for at most 24 visible surfaces; read
+    // authored backgrounds in one batch before adding our own gradients.
+    const candidates=[];
+    for(const host of intersection?intersecting:marked.keys()){
+      const kind=marked.get(host);
+      if(!kind||kind==='filters'||host.matches('details'))continue;
+      const rect=visibleRect(host);
+      if(rect)candidates.push({host,kind,top:rect.top});
+    }
+    candidates.sort((a,b)=>(a.kind==='button'?0:1)-(b.kind==='button'?0:1)||a.top-b.top);
+    const keep=new Set(candidates.slice(0,MAX_FINISH_SURFACES).map(x=>x.host));
+    const reevaluate=rescan||finishTheme!==root.dataset.theme;
+    for(const host of [...plainFinishes]){
+      if(!keep.has(host)||reevaluate)removeFinish(host);
+    }
+    const additions=[...keep].filter(host=>!plainFinishes.has(host)&&getComputedStyle(host).backgroundImage==='none');
+    for(const host of additions){host.dataset.scholaModuleFinish='';plainFinishes.add(host);}
+    finishTheme=root.dataset.theme;
+    const groups=[],viewport=innerWidth+'x'+innerHeight,resized=viewport!==finishViewport;
+    finishViewport=viewport;
+    for(const [host,kind] of marked){
+      if(groups.length>=MAX_FINISH_GROUPS)break;
+      if(kind!=='filters'||!visibleRect(host))continue;
+      const selected=selectedFilter(host);
+      if(!selected||!visibleRect(selected)||host.querySelector(INPUTS))continue;
+      const flow=getComputedStyle(host);
+      if((/^(auto|scroll)$/.test(flow.overflowX)&&host.scrollWidth>host.clientWidth+2)||(/^(auto|scroll)$/.test(flow.overflowY)&&host.scrollHeight>host.clientHeight+2))continue;
+      if(!finishes.has(host)){
+        const css=getComputedStyle(host);
+        if(css.display==='contents'||!['none','normal'].includes(getComputedStyle(host,'::after').content))continue;
+        // Clip the decoration, not the controls. This also keeps an old
+        // animated position from enlarging a newly wrapped mobile group.
+        const clip=doc.createElement('span');clip.dataset.scholaRimClip='';
+        clip.setAttribute('aria-hidden','true');clip.setAttribute('data-glass-skip','');clip.inert=true;
+        const item={selected,vars:rememberVars(host,FINISH_VARS),box:null,theme:root.dataset.theme,clip};
+        finishes.set(host,item);
+        if(css.position==='static')host.dataset.scholaModuleRimStatic='';
+        host.dataset.scholaModuleRim='';host.append(clip);
+        finishResize?.observe(host);finishResize?.observe(selected);
+      }
+      const item=finishes.get(host);
+      // A native group may keep its container but replace the children.
+      // Restore only the inert decoration, never the application's controls.
+      if(item.clip.parentElement!==host){delete host.dataset.scholaModuleRimSlide;host.append(item.clip);}
+      const box=localSelectionBox(host.getBoundingClientRect(),selected.getBoundingClientRect(),host);
+      if(!box){removeFinish(host);continue;}
+      groups.push(host);
+      const switched=item.selected!==selected;
+      if(switched){finishResize?.unobserve(item.selected);item.selected=selected;finishResize?.observe(selected);}
+      const changed=!item.box||Object.keys(box).some(key=>Math.abs(box[key]-item.box[key])>.25);
+      if(changed||resized){
+        // Snap on viewport changes, animate only an actual native selection.
+        if(!resized&&switched&&item.box&&!motion.matches&&item.theme===root.dataset.theme)host.dataset.scholaModuleRimSlide='';
+        else delete host.dataset.scholaModuleRimSlide;
+        for(const [index,key] of ['x','y','w','h'].entries())host.style.setProperty(FINISH_VARS[index],box[key].toFixed(2)+'px');
+        item.box=box;
+      }
+      if(engineModule&&!host.style.getPropertyValue(FINISH_VARS[4])){
+        const curve=selectionEasing(engineModule.stepSpring,engineModule.SPRINGS.slide);
+        if(CSS.supports('transition-timing-function',curve))host.style.setProperty(FINISH_VARS[4],curve);
+      }
+      host.style.setProperty(FINISH_VARS[5],getComputedStyle(selected).borderTopLeftRadius);
+      item.theme=root.dataset.theme;
+      host.dataset.scholaModuleRim='';
+    }
+    for(const host of [...finishes.keys()])if(!groups.includes(host))removeFinish(host);
+    if(gleam?.host.dataset.scholaOpticsReady)removeGleam();
+  }
+  function stopSweep(){
+    if(sweepTimer)clearTimeout(sweepTimer);sweepTimer=0;
+    if(sweep){delete sweep.dataset.scholaLocalSweep;delete sweep.dataset.scholaSweepStatic;sweep=null;}
+  }
+  function localSweep(){
+    stopSweep();if(!eligible()||motion.matches)return;
+    // A one-shot light band over a fixed brand only. No screenshot, no
+    // whole-document transition, no copy of a question or answer.
+    const brand=doc.querySelector('header:not(.schola-navigation) .brand-mark')||doc.querySelector('header:not(.schola-navigation) .brand');
+    if(!brand||!visibleRect(brand)||!['none','normal'].includes(getComputedStyle(brand,'::after').content))return;
+    sweep=brand;if(getComputedStyle(brand).position==='static')brand.dataset.scholaSweepStatic='';
+    brand.dataset.scholaLocalSweep='';sweepTimer=setTimeout(stopSweep,760);
+  }
+  function release(host){
+    const record=records.get(host);if(!record)return;
+    record.stop();
+    delete host.dataset.scholaOpticalTheme;
+    restoreVars(host,record.vars);
+    delete host.dataset.scholaModuleStatic;
+    records.delete(host);
+  }
+  function stopOptics(){
+    if(records.size)for(const host of [...records.keys()])release(host);
+    session?.setEnabled(false);
+    report(active?'fallback':'classic');
+  }
+  function cancelMotion(node){
+    const animation=animations.get(node);if(!animation)return;
+    animations.delete(node);delete node.dataset.scholaModuleMotion;animation.cancel();
+  }
+  function settleAccordion(details){
+    const pending=accordionIntents.get(details);if(pending)clearTimeout(pending.timer);
+    accordionIntents.delete(details);delete details.dataset.scholaAccordionMotion;
+    details.style.removeProperty('--schola-accordion-easing');
+  }
+  function stopAnimations(){
+    for(const node of [...animations.keys()])cancelMotion(node);
+    for(const details of [...accordionIntents.keys()])settleAccordion(details);
+  }
+  function hasContainedOptics(node){return [...records.keys()].some(host=>node===host||node.contains(host));}
+  function hasMotion(node){return [...animations.keys()].some(target=>target===node||target.contains(node)||node.contains(target));}
+  function startMotion(node,frames,kind,duration){
+    if(!node.isConnected||!node.animate||animations.size>=MAX_MOTIONS||hasMotion(node)||hasContainedOptics(node))return false;
+    let animation;
+    try{animation=node.animate(frames,{duration,easing:'linear',fill:'none'});}catch{return false;}
+    node.dataset.scholaModuleMotion=kind;animations.set(node,animation);
+    animation.finished.catch(()=>{}).finally(()=>{
+      if(animations.get(node)===animation){animations.delete(node);delete node.dataset.scholaModuleMotion;}
+      schedule(false);
+    });
+    return true;
+  }
+  function unmark(host){cancelMotion(host);release(host);removeFinish(host);intersection?.unobserve(host);intersecting.delete(host);delete host.dataset.scholaModuleGlass;marked.delete(host);}
+  function clearUI(){
+    for(const node of uiMarked.keys())delete node.dataset.scholaModuleUi;
+    uiMarked.clear();
+    if(uiCurveSaved)restoreVars(root,uiCurveSaved);
+    uiCurveSaved=null;uiCurveReady=false;
+  }
+  function refreshUI(){
+    const next=collectModuleUI(doc,moduleId);
+    for(const node of [...uiMarked.keys()])if(next.get(node)!==uiMarked.get(node)){
+      delete node.dataset.scholaModuleUi;uiMarked.delete(node);cancelMotion(node);
+    }
+    for(const [node,kind] of next)if(!uiMarked.has(node)){
+      uiMarked.set(node,kind);node.dataset.scholaModuleUi=kind;
+      if(kind==='notice')noticeState.set(node,node.textContent.trim());
+    }
+  }
+  function refreshNotices(){
+    if(!engineModule||!eligible()||motion.matches)return;
+    for(const [node,kind] of uiMarked){
+      if(kind!=='notice')continue;
+      const text=node.textContent.trim(),before=noticeState.get(node);
+      noticeState.set(node,text);
+      if(!text||text===before||!visibleRect(node))continue;
+      // Notifications only: never animate a score, answer, feedback live
+      // region or counter on each academic action.
+      cancelMotion(node);
+      startMotion(node,cardFrames(engineModule.stepSpring,engineModule.SPRINGS.press),'notice',420);
+    }
+  }
+  function springUI(){
+    if(uiCurveReady||!engineModule)return;
+    uiCurveSaved=rememberVars(root,[UI_CURVE]);
+    const curve=selectionEasing(engineModule.stepSpring,engineModule.SPRINGS.press);
+    if(CSS.supports('animation-timing-function',curve))root.style.setProperty(UI_CURVE,curve);
+    uiCurveReady=true;
+  }
+  function configChange(event){
+    const node=event.target;
+    if(!eligible()||motion.matches||!engineModule||node?.disabled||uiMarked.get(node)!=='check')return;
+    if(!visibleRect(node))return;
+    cancelMotion(node);
+    startMotion(node,checkFrames(engineModule.stepSpring,engineModule.SPRINGS.press),'check',380);
+  }
+  function clear(){
+    observer.disconnect();intersection?.disconnect();
+    clearUI();
+    stopAnimations();stopOptics();clearFinishes();stopSweep();
+    for(const host of [...marked.keys()])unmark(host);
+    intersecting.clear();faceState.clear();scanFaces=true;
+  }
+  function refresh(){
+    for(const node of [...animations.keys()])if(!node.isConnected||node.closest('[hidden],[inert]'))cancelMotion(node);
+    for(const details of [...accordionIntents.keys()])if(!details.isConnected)settleAccordion(details);
+    refreshUI();
+    const next=collectModuleSurfaces(doc,moduleId);
+    for(const [host,kind] of [...marked])if(next.get(host)!==kind)unmark(host);
+    for(const [host,kind] of next)if(!marked.has(host)){
+      marked.set(host,kind);host.dataset.scholaModuleGlass=kind;
+      intersection?.observe(host);
+    }
+  }
+  function loadEngine(){
+    if(!enginePromise)enginePromise=import('./engine.js').then(api=>{engineModule=api;root.dataset.moduleMotionReady='true';scanFaces=true;schedule(false);return api;},()=>{engineFailed=true;schedule(false);return null;});
+    return enginePromise;
+  }
+  function animationKey(host){
+    const title=host.querySelector('h2,h3,h4,summary')?.textContent||host.textContent||'';
+    return [host.id,host.getAttribute('class'),host.getAttribute('href'),title.trim().replace(/\s+/g,' ').slice(0,120)].join('|');
+  }
+  function animateCard(host,r){
+    if(!engineModule||host.matches('summary')||host.contains(doc.activeElement)||r.height>500||animations.has(host))return false;
+    const target=host.querySelector(INPUTS)?host.querySelector(':scope > h2,:scope > h3'):host;
+    if(!target||target.querySelector(INPUTS)||hasContainedOptics(target)||hasMotion(target))return false;
+    const key=animationKey(host);
+    if(seen.get(host)===key||recent.has(key))return false;
+    if(!startMotion(target,cardFrames(engineModule.stepSpring,engineModule.SPRINGS.press),'entry',480))return false;
+    seen.set(host,key);recent.add(key);
+    if(recent.size>128)recent.delete(recent.values().next().value);
+    return true;
+  }
+  function present(node){
+    return node?.isConnected&&!node.closest('[hidden],[inert]')&&node.getClientRects().length>0;
+  }
+  function safeMotionTarget(node,kind){
+    if(!node||!present(node)||node.matches(CONTROLS+','+INPUTS)||node.querySelector(INPUTS)||hasContainedOptics(node))return false;
+    if(node.contains(doc.activeElement)&&node!==doc.activeElement)return false;
+    // Do not move actionable controls when turning the answer face.
+    if(kind!=='entry'&&kind!=='accordion'&&node.querySelector(CONTROLS))return false;
+    const r=visibleRect(node);
+    return Boolean(r&&r.height<=650&&r.width*r.height<=320000);
+  }
+  function targetsFor(node,kind){
+    if(safeMotionTarget(node,kind))return [node];
+    return [...node.children].filter(child=>safeMotionTarget(child,kind)).slice(0,3);
+  }
+  function animateFace(node,kind){
+    // A native reveal has priority over an old card-entry animation.
+    for(const moving of [...animations.keys()])if(moving.contains(node)||node.contains(moving))cancelMotion(moving);
+    const spring=kind==='accordion'?ACCORDION_SPRING:engineModule.SPRINGS.press;
+    const frames=faceFrames(engineModule.stepSpring,spring,kind);
+    let started=false;
+    for(const child of targetsFor(node,kind)){
+      // A section containing links is faded, not clipped: links keep their
+      // native geometry and hit testing throughout disclosure.
+      const safeFrames=kind==='accordion'&&child.querySelector(CONTROLS)?frames.map(({opacity})=>({opacity})):frames;
+      if(startMotion(child,safeFrames,kind,kind==='accordion'?440:400))started=true;
+    }
+    return started;
+  }
+  function refreshFaces(){
+    if(!engineModule||!scanFaces)return;
+    scanFaces=false;
+    for(const [selector,kind] of faceRules){
+      const host=doc.querySelector(selector);
+      const text=present(host)?host.textContent.trim().replace(/\s+/g,' ').slice(0,240):'';
+      const previous=faceState.get(selector);
+      faceState.set(selector,text);
+      // A revealed answer is animated only once per concealed/revealed cycle.
+      // Feedback, rating or a changed button label must not turn it again.
+      if(!text||(kind==='reveal'?Boolean(previous):text===previous)||!visibleRect(host))continue;
+      animateFace(host,kind);
+    }
+  }
+  function requestAccordion(event){
+    if(!accordionSelector||!eligible()||motion.matches||!engineModule||event.defaultPrevented||event.button!==0)return;
+    const summary=event.target?.closest?.('summary'),details=summary?.parentElement;
+    if(!details?.matches(accordionSelector)||event.target?.closest?.('a,button,input,textarea,select,[contenteditable="true"]'))return;
+    if(!visibleRect(summary))return;
+    settleAccordion(details);
+    // Allow native size interpolation only for bounded, read-only sections.
+    // Others still retain the native disclosure and the spring reveal.
+    const short=details.textContent.length<2800&&!details.querySelector(INPUTS);
+    const useNative=nativeAccordion&&short;
+    const pending={wasOpen:details.open,useNative,timer:0};
+    pending.timer=setTimeout(()=>settleAccordion(details),650);
+    accordionIntents.set(details,pending);
+    if(useNative){
+      details.dataset.scholaAccordionMotion='native';
+      const curve=accordionEasing(engineModule.stepSpring);
+      if(CSS.supports('transition-timing-function',curve))details.style.setProperty('--schola-accordion-easing',curve);
+      // Establish the pre-toggle computed block size; do not prevent the click.
+      void getComputedStyle(details,'::details-content').blockSize;
+    }
+  }
+  function accordionChanged(event){
+    const details=event.target,pending=accordionIntents.get(details);
+    if(!pending)return;
+    if(details.open===pending.wasOpen||!eligible()||motion.matches){settleAccordion(details);return;}
+    if(pending.useNative)return;
+    settleAccordion(details);
+    if(!details.open)return; // Older browsers keep their native instant closing.
+    const body=[...details.children].filter(child=>!child.matches('summary'));
+    let animated=false;
+    for(const child of body.slice(0,3))if(animateFace(child,'accordion'))animated=true;
+    // Long read-only sections and tables retain their geometry. A short
+    // spring-driven highlight of the summary still acknowledges the toggle.
+    if(!animated){
+      const summary=details.querySelector(':scope > summary');
+      if(summary&&visibleRect(summary)&&!hasContainedOptics(summary)){
+        const frames=faceFrames(engineModule.stepSpring,ACCORDION_SPRING,'accordion').map(({opacity})=>({opacity}));
+        startMotion(summary,frames,'accordion',300);
+      }
+    }
+  }
+  function interruptMotion(event){
+    for(const node of [...animations.keys()])if(node.contains(event.target))cancelMotion(node);
+    if(event.type==='focusin'){
+      for(const details of [...accordionIntents.keys()])if(details.contains(event.target)&&!event.target.closest('summary'))settleAccordion(details);
+    }
+  }
+  function register(host,kind,opacity){
+    const selected=kind==='filters'?selectedFilter(host):host;
+    const dark=root.dataset.theme!=='light';
+    const face=backdropColor(selected||host,dark);
+    const neutral=backdropColor(host,dark);
+    const vars=rememberVars(host,['--glass-selected','--schola-module-optical-opacity']);
+    host.style.setProperty('--glass-selected',face);
+    host.style.setProperty('--schola-module-optical-opacity',String(opacity));
+    if(getComputedStyle(host).position==='static')host.dataset.scholaModuleStatic='';
+    try{
+      const stop=session.register(host,kind==='card'?'panel':kind,{
+        captureRoot:captureRoot(host),filterLinks:kind==='filters',cardMaterial:kind==='card',
+        theme:()=>root.dataset.theme||'light',
+        palette:{lightNeutral:neutral,darkNeutral:neutral,lightAccent:face,darkAccent:face,
+          lightBorder:'#7b9788',darkBorder:'#b8cbd0'}
+      });
+      host.dataset.scholaOpticalTheme=root.dataset.theme||'light';
+      records.set(host,{stop,vars,opacity});
+    }catch{
+      restoreVars(host,vars);
+      delete host.dataset.scholaModuleStatic;
+    }
+  }
+  function render(){
+    frame=0;if(!active||disposed)return;
+    const rescan=dirty;
+    if(dirty){dirty=false;refresh();scanFaces=true;}
+    if(!eligible()){stopAnimations();stopOptics();clearFinishes();stopSweep();faceState.clear();scanFaces=true;return;}
+    refreshFinishes(rescan);
+    if(motion.matches){stopAnimations();stopOptics();removeGleam();stopSweep();faceState.clear();scanFaces=true;return;}
+    if(!intersection){report('fallback');return;}
+    if(theme!==root.dataset.theme){if(theme)localSweep();theme=root.dataset.theme;for(const host of [...records.keys()])release(host);}
+    void loadEngine();
+    // Give newly visible cards their entry spring before allocating lenses.
+    if(!engineModule){report(engineFailed?'fallback':'loading');return;}
+    springUI();refreshNotices();refreshFaces();
+    const available=[];
+    for(const host of intersecting){
+      const kind=marked.get(host),rect=kind&&visibleRect(host);
+      if(rect)available.push({host,kind,rect});
+    }
+    // A restrained entry animation on at most three cards per batch.
+    // Avoid animating an optical canvas and its host at the same time.
+    let animated=0;
+    for(const {host,kind,rect} of available){
+      if(animated>=3)break;
+      if(kind==='card'&&!records.has(host)&&animateCard(host,rect))animated++;
+    }
+    const selected=[];
+    const order={filters:0,card:1,button:2};
+    const primary=host=>host.matches('#start,#grammar-start,#reveal,#next,#flashcard-reveal,#inverse-reveal,#submit-stage')?0:1;
+    available.sort((a,b)=>order[a.kind]-order[b.kind]||(a.kind==='button'?primary(a.host)-primary(b.host):0)||a.rect.top-b.rect.top);
+    let cards=0;
+    for(const {host,kind,rect} of available){
+      if(selected.length>=MAX_SURFACES)break;
+      // Never prepend a canvas to a disclosure, whose native summary must
+      // remain its first control. Its shell and header keep CSS + springs.
+      if(host.matches('details,summary')||host.querySelector(INPUTS)||hasMotion(host)||rect.height>500||rect.width*rect.height>280000)continue;
+      if(kind==='filters'&&!visibleRect(selectedFilter(host)))continue;
+      if(kind==='card'&&cards>=MAX_CARDS)continue;
+      if(selected.some(x=>x.host.contains(host)||host.contains(x.host)))continue;
+      if([...animations.keys()].some(node=>host.contains(node)))continue;
+      const opacity=surfaceOpacity(host,kind,root.dataset.theme||'light');
+      if(opacity<.12)continue;
+      selected.push({host,kind,opacity});if(kind==='card')cards++;
+    }
+    const keep=new Set(selected.map(x=>x.host));
+    for(const host of [...records.keys()])if(!keep.has(host))release(host);
+    if(!selected.length){report('fallback');return;}
+    session??=createGlassSession({onStatus:report});
+    const oldSize=records.size;
+    for(const {host,kind,opacity} of selected){
+      // A native innerHTML/replaceChildren refresh can remove the canvas
+      // while retaining its host. Recreate that surface through its owner.
+      if(records.has(host)&&host.hasAttribute('data-schola-optics-host')&&!host.querySelector(':scope > [data-schola-optics-canvas]'))release(host);
+      const record=records.get(host);
+      if(!record)register(host,kind,opacity);
+      else if(Math.abs(record.opacity-opacity)>.01){record.opacity=opacity;host.style.setProperty('--schola-module-optical-opacity',String(opacity));}
+    }
+    if(records.size&&(!oldSize||oldSize!==records.size||session.getStatus()==='classic'))session.setEnabled(true);
+    // Fallback status is intentionally sticky when WebGL context is unavailable.
+  }
+  function schedule(rescan=false){
+    if(disposed||!active)return;
+    if(rescan)dirty=true;
+    if(!frame)frame=requestAnimationFrame(render);
+  }
+  function apply(){
+    if(disposed)return;
+    picker.value=choice;root.dataset.moduleStyleChoice=choice;
+    const next=wantsGlass(choice,{supported,motion:motion.matches,transparency:transparency.matches,contrast:contrast.matches,forced:forced.matches});
+    root.dataset.moduleStyle=next?'glass':'classic';
+    if(!next){active=false;if(frame)cancelAnimationFrame(frame);frame=0;clear();return;}
+    if(!active){
+      active=true;
+      observer.observe(doc.body,{subtree:true,childList:true,attributes:true,characterData:true,attributeFilter:['hidden','open','class','disabled','aria-pressed','aria-selected','aria-current']});
+      observer.observe(root,{attributes:true,attributeFilter:['data-theme']});
+    }
+    schedule(true);
+  }
+  const sync=()=>{try{choice=readStyle(localStorage);}catch{}apply();};
+  picker.addEventListener('change',()=>{
+    if(MODES.has(picker.value)){choice=picker.value;try{localStorage.setItem(STYLE_KEY,choice);}catch{}}
+    apply();
+  },{signal});
+  doc.addEventListener('click',requestAccordion,{capture:true,signal});
+  doc.addEventListener('toggle',accordionChanged,{capture:true,signal});
+  doc.addEventListener('pointerdown',interruptMotion,{capture:true,signal});
+  doc.addEventListener('focusin',interruptMotion,{capture:true,signal});
+  doc.addEventListener('change',configChange,{signal});
+  for(const type of ['pointerover','pointermove','pointerdown'])doc.addEventListener(type,followGleam,{passive:true,capture:true,signal});
+  for(const type of ['pointerout','pointerup','pointercancel'])doc.addEventListener(type,leaveGleam,{passive:true,capture:true,signal});
+  window.addEventListener('blur',removeGleam,{signal});
+  for(const query of [motion,transparency,contrast,forced])query.addEventListener('change',apply,{signal});
+  window.addEventListener('storage',event=>{if(event.key===STYLE_KEY)sync();},{signal});
+  window.addEventListener('pageshow',sync,{signal});
+  window.addEventListener('pagehide',()=>{stopAnimations();stopOptics();clearFinishes();stopSweep();},{signal});
+  window.addEventListener('resize',()=>{for(const host of finishes.keys())delete host.dataset.scholaModuleRimSlide;schedule(false);},{signal,passive:true});
+  doc.addEventListener('visibilitychange',()=>schedule(false),{signal});
+  apply();
+  return {dispose(){disposed=true;controller.abort();if(frame)cancelAnimationFrame(frame);clear();session?.dispose();delete root.dataset.moduleStyle;delete root.dataset.moduleStyleChoice;delete root.dataset.moduleOptics;delete root.dataset.moduleMotionReady;}};
+}
+if(typeof document!=='undefined'){
+  const ready=()=>mountModuleGlass({moduleId:document.querySelector('script[data-schola-glass-module]')?.dataset.scholaGlassModule});
+  if(document.readyState==='complete')ready();
+  else document.addEventListener('DOMContentLoaded',ready,{once:true});
+}

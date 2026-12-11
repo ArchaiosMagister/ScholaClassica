@@ -1,3 +1,4 @@
+import {MODULE_GLASS_FILES} from './build-module-glass.mjs';
 import {readFile,writeFile,readdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
@@ -10,7 +11,7 @@ async function assets(dir,prefix=''){
   if(item.name.startsWith('.')||item.name==='sw.js')continue;
   const path=prefix+item.name;
   if(item.isDirectory())paths.push(...await assets(join(dir,item.name),path+'/'));
-  else if(item.isFile()&&extensions.test(item.name))paths.push(path);
+  else if(item.isFile()&&(extensions.test(item.name)||path==='schola-glass/LICENSE.txt'))paths.push(path);
  }
  return paths;
 }
@@ -57,7 +58,9 @@ export async function buildGlobalUpdates(out){
    const marker='const '+list+'=[';
    if(files.includes('schola-navigation.js')){
     if(!worker.includes(marker))throw Error('No se reconoce el inventario offline de '+item.name);
-    worker=worker.replace(marker,marker+"'./schola-navigation.js','./schola-navigation.css',");
+    const optics=files.includes('schola-glass/client.js')?MODULE_GLASS_FILES.map(path=>"'./"+path+"',").join(''):'';
+    if(optics&&MODULE_GLASS_FILES.some(path=>!files.includes(path)))throw Error('Óptica local incompleta: '+item.name);
+    worker=worker.replace(marker,marker+"'./schola-navigation.js','./schola-navigation.css',"+optics);
    }
    const revision=await fingerprint(dir,[...files,'../../theme.js','../../style.css','../../icons/icon.svg']);
    const pattern=/(const (?:VERSION|CACHE)\s*=\s*)([^;\n]+);/;

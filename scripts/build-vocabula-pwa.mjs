@@ -1,3 +1,4 @@
+import {MODULE_GLASS_FILES} from './build-module-glass.mjs';
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
@@ -5,6 +6,7 @@ import {join} from 'node:path';
 
 export const VOCABULA_CORE=Object.freeze([
  './schola-navigation.js','./schola-navigation.css',
+ ...MODULE_GLASS_FILES.map(path=>'./'+path),
  './','./index.html','./app.js','./choice.js','./config.js',
  './data.js','./scope.js','./style.css','./teacher.js','./theme.js',
  './schola-all.js','./schola-bridge.js','./schola-offline.js',

@@ -145,6 +145,8 @@ jobs:
         run: node tests/repaso-legado-traspaso-browser.mjs
       - name: Preparar motor WebKit para emulación de Safari en iPad
         run: npx playwright install --with-deps webkit
+      - name: Óptica de los módulos · botones, tarjetas, accesibilidad y offline
+        run: node tests/module-glass-browser.mjs
       - name: Probar repaso en iPad con controles táctiles, modos y PWA offline
         run: node tests/repaso-gramatica-ipad-browser.mjs
       - name: Auditar las 60 combinaciones de Vocabula en castellano con Chromium

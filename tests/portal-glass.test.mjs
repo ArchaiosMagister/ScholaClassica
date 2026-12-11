@@ -58,7 +58,7 @@ test('fallback por capacidades y preferencias, sin perder la elección guardada'
  const blocked=boot({broken:true});blocked.choose('glass');
  assert.equal(blocked.root.dataset.portalStyle,'glass');
 });
-test('los recursos del piloto se compilan y se precachean únicamente en la portada',()=>{
+test('los recursos de portada se mantienen separados de la óptica autónoma de los módulos',()=>{
  const html=read('index.html'),sw=read('sw.js'),css=read('schola-glass.css');
  assert.match(html,/id="portal-style"/);
  for(const path of ['schola-glass.js','schola-glass.css']){
@@ -66,7 +66,8 @@ test('los recursos del piloto se compilan y se precachean únicamente en la port
   assert.ok(read(path).length>100);
  }
  assert.match(css,/html\[data-portal-style="glass"\] \.portal/);
- assert.doesNotMatch(read('apps/gramatica/index.html'),/schola-glass/);
+ assert.doesNotMatch(read('apps/gramatica/index.html'),/schola-glass\.(?:js|css)|portal\/glass\/adapter/);
+ assert.match(read('apps/gramatica/index.html'),/schola-glass\/client\.js/);
 });
 
 test('óptica original fijada y local, compilada como JS y fuera de las aplicaciones hijas',()=>{

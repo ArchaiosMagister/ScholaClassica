@@ -1,3 +1,4 @@
+import {MODULE_GLASS_FILES} from './build-module-glass.mjs';
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -6,6 +7,7 @@ import {createHash} from 'node:crypto';
 const PREFIX='schola-repaso-gramatica-';
 const CORE=Object.freeze([
  'schola-navigation.js','schola-navigation.css',
+ ...MODULE_GLASS_FILES,
  'index.html','data.js','style.css','theme.js','config.js',
  'gramatica.css','gramatica.js','gramatica-contenidos.js',
  'gramatica-enunciados.js','gramatica-paradigmas.js',

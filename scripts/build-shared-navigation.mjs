@@ -1,3 +1,4 @@
+import {buildModuleGlass,moduleGlassEnabled} from './build-module-glass.mjs';
 import assert from 'node:assert/strict';
 import {cp,readFile,readdir,writeFile} from 'node:fs/promises';
 import {join,posix} from 'node:path';
@@ -23,9 +24,11 @@ export function adaptSharedNavigationHtml(html,{moduleId,path='index.html',porta
  const label=val?'Tornar a ScholaClassica':'Volver a ScholaClassica';
  const themeLabel=val?'Aspecte':'Aspecto';
  const back=home.split('#')[0]+'#itinerario';
+ const glass=moduleGlassEnabled(moduleId);
  const resources='\n<link rel="stylesheet" href="'+resourcePrefix+'schola-navigation.css">'+
   '\n<script type="module" src="'+resourcePrefix+'schola-navigation.js" data-schola-navigation'+
-  ' data-schola-module="'+moduleId+'" data-schola-home="'+escape(home)+'"></script>\n';
+  ' data-schola-module="'+moduleId+'" data-schola-home="'+escape(home)+'"></script>\n'+
+  (glass?' <link rel="stylesheet" href="'+resourcePrefix+'schola-glass/module.css">\n<script type="module" src="'+resourcePrefix+'schola-glass/client.js" data-schola-glass-module="'+moduleId+'"></script>\n':'');
  // Vocabula has an implicit head; keep its original valid HTML structure.
  if(html.includes('</head>'))html=html.replace('</head>',resources+'</head>');
  else{
@@ -39,9 +42,11 @@ export function adaptSharedNavigationHtml(html,{moduleId,path='index.html',porta
    '<option value="system">'+(val?'Automàtic':'Automático')+'</option>'+
    '<option value="light">'+(val?'Clar':'Claro')+'</option>'+
    '<option value="dark">'+(val?'Fosc':'Oscuro')+'</option><option value="oled">OLED</option></select></label>';
+  const styleLabel=val?'Estil de la interfície':'Estilo de la interfaz';
+  const glassPicker=glass?'<label class="schola-module-style" for="schola-module-style">'+(val?'Estil':'Estilo')+' <select id="schola-module-style" aria-label="'+styleLabel+'"><option value="classic">'+(val?'Clàssic':'Clásico')+'</option><option value="glass">'+(val?'Cristall':'Cristal')+'</option><option value="auto">'+(val?'Automàtic':'Automático')+'</option></select></label>':'';
   const nav='<nav class="schola-navigation" aria-label="ScholaClassica">'+
    '<a class="schola-back" href="'+escape(back)+'"><span aria-hidden="true">←</span> '+label+'</a>'+
-   '<span class="schola-context" hidden></span>'+theme+'</nav>\n';
+   '<span class="schola-context" hidden></span>'+theme+glassPicker+'</nav>\n';
   assert.match(html,/<header\b/i,'Falta cabecera en '+path);
   html=html.replace(/<header\b/i,nav+'<header');
  }
@@ -53,6 +58,7 @@ export async function buildSharedNavigation({root,destination,moduleId,portalUrl
  assert.ok(MODULES.has(moduleId),'Módulo desconocido: '+moduleId);
  await cp(join(root,'scripts/shared-navigation-client.js'),join(destination,SHARED_NAVIGATION_FILES[0]));
  await cp(join(root,'scripts/shared-navigation.css'),join(destination,SHARED_NAVIGATION_FILES[1]));
+ if(moduleGlassEnabled(moduleId))await buildModuleGlass({root,destination});
  let count=0;
  for(const folder of moduleId==='gramatica'?['','val']:['']){
   for(const entry of await readdir(join(destination,folder),{withFileTypes:true})){

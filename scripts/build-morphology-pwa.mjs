@@ -1,8 +1,9 @@
+import {MODULE_GLASS_FILES} from './build-module-glass.mjs';
 import {readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
 import assert from 'node:assert/strict';
-const CORE=['schola-navigation.js','schola-navigation.css','index.html','style.css','app.mjs','engine.mjs','written.mjs',
+const CORE=['schola-navigation.js','schola-navigation.css',...MODULE_GLASS_FILES,'index.html','style.css','app.mjs','engine.mjs','written.mjs',
   'review.mjs','latin-typography.mjs','greek-keyboard.mjs','sintagmas.mjs','greek-noun-phrases.mjs',
   'data/paradigmas.json','data/LICENSE-SUSTANTIVOS-GRIEGOS.md'];
 export async function buildMorphologyPwa(out,root){
