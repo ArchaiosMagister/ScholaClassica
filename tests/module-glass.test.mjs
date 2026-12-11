@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {MODULE_GLASS_FILES,GLASS_MODULES} from '../scripts/build-module-glass.mjs';
-import {readStyle,wantsGlass,cardFrames,faceFrames,accordionEasing,ACCORDION_SPRING,ACCORDION_MS,readOnlyAccordion,selectionEasing,localSelectionBox,checkFrames,parseComputedColor,contrastRatio,safeOpticalOpacity,allowsOpticalPull,CSS_ONLY_COMMANDS,TOAST_ARRIVE,DIALOG_ARRIVE,dialogRimFrames,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
+import {readStyle,wantsGlass,cardFrames,faceFrames,accordionEasing,ACCORDION_SPRING,ACCORDION_MS,readOnlyAccordion,selectionEasing,localSelectionBox,checkFrames,fieldLightOffsets,parseComputedColor,contrastRatio,safeOpticalOpacity,allowsOpticalPull,CSS_ONLY_COMMANDS,TOAST_ARRIVE,DIALOG_ARRIVE,dialogRimFrames,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
 import {stepSpring,SPRINGS,PULL,rubberBand} from '../dist/apps/etymologicon/schola-glass/engine.js';
 import {glassCardMaterial,readCardCorners,createOpticalPull,createTouchTap,TOUCH_PULSE} from '../dist/apps/etymologicon/schola-glass/surface.js';
 const dist=resolve(import.meta.dirname,'../dist');
@@ -204,4 +204,18 @@ test('GlassDialog original: solo el contorno decorativo recorre la escala de ent
   const css=await read('apps/vocabulario/schola-glass/module.css');
   assert.match(css,/\[data-schola-dialog-clip\]\{[^}]*contain:paint;pointer-events:none/);
   assert.doesNotMatch(css,/dialog#report-dialog\[open\]\{[^}]*animation:/);
+});
+
+test('GlassInput and GlassSearch: directional rim is bounded to native field geometry',async()=>{
+ const rect={left:10,top:20,width:200,height:40};
+ assert.deepEqual(fieldLightOffsets(rect,10,20),{x:3,y:2});
+ assert.deepEqual(fieldLightOffsets(rect,210,60),{x:-3,y:-2});
+ assert.deepEqual(fieldLightOffsets(rect,110,40),{x:0,y:0});
+ for(const [x,y] of [[9,40],[211,40],[110,19],[110,61],[NaN,40],[110,Infinity]])assert.equal(fieldLightOffsets(rect,x,y),null);
+ assert.equal(fieldLightOffsets({...rect,width:0},10,40),null);assert.equal(fieldLightOffsets(null,10,20),null);
+ const css=await read('apps/etymologicon/schola-glass/module.css');
+ assert.match(css,/--schola-field-hairline:rgb\(0 0 0 \/ \.13\)/);
+ assert.match(css,/--schola-field-face-light:rgb\(255 255 255 \/ \.25\)/);
+ assert.match(css,/--schola-field-rim-light:rgb\(255 255 255 \/ \.75\)/);
+ assert.match(css,/\[data-schola-field-glint\]\{[^}]*--schola-field-light:inset/);
 });

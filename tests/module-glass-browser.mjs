@@ -305,6 +305,37 @@ try{
    assert.ok(focused.focused&&focused.appearance==='none'&&focused.shadow.includes('inset')&&!focused.transition.split(',').map(s=>s.trim()).includes('box-shadow'),name+' '+JSON.stringify(focused));
    await page.waitForFunction(()=>parseFloat(getComputedStyle(document.querySelector('#activity')).outlineOffset)>2.8);
    assert.equal(await field.inputValue(),'cards');
+   // The actual native select keeps focus, arrow, dimensions and value
+   // while its inset reflection follows only eligible pointer events.
+   const beforeLight=await field.evaluate(n=>({w:n.offsetWidth,h:n.offsetHeight,arrow:getComputedStyle(n).backgroundImage,shadow:getComputedStyle(n).boxShadow,value:n.value,focused:n===document.activeElement}));
+   const fieldBox=await field.boundingBox();assert.ok(fieldBox&&fieldBox.width>12&&fieldBox.height>8);
+   const pointer=async(type,x,y,pointerType='mouse')=>field.dispatchEvent(type,{pointerType,isPrimary:true,pointerId:7,button:0,clientX:x,clientY:y,bubbles:true});
+   const fieldLeft=fieldBox.x+4,fieldRight=fieldBox.x+fieldBox.width-4,fieldY=fieldBox.y+fieldBox.height/2;
+   await pointer('pointermove',fieldLeft,fieldY);
+   await page.waitForFunction(()=>parseFloat(document.querySelector('#activity').style.getPropertyValue('--schola-field-light-x'))>2);
+   const lit=await field.evaluate(n=>({w:n.offsetWidth,h:n.offsetHeight,arrow:getComputedStyle(n).backgroundImage,shadow:getComputedStyle(n).boxShadow,value:n.value,focused:n===document.activeElement}));
+   assert.notEqual(lit.shadow,beforeLight.shadow);assert.deepEqual({...lit,shadow:beforeLight.shadow},beforeLight);
+   await pointer('pointermove',fieldRight,fieldY);
+   await page.waitForFunction(()=>parseFloat(document.querySelector('#activity').style.getPropertyValue('--schola-field-light-x'))< -2);
+   assert.notEqual(await field.evaluate(n=>getComputedStyle(n).boxShadow),lit.shadow);
+   await pointer('pointerout',fieldRight,fieldY);
+   await page.waitForFunction(()=>!document.querySelector('[data-schola-field-glint]')&&!document.querySelector('#activity').style.getPropertyValue('--schola-field-light-x'));
+   assert.deepEqual(await field.evaluate(n=>({w:n.offsetWidth,h:n.offsetHeight,arrow:getComputedStyle(n).backgroundImage,shadow:getComputedStyle(n).boxShadow,value:n.value,focused:n===document.activeElement})),beforeLight);
+   await pointer('pointerdown',fieldLeft,fieldY,'touch');
+   await page.waitForFunction(()=>document.querySelector('#activity').hasAttribute('data-schola-field-glint'));
+   await pointer('pointercancel',fieldLeft,fieldY,'touch');
+   await page.waitForFunction(()=>!document.querySelector('[data-schola-field-glint]'));
+   await pointer('pointermove',fieldRight,fieldY,'touch');
+   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+   assert.equal(await field.locator('xpath=self::*[@data-schola-field-glint]').count(),0);
+   await page.emulateMedia({reducedMotion:'reduce'});
+   await page.waitForFunction(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
+   await pointer('pointerdown',fieldLeft,fieldY,'touch');
+   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+   assert.equal(await page.locator('[data-schola-field-glint]').count(),0);
+   await page.emulateMedia({reducedMotion:'no-preference'});
+   await page.waitForFunction(()=>!matchMedia('(prefers-reduced-motion: reduce)').matches);
+   assert.equal(await field.inputValue(),'cards');
    const unit=page.locator('#units input[type="checkbox"]').first();
    await page.waitForFunction(()=>document.querySelector('#units input[type="checkbox"]')?.dataset.scholaModuleUi==='check');
    const originalChecked=await unit.isChecked();
@@ -354,7 +385,7 @@ try{
    await picker.selectOption('glass');
    await page.waitForFunction(()=>document.documentElement.dataset.moduleStyle==='glass'&&document.documentElement.dataset.moduleOptics==='fallback'&&!document.querySelector('[data-schola-optics-canvas]'));
    await picker.selectOption('classic');
-   await page.waitForFunction(()=>document.documentElement.dataset.moduleStyle==='classic'&&!document.querySelector('[data-schola-module-glass],[data-schola-module-motion],[data-schola-accordion-motion],[data-schola-module-ui]'));
+   await page.waitForFunction(()=>document.documentElement.dataset.moduleStyle==='classic'&&!document.querySelector('[data-schola-module-glass],[data-schola-module-motion],[data-schola-accordion-motion],[data-schola-module-ui],[data-schola-field-glint]'));
    await page.emulateMedia({reducedMotion:'no-preference'});
    await page.goto(base+'apps/repaso-gramatica/index.html');
    await picker.selectOption('glass');

@@ -143,6 +143,17 @@ const FINISH_VARS=['--schola-finish-x','--schola-finish-y','--schola-finish-w','
 const SELECTED_FILTER='button[aria-pressed="true"]:not([hidden]),a[aria-current="page"]:not([hidden])';
 function selectedFilter(group){const nodes=group.querySelectorAll(SELECTED_FILTER);return nodes.length===1?nodes[0]:null;}
 const GLEAM_VARS=['--schola-gleam-x','--schola-gleam-y'];
+const FIELD_GLEAM_VARS=['--schola-field-light-x','--schola-field-light-y'];
+// GlassInput and GlassSearch share a rim-biased material upstream
+// (inner/reflection/caustic .25, rim .75). These are CSS fallback
+// offsets, not a reconstruction of the WebGL optics. Native form ink,
+// caret, value, picker, clear button and geometry remain untouched.
+export function fieldLightOffsets(rect,x,y){
+  if(!rect||![rect.left,rect.top,rect.width,rect.height,x,y].every(Number.isFinite)||rect.width<2||rect.height<2||
+    x<rect.left||x>rect.left+rect.width||y<rect.top||y>rect.top+rect.height)return null;
+  return {x:3*(1-2*(x-rect.left)/rect.width),y:2*(1-2*(y-rect.top)/rect.height)};
+}
+const FIELD_LIGHT_TARGET='select:not([multiple]):not([size]),input[type="search"]';
 const BLOCKED='[hidden],[inert],dialog,table,[contenteditable="true"],.virtual-keyboard,.greek-keyboard,.answer-grid,.choices,.grammar-choices,.matching-columns';
 export function readStyle(storage){
   try{const value=storage?.getItem(STYLE_KEY);return MODES.has(value)?value:'classic';}
@@ -382,13 +393,22 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     gleamFrame=0;gleamPoint=null;
     if(!gleam)return;
     const {host,vars}=gleam;gleam=null;
-    restoreVars(host,vars);delete host.dataset.scholaModuleGleam;
+    restoreVars(host,vars);delete host.dataset.scholaModuleGleam;delete host.dataset.scholaFieldGlint;
   }
   function paintGleam(){
     gleamFrame=0;
     if(!gleam||!gleamPoint||!eligible()||motion.matches){removeGleam();return;}
     const {host}=gleam,rect=visibleRect(host);
     if(!rect||host.dataset.scholaOpticsReady){removeGleam();return;}
+    if(gleam.field){
+      if(uiMarked.get(host)!=='field'||!host.matches(FIELD_LIGHT_TARGET)||host.matches(':disabled,[aria-disabled="true"]')){removeGleam();return;}
+      const light=fieldLightOffsets(rect,gleamPoint.x,gleamPoint.y);
+      if(!light){removeGleam();return;}
+      host.style.setProperty(FIELD_GLEAM_VARS[0],light.x.toFixed(2)+'px');
+      host.style.setProperty(FIELD_GLEAM_VARS[1],light.y.toFixed(2)+'px');
+      host.dataset.scholaFieldGlint='';
+      return;
+    }
     const clamp=n=>Math.min(100,Math.max(0,n)).toFixed(1)+'%';
     host.style.setProperty(GLEAM_VARS[0],clamp((gleamPoint.x-rect.left)*100/rect.width));
     host.style.setProperty(GLEAM_VARS[1],clamp((gleamPoint.y-rect.top)*100/rect.height));
@@ -399,10 +419,12 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     // Touch feedback is confined to the press; never follow a scroll gesture.
     if(event.type==='pointermove'&&event.pointerType!=='mouse'&&event.pointerType!=='pen')return;
     if(event.type==='pointerover'&&event.pointerType==='touch')return;
-    const host=event.target?.closest?.('[data-schola-module-finish]');
-    if(!host||host.dataset.scholaOpticsReady||!host.matches('button,a,summary')||host.matches(':disabled,[aria-disabled="true"]')||host.querySelector(INPUTS)){removeGleam();return;}
+    const field=event.target?.closest?.('[data-schola-module-ui="field"]');
+    const host=field||event.target?.closest?.('[data-schola-module-finish]');
+    if(!host||host.dataset.scholaOpticsReady||host.matches(':disabled,[aria-disabled="true"]')){removeGleam();return;}
+    if(field?uiMarked.get(host)!=='field'||!host.matches(FIELD_LIGHT_TARGET):!host.matches('button,a,summary')||host.querySelector(INPUTS)){removeGleam();return;}
     if(event.type==='pointerdown'&&event.button!==0)return;
-    if(gleam?.host!==host){removeGleam();gleam={host,vars:rememberVars(host,GLEAM_VARS)};}
+    if(gleam?.host!==host||gleam?.field!==Boolean(field)){removeGleam();gleam={host,field:Boolean(field),vars:rememberVars(host,field?FIELD_GLEAM_VARS:GLEAM_VARS)};}
     gleamPoint={x:event.clientX,y:event.clientY};
     if(!gleamFrame)gleamFrame=requestAnimationFrame(paintGleam);
   }
@@ -593,6 +615,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   function refreshUI(){
     const next=collectModuleUI(doc,moduleId);
     for(const node of [...uiMarked.keys()])if(next.get(node)!==uiMarked.get(node)){
+      if(gleam?.host===node)removeGleam();
       delete node.dataset.scholaModuleUi;uiMarked.delete(node);cancelMotion(node);
     }
     for(const [node,kind] of next)if(!uiMarked.has(node)){
@@ -622,6 +645,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   }
   function configChange(event){
     const node=event.target;
+    if(gleam?.field&&gleam.host===node)removeGleam();
     if(!eligible()||motion.matches||!engineModule||node?.disabled||uiMarked.get(node)!=='check')return;
     if(!visibleRect(node))return;
     cancelMotion(node);
@@ -780,6 +804,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   }
   function render(){
     frame=0;if(!active||disposed)return;
+    if(gleam?.field&&(!eligible()||motion.matches||gleam.host.matches(':disabled,[aria-disabled="true"]')||!visibleRect(gleam.host)||theme!==root.dataset.theme))removeGleam();
     const rescan=dirty;
     if(dirty){dirty=false;refresh();scanFaces=true;}
     if(!eligible()){
@@ -881,7 +906,8 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   window.addEventListener('storage',event=>{if(event.key===STYLE_KEY)sync();},{signal});
   window.addEventListener('pageshow',sync,{signal});
   window.addEventListener('pagehide',()=>{reportIntent=false;clearReportRim();stopAnimations();stopOptics();clearFinishes();stopSweep();},{signal});
-  window.addEventListener('resize',()=>{reportIntent=false;clearReportRim();for(const host of finishes.keys())delete host.dataset.scholaModuleRimSlide;schedule(false);},{signal,passive:true});
+  window.addEventListener('resize',()=>{reportIntent=false;clearReportRim();if(gleam?.field)removeGleam();for(const host of finishes.keys())delete host.dataset.scholaModuleRimSlide;schedule(false);},{signal,passive:true});
+  doc.addEventListener('scroll',()=>{if(gleam?.field)removeGleam();},{capture:true,passive:true,signal});
   doc.addEventListener('visibilitychange',()=>schedule(false),{signal});
   apply();
   return {dispose(){disposed=true;controller.abort();if(frame)cancelAnimationFrame(frame);clear();session?.dispose();delete root.dataset.moduleStyle;delete root.dataset.moduleStyleChoice;delete root.dataset.moduleOptics;delete root.dataset.moduleMotionReady;}};
