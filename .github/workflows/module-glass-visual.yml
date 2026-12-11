@@ -1,0 +1,55 @@
+name: ScholaGlass · módulos de estudio
+on:
+  pull_request:
+    paths:
+      - 'scripts/module-glass*'
+      - 'scripts/build-module-glass.mjs'
+      - 'scripts/build-shared-navigation.mjs'
+      - 'tests/module-glass*'
+      - '.github/workflows/module-glass-visual.yml'
+permissions:
+  contents: read
+concurrency:
+  group: schola-module-visual-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+      options: --ipc=host
+    defaults:
+      run:
+        shell: bash
+    env:
+      CI: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compilar los ocho módulos autónomos
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          npm run build
+      - name: Instalar API local de Playwright
+        run: npm install --no-save --no-package-lock --no-audit --no-fund --fetch-retries=1 --fetch-timeout=20000 playwright@1.56.1
+      - name: Pruebas unitarias de óptica, integridad y resortes
+        run: node --test tests/module-glass.test.mjs
+      - name: Chromium y WebKit · óptica real, controles y offline
+        timeout-minutes: 6
+        env:
+          SCHOLA_GLASS_SCREENSHOTS: '1'
+        run: node tests/module-glass-browser.mjs
+      - name: Conservar capturas de los módulos públicos
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: schola-glass-capturas-modulos
+          path: glass-module-screenshots/
+          if-no-files-found: ignore
+          retention-days: 7

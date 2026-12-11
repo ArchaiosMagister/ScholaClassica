@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
-import {readFile,stat} from 'node:fs/promises';
+import {readFile,stat,mkdir} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import {chromium,webkit} from 'playwright';
 const root=resolve(import.meta.dirname,'../dist'),prefix='/ScholaClassica/';
@@ -17,6 +17,8 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const origin='http://127.0.0.1:'+server.address().port,base=origin+prefix;
+const screenshots=process.env.SCHOLA_GLASS_SCREENSHOTS==='1';
+if(screenshots)await mkdir('glass-module-screenshots',{recursive:true});
 const routes=[
   'etymologicon/index.html','gramatica/val/curso.html?lengua=griego&curso=1&unidad=5',
   'vocabulario/index.html','evolucion-fonetica/index.html','repaso-gramatica/index.html',
@@ -34,6 +36,10 @@ try{
    await page.goto(base+'apps/'+routes[0]);
    await page.waitForFunction(()=>document.documentElement.dataset.moduleStyleChoice==='classic');
    await page.evaluate(()=>localStorage.setItem('module-glass-progress-sentinel','unchanged'));
+   // Record the authored nav ink and fill in Classic, then prove Glass
+   // never clears them. The real shader must still produce nonzero pixels.
+   const navState=()=>page.locator('.site-header :is(.header-link,.header-update)').evaluateAll(nodes=>nodes.map(n=>({color:getComputedStyle(n).color,background:getComputedStyle(n).backgroundColor})));
+   const originalNav=await navState();
    await picker.selectOption('glass');
    const verify=async(route)=>{
      await page.waitForFunction(()=>document.documentElement.dataset.moduleStyle==='glass'&&document.querySelector('.schola-back[data-schola-module-glass]'));
@@ -45,7 +51,13 @@ try{
      assert(result.count<=6&&result.cards<=2&&!result.invalid&&result.navFits,name+' '+route+' '+JSON.stringify(result));
      assert.equal(await page.evaluate(()=>localStorage.getItem('module-glass-progress-sentinel')),'unchanged');
    };
+   const capture=async(route,size)=>{
+     if(!screenshots)return;
+     // Both browsers capture the actual published module build, not a demo.
+     await page.screenshot({path:'glass-module-screenshots/'+name+'-'+route.split('/')[0]+'-'+size+'.png',animations:'disabled'});
+   };
    await verify(routes[0]);
+   assert.deepEqual(await navState(),originalNav,name+' navigation ink/fill');
    assert.equal(await page.locator('.home-choice[data-schola-module-glass="card"]').count(),2);
    if(name==='chromium'){
      await page.waitForFunction(()=>document.documentElement.dataset.moduleOptics==='webgl',null,{timeout:15000});
@@ -54,11 +66,18 @@ try{
        for(let i=3;i<d.length;i+=4)if(d[i]>16)return true;return false;
      }),null,{timeout:15000});
    }
+   await capture(routes[0],'ipad');
    await page.setViewportSize({width:390,height:844});await verify(routes[0]);
+   await capture(routes[0],'iphone');
    for(const route of routes.slice(1)){
      await page.goto(base+'apps/'+route,{waitUntil:'domcontentloaded'});
      assert.equal(await picker.inputValue(),'glass',route);
      await verify(route);
+     await capture(route,'iphone');
+     if(screenshots){
+       await page.setViewportSize({width:834,height:1194});await verify(route);await capture(route,'ipad');
+       await page.setViewportSize({width:390,height:844});await verify(route);
+     }
    }
    await page.locator('#practice-tab').click();
    await page.waitForFunction(()=>document.querySelector('#practice-tab').getAttribute('aria-pressed')==='true');
@@ -117,10 +136,31 @@ try{
    await verify('Vocabula tarjetas');
    await recordMotion();
    await page.locator('#activity').selectOption('cards');
-   await page.locator('#units input').first().check();
+   await page.waitForFunction(()=>document.querySelector('#activity')?.dataset.scholaModuleUi==='field');
+   const field=page.locator('#activity');
+   await field.focus();
+   const focused=await field.evaluate(node=>({shadow:getComputedStyle(node).boxShadow,offset:getComputedStyle(node).outlineOffset,focused:document.activeElement===node,transition:getComputedStyle(node).transitionProperty,appearance:getComputedStyle(node).appearance}));
+   assert.ok(focused.focused&&focused.appearance==='none'&&focused.shadow.includes('inset')&&!focused.transition.split(',').map(s=>s.trim()).includes('box-shadow'),name+' '+JSON.stringify(focused));
+   await page.waitForFunction(()=>parseFloat(getComputedStyle(document.querySelector('#activity')).outlineOffset)>2.8);
+   assert.equal(await field.inputValue(),'cards');
+   const unit=page.locator('#units input[type="checkbox"]').first();
+   await page.waitForFunction(()=>document.querySelector('#units input[type="checkbox"]')?.dataset.scholaModuleUi==='check');
+   const originalChecked=await unit.isChecked();
+   await unit.setChecked(!originalChecked);
+   assert.equal(await unit.isChecked(),!originalChecked);
+   await page.waitForFunction(()=>window.__moduleMotions.some(m=>m.kind==='check'));
+   await unit.check();
+   // Open the existing report dialog, preserve focus and native dismissal.
+   await page.locator('#open-report').click();
+   await page.waitForFunction(()=>document.querySelector('#report-dialog')?.open&&!document.querySelector('[data-schola-optics-canvas]'));
+   assert.equal(await page.locator('#report-dialog').evaluate(node=>node.contains(document.activeElement)),true);
+   assert.match(await page.locator('#report-dialog').evaluate(node=>getComputedStyle(node).boxShadow),/inset/);
+   await page.keyboard.press('Escape');
+   await page.waitForFunction(()=>!document.querySelector('#report-dialog').open);
    await page.locator('#start').click();
    await page.locator('#reveal').click();
    assert.equal(await page.locator('#answerarea > .original').isVisible(),true);
+   assert.equal(await page.locator('#practice input[data-schola-module-ui],#practice textarea[data-schola-module-ui]').count(),0);
    await page.waitForFunction(()=>window.__moduleMotions.some(m=>m.kind==='reveal'&&m.within==='answerarea'));
    await page.locator('#yes').click();
    assert.equal(await page.locator('#next').isEnabled(),true);
@@ -130,7 +170,7 @@ try{
    await picker.selectOption('glass');
    await page.waitForFunction(()=>document.documentElement.dataset.moduleStyle==='glass'&&document.documentElement.dataset.moduleOptics==='fallback'&&!document.querySelector('[data-schola-optics-canvas]'));
    await picker.selectOption('classic');
-   await page.waitForFunction(()=>document.documentElement.dataset.moduleStyle==='classic'&&!document.querySelector('[data-schola-module-glass],[data-schola-module-motion],[data-schola-accordion-motion]'));
+   await page.waitForFunction(()=>document.documentElement.dataset.moduleStyle==='classic'&&!document.querySelector('[data-schola-module-glass],[data-schola-module-motion],[data-schola-accordion-motion],[data-schola-module-ui]'));
    await page.goto(base,{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>document.documentElement.dataset.portalStyleChoice==='classic');
    assert.deepEqual(errors,[]);
@@ -176,6 +216,14 @@ try{
    // The native button remains clickable while its outline is travelling.
    await study.click();
    assert.equal(await study.getAttribute('aria-pressed'),'true');
+   const search=page.locator('#search');
+   await search.focus();
+   await search.fill('a');
+   assert.equal(await search.inputValue(),'a');
+   assert.match(await search.evaluate(node=>getComputedStyle(node).boxShadow),/inset/);
+   assert.equal(await search.evaluate(node=>document.activeElement===node),true);
+   await search.fill('');
+   assert.ok(await page.locator('[data-schola-module-ui]').count()<=48);
    const back=page.locator('.schola-back');
    await back.hover();
    await page.waitForFunction(()=>document.querySelector('.schola-back').hasAttribute('data-schola-module-gleam'));
@@ -193,7 +241,7 @@ try{
    await practice.click();
    await page.waitForFunction(()=>document.querySelector('#practice-tab').getAttribute('aria-pressed')==='true'&&getComputedStyle(document.querySelector('.mode-nav'),'::after').transitionDuration==='0s');
    await page.locator('#schola-module-style').selectOption('classic');
-   await page.waitForFunction(()=>!document.querySelector('[data-schola-module-rim],[data-schola-module-finish],[data-schola-module-gleam]'));
+   await page.waitForFunction(()=>!document.querySelector('[data-schola-module-rim],[data-schola-module-finish],[data-schola-module-gleam],[data-schola-module-ui]'));
    assert.deepEqual(errors,[]);
    await context.close();
   }finally{await browser.close();}

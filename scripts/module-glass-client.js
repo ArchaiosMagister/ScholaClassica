@@ -11,15 +11,15 @@ const RULES=Object.freeze({
     cards:'a.path,.lesson > summary',groups:'#unit-buttons'
   },
   vocabulario:{
-    buttons:'#start,#reveal,#next,#again,#retry,#yes,#no,.study-tab',
+    buttons:'#start,#reveal,#next,#again,#retry,#yes,#no,.study-tab,#open-report,#all,#none',
     cards:'#practice,.original',groups:''
   },
   'repaso-gramatica':{
-    buttons:'.grammar-actions button,#grammar-start,.study-tab',
+    buttons:'.grammar-actions button,#grammar-start,#start,.study-tab,#open-report,#all,#none',
     cards:'.grammar-practice,.grammar-result,.grammar-question',groups:''
   },
   'evolucion-fonetica':{
-    buttons:'.button-primary,.button-secondary,.back-button,.study-more',
+    buttons:'.button-primary,.button-secondary,.back-button,.study-more,#refresh-app,.experience-tab,.study-change-tab,.study-subtype',
     cards:'.study-word-button,.study-rule-button,.study-word-card,.practice-card',
     groups:'.experience-tabs,.study-change-tabs'
   },
@@ -28,7 +28,7 @@ const RULES=Object.freeze({
     cards:'#session,#summary',groups:''
   },
   etymologicon:{
-    buttons:'.primary-button,.secondary-button,.header-update,.header-link',
+    buttons:'.primary-button,.secondary-button,.header-update,.header-link,#flashcard-reveal,#flashcard-known,#flashcard-forgotten,#inverse-next',
     cards:'.home-choice,.lexical-word,.lexicon-group > summary,.flashcard-back',
     groups:''
   },
@@ -37,7 +37,7 @@ const RULES=Object.freeze({
     cards:'.practice-card,.study-family > summary,.pau-card',groups:'.study-views'
   },
   latinismos:{
-    buttons:'#start,#submit,#next,#retry,#again,#self-review button',
+    buttons:'#start,#submit,#next,#retry,#again,#self-review button,.mode-nav>button',
     cards:'.study-grid > article,#round',groups:'.mode-nav'
   }
 });
@@ -51,9 +51,57 @@ const FACE_RULES=Object.freeze({
   latinismos:[['#question','face'],['#explanation','result']],
   'modificacion-preverbial':[['#result','result']]
 });
+// UI controls are selected by module and role. In particular, never
+// decorate an answer text field, answer-choice radio or virtual keyboard.
+const UI_RULES=Object.freeze({
+  gramatica:{
+    panels:'.schola-navigation,.paradigm-controls',
+    fields:'#site-language,#theme-mode,#home-language,#home-year,input#search[type="search"]',
+    checks:'',notices:''
+  },
+  vocabulario:{
+    panels:'aside.panel,.header-actions',
+    fields:'#theme-select,#subject,#corpus,#activity,#length',
+    checks:'#errors,#units input[type="checkbox"]',notices:'#cloud-status,#storage'
+  },
+  'repaso-gramatica':{
+    panels:'aside.panel,.header-actions',
+    fields:'#theme-select,#subject,#category,#answer-mode,#length',
+    checks:'#errors,#units input[type="checkbox"],#include-imported,#include-online',
+    notices:'#imported-status,#online-status'
+  },
+  'evolucion-fonetica':{
+    panels:'.side-panel,.study-panel,.experience-tabs',
+    fields:'#theme-select,#focus-rule,input#study-search[type="search"]',
+    checks:'input[name="practice-scope"][type="radio"],input[name="mode"][type="radio"]',
+    notices:''
+  },
+  morfologia:{
+    panels:'section[aria-labelledby="selection-title"],.progress-tools',
+    fields:'#subject,#unit,#activity,#kind,#review-mode,#theme-select',
+    checks:'',notices:'#network-status'
+  },
+  etymologicon:{
+    panels:'.panel.settings,.lexicon-tools,.progress-panel',
+    fields:'#home-theme-select,#activity-type,#practice-mode,#unit-select,#theme-select,#etymon-select,#study-unit,#study-sort,#study-theme,input#study-search[type="search"]',
+    checks:'',notices:'#study-update-status,#offline-status,#progress-status'
+  },
+  'modificacion-preverbial':{
+    panels:'.study-filters,.preverbial-modes,.study-views',
+    fields:'#portal-theme,#practice-unit,#practice-family,#round,#study-family,#study-prefix,#study-unit,#pau-year,#pau-session,#pau-kind,input#study-search[type="search"]',
+    checks:'',notices:'#base-status,#study-action-status'
+  },
+  latinismos:{
+    panels:'.panel[aria-label="Selección de latinismos"],#stats-panel,.mode-nav',
+    fields:'#portal-theme,#filter,#kind,input#search[type="search"]',
+    checks:'#errors',notices:'#storage-status'
+  }
+});
+export const MAX_UI_DECORATIONS=48;
+const UI_CURVE='--schola-ui-spring';
 const ACCORDIONS=Object.freeze({
   gramatica:'details.lesson',
-  etymologicon:'details.lexicon-group',
+  etymologicon:'details.lexicon-group,details.progress-details,details.unit-progress,details.progress-management,details.lexicon-method',
   'modificacion-preverbial':'details.study-family,details.preverbial-theory',
   'evolucion-fonetica':'details.rule-reference'
 });
@@ -125,6 +173,35 @@ export function localSelectionBox(group,button,{clientLeft=0,clientTop=0,scrollL
   const box={x:button.left-group.left-clientLeft+scrollLeft,y:button.top-group.top-clientTop+scrollTop,w:button.width,h:button.height};
   return Object.values(box).every(Number.isFinite)&&box.w>=2&&box.h>=2?box:null;
 }
+// Press spring applied to the native checkbox/radio glyph only. No
+// replacement widget, click redirection, delayed state or answer access.
+export function checkFrames(step,spring,count=26){
+  const state={x:0,v:0},frames=[];
+  for(let i=0;i<count;i++){
+    const scale=.94+.06*state.x;
+    frames.push({scale:scale.toFixed(5)});
+    step(state,1,spring,.36/(count-1));
+  }
+  frames.push({scale:'1'});
+  return frames;
+}
+export function collectModuleUI(doc,moduleId){
+  const rules=UI_RULES[moduleId],result=new Map();
+  if(!rules)return result;
+  const add=(selector,kind)=>{
+    if(!selector)return;
+    for(const node of doc.querySelectorAll(selector)){
+      if(result.size>=MAX_UI_DECORATIONS)break;
+      if(!(node instanceof HTMLElement)||node.closest('table,[contenteditable="true"],.answer-grid,.choices,.grammar-choices,.matching-columns,.virtual-keyboard,.greek-keyboard'))continue;
+      if(kind==='field'&&!node.matches('select,input[type="search"]'))continue;
+      if(kind==='check'&&!node.matches('input[type="checkbox"],input[type="radio"]'))continue;
+      result.set(node,kind);
+    }
+  };
+  add('#schola-module-style,.schola-navigation select','field');
+  add(rules.fields,'field');add(rules.checks,'check');add(rules.panels,'panel');add(rules.notices,'notice');
+  return result;
+}
 export function collectModuleSurfaces(doc,moduleId){
   const rules=RULES[moduleId];if(!rules)return new Map();
   const candidates=new Map();
@@ -155,6 +232,65 @@ function backdropColor(element,dark){
   }
   return dark?'#172b2b':'#f6f7f3';
 }
+// An optical texture can contain both bright highlights and deep shadows.
+// Preserve authored colors and bound its opacity against BOTH extremes in
+// sRGB. This prevents a light lens from washing out white navigation labels.
+export function parseComputedColor(value){
+  if(value==='transparent')return [0,0,0,0];
+  const m=/^rgba?\(([^)]+)\)$/.exec(String(value).trim());
+  if(!m)return null;
+  const parts=m[1].trim().split(/[\s,\/]+/).filter(Boolean);
+  if(parts.length<3||parts.length>4)return null;
+  const num=(v,max)=>v.endsWith('%')?parseFloat(v)*max/100:Number(v);
+  const a=parts.length===4?num(parts[3],1):1;
+  const values=[...parts.slice(0,3).map(v=>num(v,255)),a];
+  return values.every(Number.isFinite)&&values.slice(0,3).every(x=>x>=0&&x<=255)&&a>=0&&a<=1?values:null;
+}
+export function contrastRatio(a,b){
+  const light=rgb=>rgb.slice(0,3).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+  const x=light(a),y=light(b);
+  return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);
+}
+export function safeOpticalOpacity(ink,background,limit=.72){
+  if(!ink||!background||ink[3]!==1||contrastRatio(ink,background)<4.5)return 0;
+  const mix=(extreme,t)=>background.slice(0,3).map(v=>v*(1-t)+extreme*t);
+  // Luminance is monotonic for these extreme RGB colors. Checking the
+  // worse extreme on the same side of the ink gives a monotonic bound.
+  const lightInk=contrastRatio(ink,[0,0,0])>contrastRatio(background,[0,0,0]);
+  const safe=t=>contrastRatio(ink,mix(lightInk?255:0,t))>=4.5&&
+    (lightInk?contrastRatio(mix(255,t),[0,0,0])<contrastRatio(ink,[0,0,0]):contrastRatio(mix(0,t),[0,0,0])>contrastRatio(ink,[0,0,0]));
+  let lo=0,hi=Math.min(.85,Math.max(0,limit));
+  for(let i=0;i<16;i++){const mid=(lo+hi)/2;if(safe(mid))lo=mid;else hi=mid;}
+  return Math.floor(lo*100)/100;
+}
+function solidBackdrop(node,theme){
+  let base=theme==='light'?[246,247,243,1]:[23,43,43,1];
+  const layers=[];
+  for(let current=node;current instanceof HTMLElement;current=current.parentElement){
+    const css=getComputedStyle(current);
+    // Authored gradients/photographs have no single known background.
+    // The local fallback finish keeps those native colors, without optics.
+    if(css.backgroundImage!=='none'&&!current.hasAttribute('data-schola-module-finish'))return null;
+    const rgba=parseComputedColor(css.backgroundColor);
+    if(!rgba)return null;
+    if(rgba[3]>0)layers.push(rgba);
+    if(rgba[3]>=.999)break;
+  }
+  for(const layer of layers.reverse())base=[...base.slice(0,3).map((v,i)=>v*(1-layer[3])+layer[i]*layer[3]),1];
+  return base;
+}
+function surfaceOpacity(host,kind,theme){
+  const labels=kind==='filters'?[...host.querySelectorAll('button[aria-pressed]')]:
+    kind==='card'?[host,...host.querySelectorAll('h2,h3,h4,p,strong,small,a,span')].slice(0,14):[host];
+  let opacity=kind==='card'?.52:.72;
+  for(const label of labels){
+    if(!visibleRect(label))continue;
+    const ink=parseComputedColor(getComputedStyle(label).color),background=solidBackdrop(label,theme);
+    opacity=Math.min(opacity,safeOpticalOpacity(ink,background,opacity));
+    if(opacity<.12)return 0;
+  }
+  return opacity;
+}
 function captureRoot(host){
   const parent=host.parentElement;
   // Do not sample entered answers or large grammatical tables; a local
@@ -174,15 +310,17 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   const seen=new WeakMap(),recent=new Set();
   const finishes=new Map(),plainFinishes=new Set();let gleam=null,gleamFrame=0,gleamPoint=null,finishTheme='';
   const finishResize=typeof ResizeObserver==='function'?new ResizeObserver(()=>schedule(false)):null;
-  const faceState=new Map(),accordionIntents=new Map();
+  const faceState=new Map(),accordionIntents=new Map(),uiMarked=new Map(),noticeState=new WeakMap();
+  let uiCurveSaved=null,uiCurveReady=false;
   const faceRules=FACE_RULES[moduleId]||[],faceSelectors=faceRules.map(([selector])=>selector).join(',');
+  const noticeSelectors=UI_RULES[moduleId]?.notices||'';
   const accordionSelector=ACCORDIONS[moduleId];
   const nativeAccordion=Boolean(window.CSS?.supports?.('selector(details::details-content)')&&window.CSS?.supports?.('interpolate-size','allow-keywords')&&window.CSS?.supports?.('transition-behavior','allow-discrete'));
   let scanFaces=true,engineFailed=false;
   const report=status=>root.dataset.moduleOptics=status;
   const eligible=()=>active&&!doc.hidden&&!doc.querySelector('dialog[open]');
   const relevant=changes=>changes.some(change=>change.type==='characterData'?
-    Boolean(faceSelectors&&change.target.parentElement?.closest(faceSelectors)):
+    Boolean(faceSelectors&&change.target.parentElement?.closest(faceSelectors)||noticeSelectors&&change.target.parentElement?.closest(noticeSelectors)):
     change.type==='attributes'||[...change.addedNodes,...change.removedNodes].some(node=>!(node.nodeType===1&&node.hasAttribute('data-schola-optics-canvas'))));
   const observer=new MutationObserver(changes=>{if(relevant(changes))schedule(true);});
   const intersection=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
@@ -315,8 +453,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   function release(host){
     const record=records.get(host);if(!record)return;
     record.stop();
-    if(record.tint)host.style.setProperty('--glass-selected',record.tint,record.priority);
-    else host.style.removeProperty('--glass-selected');
+    restoreVars(host,record.vars);
     delete host.dataset.scholaModuleStatic;
     records.delete(host);
   }
@@ -352,8 +489,52 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     return true;
   }
   function unmark(host){cancelMotion(host);release(host);removeFinish(host);intersection?.unobserve(host);intersecting.delete(host);delete host.dataset.scholaModuleGlass;marked.delete(host);}
+  function clearUI(){
+    for(const node of uiMarked.keys())delete node.dataset.scholaModuleUi;
+    uiMarked.clear();
+    if(uiCurveSaved)restoreVars(root,uiCurveSaved);
+    uiCurveSaved=null;uiCurveReady=false;
+  }
+  function refreshUI(){
+    const next=collectModuleUI(doc,moduleId);
+    for(const node of [...uiMarked.keys()])if(next.get(node)!==uiMarked.get(node)){
+      delete node.dataset.scholaModuleUi;uiMarked.delete(node);cancelMotion(node);
+    }
+    for(const [node,kind] of next)if(!uiMarked.has(node)){
+      uiMarked.set(node,kind);node.dataset.scholaModuleUi=kind;
+      if(kind==='notice')noticeState.set(node,node.textContent.trim());
+    }
+  }
+  function refreshNotices(){
+    if(!engineModule||!eligible()||motion.matches)return;
+    for(const [node,kind] of uiMarked){
+      if(kind!=='notice')continue;
+      const text=node.textContent.trim(),before=noticeState.get(node);
+      noticeState.set(node,text);
+      if(!text||text===before||!visibleRect(node))continue;
+      // Notifications only: never animate a score, answer, feedback live
+      // region or counter on each academic action.
+      cancelMotion(node);
+      startMotion(node,cardFrames(engineModule.stepSpring,engineModule.SPRINGS.press),'notice',420);
+    }
+  }
+  function springUI(){
+    if(uiCurveReady||!engineModule)return;
+    uiCurveSaved=rememberVars(root,[UI_CURVE]);
+    const curve=selectionEasing(engineModule.stepSpring,engineModule.SPRINGS.press);
+    if(CSS.supports('animation-timing-function',curve))root.style.setProperty(UI_CURVE,curve);
+    uiCurveReady=true;
+  }
+  function configChange(event){
+    const node=event.target;
+    if(!eligible()||motion.matches||!engineModule||node?.disabled||uiMarked.get(node)!=='check')return;
+    if(!visibleRect(node))return;
+    cancelMotion(node);
+    startMotion(node,checkFrames(engineModule.stepSpring,engineModule.SPRINGS.press),'check',380);
+  }
   function clear(){
     observer.disconnect();intersection?.disconnect();
+    clearUI();
     stopAnimations();stopOptics();clearFinishes();
     for(const host of [...marked.keys()])unmark(host);
     intersecting.clear();faceState.clear();scanFaces=true;
@@ -361,6 +542,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   function refresh(){
     for(const node of [...animations.keys()])if(!node.isConnected||node.closest('[hidden],[inert]'))cancelMotion(node);
     for(const details of [...accordionIntents.keys()])if(!details.isConnected)settleAccordion(details);
+    refreshUI();
     const next=collectModuleSurfaces(doc,moduleId);
     for(const [host,kind] of [...marked])if(next.get(host)!==kind)unmark(host);
     for(const [host,kind] of next)if(!marked.has(host)){
@@ -477,13 +659,14 @@ export function mountModuleGlass({doc=document,moduleId}={}){
       for(const details of [...accordionIntents.keys()])if(details.contains(event.target)&&!event.target.closest('summary'))settleAccordion(details);
     }
   }
-  function register(host,kind){
+  function register(host,kind,opacity){
     const selected=kind==='filters'?host.querySelector('button[aria-pressed="true"]'):host;
     const dark=root.dataset.theme!=='light';
     const face=backdropColor(selected||host,dark);
     const neutral=backdropColor(host,dark);
-    const tint=host.style.getPropertyValue('--glass-selected'),priority=host.style.getPropertyPriority('--glass-selected');
+    const vars=rememberVars(host,['--glass-selected','--schola-module-optical-opacity']);
     host.style.setProperty('--glass-selected',face);
+    host.style.setProperty('--schola-module-optical-opacity',String(opacity));
     if(getComputedStyle(host).position==='static')host.dataset.scholaModuleStatic='';
     try{
       const stop=session.register(host,kind==='card'?'panel':kind,{
@@ -492,10 +675,9 @@ export function mountModuleGlass({doc=document,moduleId}={}){
         palette:{lightNeutral:neutral,darkNeutral:neutral,lightAccent:face,darkAccent:face,
           lightBorder:'#7b9788',darkBorder:'#b8cbd0'}
       });
-      records.set(host,{stop,tint,priority});
+      records.set(host,{stop,vars,opacity});
     }catch{
-      if(tint)host.style.setProperty('--glass-selected',tint,priority);
-      else host.style.removeProperty('--glass-selected');
+      restoreVars(host,vars);
       delete host.dataset.scholaModuleStatic;
     }
   }
@@ -511,7 +693,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     void loadEngine();
     // Give newly visible cards their entry spring before allocating lenses.
     if(!engineModule){report(engineFailed?'fallback':'loading');return;}
-    refreshFaces();
+    springUI();refreshNotices();refreshFaces();
     const available=[];
     for(const host of intersecting){
       const kind=marked.get(host),rect=kind&&visibleRect(host);
@@ -526,7 +708,8 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     }
     const selected=[];
     const order={filters:0,card:1,button:2};
-    available.sort((a,b)=>order[a.kind]-order[b.kind]||a.rect.top-b.rect.top);
+    const primary=host=>host.matches('#start,#grammar-start,#reveal,#next,#flashcard-reveal,#inverse-reveal,#submit-stage')?0:1;
+    available.sort((a,b)=>order[a.kind]-order[b.kind]||(a.kind==='button'?primary(a.host)-primary(b.host):0)||a.rect.top-b.rect.top);
     let cards=0;
     for(const {host,kind,rect} of available){
       if(selected.length>=MAX_SURFACES)break;
@@ -536,14 +719,20 @@ export function mountModuleGlass({doc=document,moduleId}={}){
       if(kind==='card'&&cards>=MAX_CARDS)continue;
       if(selected.some(x=>x.host.contains(host)||host.contains(x.host)))continue;
       if([...animations.keys()].some(node=>host.contains(node)))continue;
-      selected.push({host,kind});if(kind==='card')cards++;
+      const opacity=surfaceOpacity(host,kind,root.dataset.theme||'light');
+      if(opacity<.12)continue;
+      selected.push({host,kind,opacity});if(kind==='card')cards++;
     }
     const keep=new Set(selected.map(x=>x.host));
     for(const host of [...records.keys()])if(!keep.has(host))release(host);
     if(!selected.length){report('fallback');return;}
     session??=createGlassSession({onStatus:report});
     const oldSize=records.size;
-    for(const {host,kind} of selected)if(!records.has(host))register(host,kind);
+    for(const {host,kind,opacity} of selected){
+      const record=records.get(host);
+      if(!record)register(host,kind,opacity);
+      else if(Math.abs(record.opacity-opacity)>.01){record.opacity=opacity;host.style.setProperty('--schola-module-optical-opacity',String(opacity));}
+    }
     if(records.size&&(!oldSize||oldSize!==records.size||session.getStatus()==='classic'))session.setEnabled(true);
     // Fallback status is intentionally sticky when WebGL context is unavailable.
   }
@@ -574,6 +763,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   doc.addEventListener('toggle',accordionChanged,{capture:true,signal});
   doc.addEventListener('pointerdown',interruptMotion,{capture:true,signal});
   doc.addEventListener('focusin',interruptMotion,{capture:true,signal});
+  doc.addEventListener('change',configChange,{signal});
   for(const type of ['pointerover','pointermove','pointerdown'])doc.addEventListener(type,followGleam,{passive:true,capture:true,signal});
   for(const type of ['pointerout','pointerup','pointercancel'])doc.addEventListener(type,leaveGleam,{passive:true,capture:true,signal});
   window.addEventListener('blur',removeGleam,{signal});
