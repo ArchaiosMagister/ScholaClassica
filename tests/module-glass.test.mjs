@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {MODULE_GLASS_FILES,GLASS_MODULES} from '../scripts/build-module-glass.mjs';
-import {readStyle,wantsGlass,cardFrames,faceFrames,accordionEasing,selectionEasing,localSelectionBox,checkFrames,parseComputedColor,contrastRatio,safeOpticalOpacity,allowsOpticalPull,CSS_ONLY_COMMANDS,TOAST_ARRIVE,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
+import {readStyle,wantsGlass,cardFrames,faceFrames,accordionEasing,selectionEasing,localSelectionBox,checkFrames,parseComputedColor,contrastRatio,safeOpticalOpacity,allowsOpticalPull,CSS_ONLY_COMMANDS,TOAST_ARRIVE,DIALOG_ARRIVE,dialogRimFrames,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
 import {stepSpring,SPRINGS,PULL,rubberBand} from '../dist/apps/etymologicon/schola-glass/engine.js';
 import {glassCardMaterial,readCardCorners,createOpticalPull,createTouchTap,TOUCH_PULSE} from '../dist/apps/etymologicon/schola-glass/surface.js';
 const dist=resolve(import.meta.dirname,'../dist');
@@ -183,4 +183,16 @@ tap.begin(1,20,20,tapRect);tap.move(1,20,40);assert.equal(tap.finish(1,20,20,tap
 tap.begin(1,20,20,tapRect);tap.cancel(1);assert.equal(tap.finish(1,20,20,tapRect),false);
 tap.begin(1,43,20,tapRect);assert.equal(tap.finish(1,45,20,tapRect),false);
 tap.begin(1,20,20,tapRect);tap.cancel();assert.equal(tap.finish(1,20,20,tapRect),false);
+});
+
+test('GlassDialog original: solo el contorno decorativo recorre la escala de entrada',async()=>{
+  assert.deepEqual(DIALOG_ARRIVE,[0,.094,.303,.54,.752,.914,1.02,1.076,1.094,1.089,1.07,1.048,1.027,1.011,1,.993,.991,.991,.993,.995,1]);
+  const frames=dialogRimFrames();assert.equal(frames.length,21);
+  assert.deepEqual(frames[0],{transform:'scale(0.92000)',opacity:0});
+  assert.deepEqual(frames.at(-1),{transform:'scale(1.00000)',opacity:0});
+  assert.ok(frames.some(f=>f.transform==='scale(1.00752)'));
+  assert.ok(frames.every(f=>f.opacity>=0&&f.opacity<=1&&Number.isFinite(Number(f.transform.slice(6,-1)))));
+  const css=await read('apps/vocabulario/schola-glass/module.css');
+  assert.match(css,/\[data-schola-dialog-clip\]\{[^}]*contain:paint;pointer-events:none/);
+  assert.doesNotMatch(css,/dialog#report-dialog\[open\]\{[^}]*animation:/);
 });

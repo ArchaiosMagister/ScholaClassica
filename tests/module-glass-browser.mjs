@@ -274,13 +274,33 @@ try{
    assert.equal(await unit.isChecked(),!originalChecked);
    await page.waitForFunction(()=>window.__moduleMotions.some(m=>m.kind==='check'));
    await unit.check();
-   // Open the existing report dialog, preserve focus and native dismissal.
-   await page.locator('#open-report').click();
-   await page.waitForFunction(()=>document.querySelector('#report-dialog')?.open&&!document.querySelector('[data-schola-optics-canvas]'));
-   assert.equal(await page.locator('#report-dialog').evaluate(node=>node.contains(document.activeElement)),true);
-   assert.match(await page.locator('#report-dialog').evaluate(node=>getComputedStyle(node).boxShadow),/inset/);
-   await page.keyboard.press('Escape');
-   await page.waitForFunction(()=>!document.querySelector('#report-dialog').open);
+   // Observe the real native report dialog before clicking; no report is sent.
+   const auditDialog=async()=>{
+     await page.evaluate(()=>{
+       const dialog=document.querySelector('#report-dialog');
+       window.__dialogAudit=null;
+       const read=()=>{
+         const clip=dialog.querySelector(':scope > [data-schola-dialog-clip]'),ring=clip?.querySelector('[data-schola-dialog-ring]'),a=ring?.getAnimations()[0];
+         if(!clip||!a)return;
+         const style=getComputedStyle(dialog),r=dialog.getBoundingClientRect();
+         window.__dialogAudit={inert:clip.inert,aria:clip.getAttribute('aria-hidden'),pointer:getComputedStyle(clip).pointerEvents,contained:getComputedStyle(clip).contain.includes('paint'),duration:a.effect.getTiming().duration,transform:style.transform,scale:style.scale,opacity:style.opacity,focused:dialog.contains(document.activeElement),w:r.width,h:r.height,open:dialog.open};
+       };
+       const observer=new MutationObserver(read);observer.observe(dialog,{childList:true});
+       window.__stopDialogAudit=()=>observer.disconnect();
+     });
+     await page.locator('#open-report').click();
+     await page.waitForFunction(()=>window.__dialogAudit!==null&&!document.querySelector('[data-schola-optics-canvas]'));
+     const audit=await page.evaluate(()=>window.__dialogAudit);
+     const {w,h,...rest}=audit;assert.ok(w>0&&h>0);
+     assert.deepEqual(rest,{inert:true,aria:'true',pointer:'none',contained:true,duration:600,transform:'none',scale:'none',opacity:'1',focused:true,open:true});
+     await page.waitForFunction(()=>!document.querySelector('[data-schola-dialog-clip]'));
+     assert.deepEqual(await page.locator('#report-dialog').evaluate(n=>{const r=n.getBoundingClientRect();return [r.width,r.height,n.contains(document.activeElement),n.open];}),[w,h,true,true]);
+     assert.match(await page.locator('#report-dialog').evaluate(node=>getComputedStyle(node).boxShadow),/inset/);
+     await page.keyboard.press('Escape');
+     await page.waitForFunction(()=>!document.querySelector('#report-dialog').open&&!document.querySelector('[data-schola-dialog-clip]'));
+     await page.evaluate(()=>{window.__stopDialogAudit();delete window.__stopDialogAudit;delete window.__dialogAudit;});
+   };
+   await auditDialog();
    await page.locator('#start').click();
    await page.waitForFunction(()=>document.querySelector('#practice > .word')&&document.querySelector('#reveal'));
    await page.locator('#reveal').click();
@@ -297,6 +317,21 @@ try{
    await page.waitForFunction(()=>document.documentElement.dataset.moduleStyle==='glass'&&document.documentElement.dataset.moduleOptics==='fallback'&&!document.querySelector('[data-schola-optics-canvas]'));
    await picker.selectOption('classic');
    await page.waitForFunction(()=>document.documentElement.dataset.moduleStyle==='classic'&&!document.querySelector('[data-schola-module-glass],[data-schola-module-motion],[data-schola-accordion-motion],[data-schola-module-ui]'));
+   await page.emulateMedia({reducedMotion:'no-preference'});
+   await page.goto(base+'apps/repaso-gramatica/index.html');
+   await picker.selectOption('glass');
+   await verify('Repaso: diálogo de aviso');
+   await recordMotion();
+   await auditDialog();
+   await page.locator('#open-report').click();
+   await page.keyboard.press('Escape');
+   await page.waitForFunction(()=>!document.querySelector('#report-dialog').open&&!document.querySelector('[data-schola-dialog-clip]'));
+   await page.emulateMedia({reducedMotion:'reduce'});
+   await page.locator('#open-report').click();
+   await page.waitForFunction(()=>document.querySelector('#report-dialog').open);
+   assert.equal(await page.locator('[data-schola-dialog-clip]').count(),0);
+   await page.keyboard.press('Escape');
+   await picker.selectOption('classic');
    await page.goto(base,{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>document.documentElement.dataset.portalStyleChoice==='classic');
    assert.deepEqual(errors,[]);
