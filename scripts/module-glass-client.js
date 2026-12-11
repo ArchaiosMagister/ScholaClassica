@@ -109,7 +109,16 @@ const ACCORDIONS=Object.freeze({
 // a canvas when the theme changes. Keep the two header commands and both
 // preverbial mode links CSS-only; native ink and hit areas always win.
 export const CSS_ONLY_COMMANDS='#refresh-app,#open-report,.preverbial-modes>a';
-const ACCORDION_SPRING=Object.freeze({omega:Math.sqrt(300),zeta:20/(2*Math.sqrt(300))});
+// GlassAccordion tiles: upstream bd3f621, mass 1, stiffness 300,
+// damping 20, settling at about 650 ms and 11% overshoot.
+export const ACCORDION_SPRING=Object.freeze({omega:Math.sqrt(300),zeta:20/(2*Math.sqrt(300))});
+export const ACCORDION_MS=650;
+// Never delay the visibility or hit testing of links, form controls,
+// nested disclosures, tables, media, custom widgets or status messages.
+export function readOnlyAccordion(details){
+  return Boolean(details?.matches?.('details')&&details.textContent.length<2800&&
+    !details.querySelector('input,textarea,select,button,a[href],form,details,table,canvas,iframe,img,video,audio,svg,[contenteditable],[tabindex],[role="button"],[role="textbox"],[role="link"],[aria-live]'));
+}
 export const TOAST_ARRIVE=Object.freeze({omega:16,zeta:.6});
 // GlassDialog IN, upstream bd3f621, glass-dialog.tsx. The native modal's
 // text, focus, scroll and hit area stay still; only its clipped rim grows.
@@ -171,11 +180,11 @@ export function faceFrames(step,spring,kind='face',count=26){
   frames.push(kind==='accordion'?{clipPath:'none',opacity:1}:{transform:'none',opacity:1});
   return frames;
 }
-export function accordionEasing(step,count=22){
+export function accordionEasing(step,count=33){
   const state={x:0,v:0},samples=[];
   for(let i=0;i<count;i++){
-    samples.push(Math.min(1,Math.max(0,state.x)).toFixed(4));
-    step(state,1,ACCORDION_SPRING,.42/(count-1));
+    samples.push(Math.min(1.11,Math.max(0,state.x)).toFixed(4));
+    step(state,1,ACCORDION_SPRING,(ACCORDION_MS/1000)/(count-1));
   }
   samples.push('1');
   return 'linear('+samples.join(',')+')';
@@ -707,10 +716,9 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     settleAccordion(details);
     // Allow native size interpolation only for bounded, read-only sections.
     // Others still retain the native disclosure and the spring reveal.
-    const short=details.textContent.length<2800&&!details.querySelector(INPUTS);
-    const useNative=nativeAccordion&&short;
+    const useNative=nativeAccordion&&readOnlyAccordion(details);
     const pending={wasOpen:details.open,useNative,timer:0};
-    pending.timer=setTimeout(()=>settleAccordion(details),650);
+    pending.timer=setTimeout(()=>settleAccordion(details),ACCORDION_MS+70);
     accordionIntents.set(details,pending);
     if(useNative){
       details.dataset.scholaAccordionMotion='native';
