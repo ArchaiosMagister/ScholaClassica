@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {MODULE_GLASS_FILES,GLASS_MODULES} from '../scripts/build-module-glass.mjs';
-import {readStyle,wantsGlass,cardFrames,faceFrames,accordionEasing,selectionEasing,localSelectionBox,checkFrames,parseComputedColor,contrastRatio,safeOpticalOpacity,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
-import {stepSpring,SPRINGS} from '../dist/apps/etymologicon/schola-glass/engine.js';
-import {glassCardMaterial,readCardCorners} from '../dist/apps/etymologicon/schola-glass/surface.js';
+import {readStyle,wantsGlass,cardFrames,faceFrames,accordionEasing,selectionEasing,localSelectionBox,checkFrames,parseComputedColor,contrastRatio,safeOpticalOpacity,allowsOpticalPull,TOAST_ARRIVE,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
+import {stepSpring,SPRINGS,PULL,rubberBand} from '../dist/apps/etymologicon/schola-glass/engine.js';
+import {glassCardMaterial,readCardCorners,createOpticalPull} from '../dist/apps/etymologicon/schola-glass/surface.js';
 const dist=resolve(import.meta.dirname,'../dist');
 const read=path=>readFile(join(dist,path),'utf8');
 test('un estilo compartido, reversible y accesible, independiente de los datos',()=>{
@@ -142,4 +142,25 @@ test('native card corner radii retain order, zero and bounded geometry',()=>{
  assert.deepEqual(readCardCorners(css,240,120,12),[12,20,24,16]);
  assert.deepEqual(readCardCorners({...css,borderTopLeftRadius:'0px',borderTopRightRadius:'80px',borderBottomRightRadius:'50%',borderBottomLeftRadius:'30px 8px'},240,120,12),[0,60,60,8]);
  assert.deepEqual(readCardCorners({},240,120,10),[10,10,10,10]);
+});
+
+test('the original PULL spring deforms only eligible optical button lenses',()=>{
+ const gel=createOpticalPull({PULL,stepSpring,rubberBand});
+ const step=(w,h)=>{for(let i=0;i<120;i++)gel.step(1/60,false,w,h);};
+ gel.begin(1,20,20,{left:0,top:0,width:44,height:44});
+ assert.equal(gel.move(2,100,20),false);
+ assert.equal(gel.move(1,100,20),true);step(44,44);
+ const drawn=gel.shape(44,44);
+ assert.ok(drawn.x>1&&drawn.x<PULL.smallReach+44*PULL.smallReachPerPx&&drawn.sx>1&&drawn.sy<1);
+ gel.release(1);step(44,44);
+ assert.deepEqual(gel.shape(44,44),{x:0,y:0,sx:1,sy:1});
+ gel.begin(1,20,20,{left:0,top:0,width:200,height:44});gel.move(1,100,20);step(200,44);
+ assert.deepEqual(gel.shape(200,44),{x:0,y:0,sx:1,sy:1});
+ gel.move(1,260,20);step(200,44);assert.ok(gel.shape(200,44).x>1);
+ gel.step(1/60,true,200,44);assert.deepEqual(gel.shape(200,44),{x:0,y:0,sx:1,sy:1});
+ assert.deepEqual(TOAST_ARRIVE,{omega:16,zeta:.6});
+ const host={matches:selector=>selector==='button,a[href]',closest:()=>null};
+ assert.equal(allowsOpticalPull(host,'button'),true);assert.equal(allowsOpticalPull(host,'card'),false);
+ assert.equal(allowsOpticalPull({...host,matches:()=>true},'button'),false);
+ assert.equal(allowsOpticalPull({...host,closest:()=>({})},'button'),false);
 });

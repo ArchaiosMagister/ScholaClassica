@@ -362,6 +362,47 @@ try{
    });
    assert.deepEqual(radial,{radial:.065,blur:3,frost:.85,darkFrost:.62,darkBorder:.45,corners:[12,20,24,16],stationary:true,bounds:true,text:'Tarjeta de estudio'},name);
 
+ // Exercise the compiled surface's native pointer integration, including
+ // cancellation, without clicking an academic command or moving its host.
+ const pullAudit=await page.evaluate(async path=>{
+  const {mountGlassSurface}=await import(path),api=await import(path.replace('surface.js','engine.js'));
+  const button=document.createElement('button');button.textContent='Óptica';button.type='button';
+  Object.assign(button.style,{position:'fixed',left:'60px',top:'60px',width:'44px',height:'44px',zIndex:'9999'});
+  document.body.append(button);let view;
+  const engine={resolveColor:()=>[245,245,245,1],add:v=>{view=v;},remove(){},wake(){},light(){}};
+  const painter={drawDom(){},drawAround(){}};
+  const session=mountGlassSurface(button,'button',engine,api,painter,{opticalPull:true,captureRoot:button,theme:()=> 'light'});
+  if(!session)throw Error('elastic button not mounted');
+  const event=(type,id,x,y,buttons,pointerType='mouse')=>new PointerEvent(type,{bubbles:true,pointerType,pointerId:id,isPrimary:true,clientX:x,clientY:y,button:0,buttons});
+  const run=()=>{for(let i=0;i<120;i++)view.step(1/60,false);};
+  try{
+   view.visible=true;
+   // Let initial ResizeObserver measure settle before simulating a press.
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+   const rect=button.getBoundingClientRect(),initial=view.lens(true);
+   button.dispatchEvent(event('pointerdown',1,rect.left+22,rect.top+22,1));
+   window.dispatchEvent(event('pointermove',1,rect.right+50,rect.top+22,1));run();
+   const moved=view.lens(true),after=button.getBoundingClientRect();
+   const fixed=rect.left===after.left&&rect.top===after.top&&rect.width===after.width&&rect.height===after.height&&!button.style.translate&&!button.style.scale;
+   window.dispatchEvent(event('pointercancel',1,rect.right+50,rect.top+22,0));run();
+   const rest=view.lens(true);
+   button.dispatchEvent(event('pointerdown',2,rect.left+22,rect.top+22,1,'touch'));
+   window.dispatchEvent(event('pointermove',2,rect.right+50,rect.top+22,1,'touch'));run();
+   const touch=view.lens(true);window.dispatchEvent(event('pointerup',2,rect.right+50,rect.top+22,0,'touch'));
+   return {pulled:moved.cx>initial.cx+1,fixed,settled:Math.abs(rest.cx-initial.cx)<.01,touchFixed:Math.abs(touch.cx-initial.cx)<.01,native:button.textContent==='Óptica'};
+  }finally{session.dispose();button.remove();}
+ },new URL('../latinismos/schola-glass/surface.js',page.url()).href);
+ assert.deepEqual(pullAudit,{pulled:true,fixed:true,settled:true,touchFixed:true,native:true});
+
+   const allow=await page.evaluate(async()=>{
+    const {allowsOpticalPull}=await import('../latinismos/schola-glass/client.js');
+    const native=document.createElement('button');native.id='next';native.type='button';
+    const accepted=allowsOpticalPull(native,'button');native.id='submit';
+    const answer=allowsOpticalPull(native,'button');native.id='next';
+    const form=document.createElement('form');form.append(native);
+    return {accepted,answer,form:allowsOpticalPull(native,'button'),card:allowsOpticalPull(native,'card')};
+   });
+   assert.deepEqual(allow,{accepted:true,answer:false,form:false,card:false},name);
    const search=page.locator('#search');
    await search.focus();
    await search.fill('a');
