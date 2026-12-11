@@ -207,6 +207,10 @@ vocabulaHTML=vocabulaHTML.replace(sourceTab,'<a class="study-tab" href="../grama
   .replace(sourceScript,sourceScript+'<script src="schola-bridge.js" defer></script>')
   .replace('src="theme.js?v=1"','src="theme.js?v=1-oled1"')
   .replace('href="style.css?v=20261109-tabs1"','href="style.css?v=20261109-tabs1-oled1"');
+// Preserve word separation when the original mobile CSS hides the line break.
+const vocabulaHeading='<h1>Las palabras se aprenden<br>volviendo a ellas.</h1>';
+if(vocabulaHTML.split(vocabulaHeading).length!==2)throw Error('Vocabula cambió el título de portada');
+vocabulaHTML=vocabulaHTML.replace(vocabulaHeading,'<h1>Las palabras se aprenden<br> volviendo a ellas.</h1>');
 await writeFile(vocabulaIndex,vocabulaHTML);
 await adaptVocabulaStudentCopy(vocabulaDestination);
 await adaptVocabulaAll(vocabulaDestination,root,reservedProgressIds);

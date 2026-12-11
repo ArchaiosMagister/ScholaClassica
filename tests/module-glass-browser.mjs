@@ -158,6 +158,11 @@ try{
      await page.goto(base+'apps/'+route,{waitUntil:'domcontentloaded'});
      assert.equal(await picker.inputValue(),'glass',route);
      await verify(route);
+     if(route.startsWith('vocabulario/')||route.startsWith('repaso-gramatica/')){
+       const heading=route.startsWith('vocabulario/')?'Las palabras se aprenden volviendo a ellas.':'Repasa sintaxis y conceptos de latín y griego.';
+       await page.setViewportSize({width:390,height:844});
+       assert.equal((await page.locator('.intro h1').innerText()).replace(/\s+/g,' ').trim(),heading,name+' título móvil '+route);
+     }
      await capture(route,'iphone');
      await checkTheme(route);
      if(route.startsWith('repaso-gramatica/')){
@@ -175,6 +180,15 @@ try{
            return {width:box.width,height:box.height,fit:rects.length>0&&rects.every(r=>r.left>=box.left-1&&r.right<=box.right+1&&r.top>=box.top-1&&r.bottom<=box.bottom+1)};
          }));
          assert.ok(fit.length===3&&fit.every(x=>x.fit&&x.height>=44)&&Math.max(...fit.map(x=>x.height))-Math.min(...fit.map(x=>x.height))<1,name+' '+width+' '+JSON.stringify(fit));
+         // Check actual painted ring geometry, not only the target CSS variables.
+         // A real inert ring can be measured in WebKit even after viewport changes.
+         await page.waitForFunction(()=>{
+           const nav=document.querySelector('header .topnav'),selected=nav?.querySelector('[aria-current="page"]'),ring=nav?.querySelector(':scope > [data-schola-rim-clip] > [data-schola-rim-ring]');
+           if(!selected||!ring)return false;
+           const a=selected.getBoundingClientRect(),b=ring.getBoundingClientRect();
+           return Math.abs(a.left-b.left)<1.5&&Math.abs(a.top-b.top)<1.5&&Math.abs(a.width-b.width)<1.5&&Math.abs(a.height-b.height)<1.5;
+         },null,{timeout:10000});
+         assert.equal(await page.locator('header .topnav [data-schola-rim-ring]').evaluate(r=>r.parentElement.inert&&getComputedStyle(r).pointerEvents==='none'),true);
          await capture(route,'phone-'+width);
        }
        await page.setViewportSize({width:390,height:844});
@@ -311,7 +325,7 @@ try{
    assert.ok(await page.locator('[data-schola-module-rim]').count()<=4);
    assert.equal(await group.locator('[data-schola-rim-clip]').evaluate(node=>node.inert&&node.getAttribute('aria-hidden')==='true'&&getComputedStyle(node).contain.includes('paint')&&getComputedStyle(node).pointerEvents==='none'),true);
    const state=()=>group.evaluate(node=>{
-     const selected=node.querySelector('button[aria-pressed="true"]'),style=getComputedStyle(node),pseudo=getComputedStyle(node.querySelector(':scope > [data-schola-rim-clip]'),'::after');
+     const selected=node.querySelector('button[aria-pressed="true"]'),style=getComputedStyle(node),pseudo=getComputedStyle(node.querySelector(':scope > [data-schola-rim-clip] > [data-schola-rim-ring]'));
      const box=node.getBoundingClientRect(),r=selected.getBoundingClientRect();
      const x=parseFloat(style.getPropertyValue('--schola-finish-x')),y=parseFloat(style.getPropertyValue('--schola-finish-y'));
      return {id:selected.id,x,y,w:parseFloat(style.getPropertyValue('--schola-finish-w')),actualX:r.left-box.left-node.clientLeft+node.scrollLeft,actualY:r.top-box.top-node.clientTop+node.scrollTop,actualWidth:r.width,hit:pseudo.pointerEvents,fill:getComputedStyle(selected).backgroundColor};
@@ -423,11 +437,32 @@ try{
    const rest=view.lens(true);
    button.dispatchEvent(event('pointerdown',2,rect.left+22,rect.top+22,1,'touch'));
    window.dispatchEvent(event('pointermove',2,rect.right+50,rect.top+22,1,'touch'));run();
-   const touch=view.lens(true);window.dispatchEvent(event('pointerup',2,rect.right+50,rect.top+22,0,'touch'));
-   return {idle,otherIdle,pulled:moved.cx>initial.cx+1,fixed,settled:Math.abs(rest.cx-initial.cx)<.01,touchFixed:Math.abs(touch.cx-initial.cx)<.01,native:button.textContent==='Óptica'};
+   const touch=view.lens(true);window.dispatchEvent(event('pointerup',2,rect.right+50,rect.top+22,0,'touch'));run();
+   const restTouch=view.lens(true);
+   const cx=rect.left+22,cy=rect.top+22;
+   let clicks=0;button.addEventListener('click',()=>clicks++);
+   const startTouch=id=>button.dispatchEvent(event('pointerdown',id,cx,cy,1,'touch'));
+   const endTouch=id=>button.dispatchEvent(event('pointerup',id,cx,cy,0,'touch'));
+   const sizeAfter=()=>{for(let i=0;i<5;i++)view.step(1/60,false);return view.lens(true);};
+   startTouch(3);endTouch(3);const echoed=sizeAfter();
+   const pulse=echoed.hx>restTouch.hx+.1&&Math.abs(echoed.cx-restTouch.cx)<.01;
+   run();const echoRest=view.lens(true);
+   const pulseSettled=Math.abs(echoRest.hx-restTouch.hx)<.01;
+   startTouch(4);window.dispatchEvent(event('pointercancel',4,cx,cy,0,'touch'));
+   const cancelled=Math.abs(sizeAfter().hx-restTouch.hx)<.01;run();
+   startTouch(5);button.dispatchEvent(event('pointermove',5,cx+15,cy,1,'touch'));endTouch(5);
+   const dragged=Math.abs(sizeAfter().hx-restTouch.hx)<.01;run();
+   startTouch(6);window.dispatchEvent(new Event('scroll'));endTouch(6);
+   const scrolled=Math.abs(sizeAfter().hx-restTouch.hx)<.01;run();
+   startTouch(7);endTouch(7);view.step(1/60,true);
+   const still=Math.abs(view.lens(true).hx-restTouch.hx)<.01;run();
+   startTouch(8);button.disabled=true;endTouch(8);
+   const disabled=Math.abs(sizeAfter().hx-restTouch.hx)<.01;button.disabled=false;run();
+   const endRect=button.getBoundingClientRect();
+   return {idle,otherIdle,pulled:moved.cx>initial.cx+1,fixed,settled:Math.abs(rest.cx-initial.cx)<.01,touchFixed:Math.abs(touch.cx-initial.cx)<.01,pulse,pulseSettled,cancelled,dragged,scrolled,still,disabled,native:button.textContent==='Óptica'&&clicks===0&&endRect.width===rect.width&&endRect.height===rect.height};
   }finally{session.dispose();button.remove();}
  },new URL('../latinismos/schola-glass/surface.js',page.url()).href);
- assert.deepEqual(pullAudit,{idle:true,otherIdle:true,pulled:true,fixed:true,settled:true,touchFixed:true,native:true});
+ assert.deepEqual(pullAudit,{idle:true,otherIdle:true,pulled:true,fixed:true,settled:true,touchFixed:true,pulse:true,pulseSettled:true,cancelled:true,dragged:true,scrolled:true,still:true,disabled:true,native:true});
 
    const allow=await page.evaluate(async()=>{
     const {allowsOpticalPull}=await import('../latinismos/schola-glass/client.js');
@@ -462,7 +497,7 @@ try{
    assert.ok(await page.locator('[data-schola-module-finish]').count()<=24);
    await page.emulateMedia({reducedMotion:'reduce'});
    await practice.click();
-   await page.waitForFunction(()=>document.querySelector('#practice-tab').getAttribute('aria-pressed')==='true'&&getComputedStyle(document.querySelector('.mode-nav > [data-schola-rim-clip]'),'::after').transitionDuration==='0s');
+   await page.waitForFunction(()=>document.querySelector('#practice-tab').getAttribute('aria-pressed')==='true'&&getComputedStyle(document.querySelector('.mode-nav > [data-schola-rim-clip] > [data-schola-rim-ring]')).transitionDuration==='0s');
    await page.locator('#schola-module-style').selectOption('classic');
    await page.waitForFunction(()=>!document.querySelector('[data-schola-module-rim],[data-schola-rim-clip],[data-schola-module-finish],[data-schola-module-gleam],[data-schola-module-ui],[data-schola-local-sweep]'));
    assert.deepEqual(errors,[]);

@@ -54,7 +54,7 @@ export async function buildGrammarReview({source,destination,vocabulaDestination
  html=exactly(html,'<script src="gramatica.js?v=5" defer></script>',
   '<script src="gramatica.js?v=5" defer></script><script src="grammar-progress.js" defer></script><script src="grammar-review-init.js" defer></script>','progreso e itinerario');
  html=exactly(html,'<h1>La gramática se aprende<br>practicándola.</h1>',
-  '<h1>Repasa sintaxis y conceptos<br>de latín y griego.</h1>','presentación');
+  '<h1>Repasa sintaxis y conceptos<br> de latín y griego.</h1>','presentación');
  html=exactly(html,'<p>Selecciona las unidades que has estudiado y repasa sus formas y construcciones.</p>',
   '<p>Practica sintaxis y conceptos de tus unidades. Las flexiones del repaso clásico siguen disponibles; para el análisis y las tablas utiliza el módulo de Morfología.</p>','orientación');
  html=exactly(html,'<p class="notice">Cada unidad se repasa entera, sin dividirla por temas. Puedes elegir solo morfología nominal o verbal.</p>',
