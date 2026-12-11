@@ -176,6 +176,40 @@
    box-shadow:inset 0 0 0 .85px var(--schola-field-hairline),var(--schola-field-light,inset 0 0 0 transparent),inset 0 1px 1px var(--schola-field-face-light),0 0 0 3px var(--schola-ui-rim),0 4px 14px var(--schola-ui-depth)!important;
    outline-offset:3px;
  }
+ /* GlassSwitch: a single painted knob on the real checkbox. Keep native
+    label, keyboard, change event, checked/disabled and indeterminate state.
+    No extra interactive element or pointer capture. */
+ @supports (appearance:none) or (-webkit-appearance:none){
+   html[data-module-style="glass"] input[type="checkbox"][data-schola-module-ui="switch"]:not(:indeterminate){
+     -webkit-appearance:none;appearance:none;box-sizing:border-box;
+     display:inline-block;inline-size:40px;block-size:24px;
+     min-inline-size:40px;max-inline-size:40px;min-block-size:24px;
+     flex:0 0 auto;padding:0;vertical-align:middle;border-radius:999px;
+     border:1px solid var(--ink,#243a31);cursor:pointer;
+     background-color:#737980;
+     background-image:radial-gradient(circle at 44% 34%,#fff 0 5px,#e1e9e6 7px,transparent 9px);
+     background-size:20px 20px;background-repeat:no-repeat;background-position:1px center;
+     box-shadow:inset 0 2px 4px var(--schola-ui-depth),0 1px 0 var(--schola-ui-highlight);
+   }
+   html[data-module-style="glass"] input[type="checkbox"][data-schola-module-ui="switch"]:checked:not(:indeterminate){
+     background-color:var(--green,var(--accent,#28604f));
+     background-position:calc(100% - 1px) center;
+   }
+   html[data-module-style="glass"]:is([data-theme="dark"],[data-theme="oled"]) input[type="checkbox"][data-schola-module-ui="switch"]:checked:not(:indeterminate){
+     background-image:radial-gradient(circle at 44% 34%,#263d35 0 5px,#354d44 7px,transparent 9px);
+   }
+   html[data-module-style="glass"] input[type="checkbox"][data-schola-module-ui="switch"]:disabled:not(:indeterminate){
+     cursor:default;opacity:.65;
+   }
+   html[data-module-style="glass"] input[type="checkbox"][data-schola-module-ui="switch"]:focus-visible:not(:indeterminate){
+     outline:2px solid currentColor;outline-offset:3px;
+   }
+   @media(prefers-reduced-motion:no-preference){
+     html[data-module-style="glass"] input[type="checkbox"][data-schola-module-ui="switch"]:not(:indeterminate){
+       transition:background-position 650ms var(--schola-switch-spring,cubic-bezier(.2,.8,.2,1.08)),background-color .2s ease;
+     }
+   }
+ }
  html[data-module-style="glass"] [data-schola-module-ui="check"]{
    /* Preserve the native checkbox/radio and its selected state. */
    filter:drop-shadow(0 1px 1px var(--schola-ui-depth));
