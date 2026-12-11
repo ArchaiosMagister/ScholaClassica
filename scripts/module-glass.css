@@ -26,6 +26,11 @@
    max-width:calc(100% + 28px);max-height:calc(100% + 48px);
    opacity:var(--schola-module-optical-opacity,0);
  }
+ /* Suppress previous-palette frames synchronously: native ink and fill
+    are always visible while the next optical session is prepared. */
+ html:not([data-theme="dark"],[data-theme="oled"]) :is([data-schola-optical-theme="dark"],[data-schola-optical-theme="oled"])>[data-schola-optics-canvas],
+ html[data-theme="dark"] :is([data-schola-optical-theme="light"],[data-schola-optical-theme="oled"])>[data-schola-optics-canvas],
+ html[data-theme="oled"] :is([data-schola-optical-theme="light"],[data-schola-optical-theme="dark"])>[data-schola-optics-canvas]{visibility:hidden!important}
  html[data-module-style="glass"] [data-schola-glass-active]:not([data-schola-optics-ready]){
    -webkit-backdrop-filter:blur(10px) saturate(125%);backdrop-filter:blur(10px) saturate(125%);
  }

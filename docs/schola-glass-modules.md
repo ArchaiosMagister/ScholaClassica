@@ -78,3 +78,8 @@ El motor MIT fijado ya contiene la refracción radial utilizada por GlassCard. S
 
 
 Afinado de geometría: la prueba de Chromium detectó que el patrón de lectura de radios CSS de la candidata anterior tenía escapes duplicados. Se corrige con un lector de cuatro esquinas, que conserva cero, radios en px y aproxima porcentajes/elipses al menor eje circular del shader, acotado a la mitad de la dimensión menor. Se mantienen los fondos, contraste, perfil radial y geometría nativa; pruebas unitarias adicionales. El test de navegador de Schola conserva la comprobación exacta [12,20,24,16].
+
+
+## Consolidación y revisión de capturas
+
+La auditoría específica de e106e160 y la general finalizaron correctamente. Se integra #207 en la rama de módulos #204 (no en main). Revisadas las 68 capturas de la candidata, en Chromium/WebKit, incluidos claro, oscuro, OLED, 320/390 px e iPad emulado. Se observan diferencias transitorias de material al volver a Claro en WebKit; cada registro óptico queda ahora asociado a su tema. CSS oculta inmediatamente el lienzo anterior al cambiar la paleta, manteniendo el fondo y texto nativos hasta que se registra la nueva óptica. Prueba de ocultación síncrona para las tres paletas y verificación de coherencia en cada visita y cambio de tema. Se mantienen los límites GPU, la óptica radial, los datos y la navegación. Pendiente nueva CI; iPad físico no verificado.

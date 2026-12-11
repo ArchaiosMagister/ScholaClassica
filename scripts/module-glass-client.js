@@ -484,6 +484,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   function release(host){
     const record=records.get(host);if(!record)return;
     record.stop();
+    delete host.dataset.scholaOpticalTheme;
     restoreVars(host,record.vars);
     delete host.dataset.scholaModuleStatic;
     records.delete(host);
@@ -706,6 +707,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
         palette:{lightNeutral:neutral,darkNeutral:neutral,lightAccent:face,darkAccent:face,
           lightBorder:'#7b9788',darkBorder:'#b8cbd0'}
       });
+      host.dataset.scholaOpticalTheme=root.dataset.theme||'light';
       records.set(host,{stop,vars,opacity});
     }catch{
       restoreVars(host,vars);

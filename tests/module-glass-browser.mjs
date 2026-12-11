@@ -57,7 +57,7 @@ try{
    await picker.selectOption('glass');
    const verify=async(route)=>{
      await page.waitForFunction(()=>document.documentElement.dataset.moduleStyle==='glass'&&document.querySelector('.schola-back[data-schola-module-glass]'));
-     await page.waitForFunction(()=>['webgl','fallback'].includes(document.documentElement.dataset.moduleOptics));
+     await page.waitForFunction(()=>['webgl','fallback'].includes(document.documentElement.dataset.moduleOptics)&&[...document.querySelectorAll('[data-schola-optical-theme]')].every(node=>node.dataset.scholaOpticalTheme===(document.documentElement.dataset.theme||'light')));
      const result=await page.evaluate(()=>{
        const hosts=[...document.querySelectorAll('[data-schola-optics-host]')],nav=document.querySelector('.schola-navigation').getBoundingClientRect();
        return {count:hosts.length,cards:hosts.filter(x=>x.dataset.scholaModuleGlass==='card').length,invalid:hosts.some(x=>x.matches('input,select,textarea,table,details,summary')||x.querySelector('input,textarea,select,table,[contenteditable="true"]')),navFits:nav.left>=-1&&nav.right<=innerWidth+1};
@@ -80,6 +80,21 @@ try{
        for(let i=3;i<d.length;i+=4)if(d[i]>16)return true;return false;
      }),null,{timeout:15000});
    }
+   // Simulate only the transient CSS theme attribute in the test. The
+   // registered canvas must be hidden before any observer/frame executes.
+   const themeGuard=await page.evaluate(()=>{
+     const canvas=document.querySelector('[data-schola-optical-theme] > [data-schola-optics-canvas]');
+     if(!canvas)return null;
+     const root=document.documentElement,previous=root.getAttribute('data-theme');
+     const own=canvas.parentElement.dataset.scholaOpticalTheme;
+     try{
+       return ['light','dark','oled'].filter(value=>value!==own).every(value=>{
+         root.dataset.theme=value;return getComputedStyle(canvas).visibility==='hidden';
+       });
+     }finally{if(previous===null)root.removeAttribute('data-theme');else root.setAttribute('data-theme',previous);}
+   });
+   if(name==='chromium')assert.equal(themeGuard,true);
+   else if(themeGuard!==null)assert.equal(themeGuard,true);
    await capture(routes[0],'ipad');
    await page.waitForFunction(()=>document.querySelector('.header-nav')?.hasAttribute('data-schola-module-rim'));
    await page.setViewportSize({width:390,height:844});await verify(routes[0]);
@@ -108,6 +123,7 @@ try{
      }
      await themePicker.selectOption('light');
      await page.waitForFunction(()=>document.documentElement.dataset.theme==='light');
+     await verify(route+' light');
      await page.setViewportSize({width:390,height:844});
    };
    await checkTheme(routes[0]);
