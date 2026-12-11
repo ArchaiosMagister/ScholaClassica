@@ -158,6 +158,11 @@ try{
      await page.goto(base+'apps/'+route,{waitUntil:'domcontentloaded'});
      assert.equal(await picker.inputValue(),'glass',route);
      await verify(route);
+     if(route.startsWith('vocabulario/')||route.startsWith('repaso-gramatica/')){
+       const heading=route.startsWith('vocabulario/')?'Las palabras se aprenden volviendo a ellas.':'Repasa sintaxis y conceptos de latín y griego.';
+       await page.setViewportSize({width:390,height:844});
+       assert.equal((await page.locator('.intro h1').innerText()).replace(/\s+/g,' ').trim(),heading,name+' título móvil '+route);
+     }
      await capture(route,'iphone');
      await checkTheme(route);
      if(route.startsWith('repaso-gramatica/')){
@@ -175,6 +180,15 @@ try{
            return {width:box.width,height:box.height,fit:rects.length>0&&rects.every(r=>r.left>=box.left-1&&r.right<=box.right+1&&r.top>=box.top-1&&r.bottom<=box.bottom+1)};
          }));
          assert.ok(fit.length===3&&fit.every(x=>x.fit&&x.height>=44)&&Math.max(...fit.map(x=>x.height))-Math.min(...fit.map(x=>x.height))<1,name+' '+width+' '+JSON.stringify(fit));
+         // Check actual painted ring geometry, not only the target CSS variables.
+         // A real inert ring can be measured in WebKit even after viewport changes.
+         await page.waitForFunction(()=>{
+           const nav=document.querySelector('header .topnav'),selected=nav?.querySelector('[aria-current="page"]'),ring=nav?.querySelector(':scope > [data-schola-rim-clip] > [data-schola-rim-ring]');
+           if(!selected||!ring)return false;
+           const a=selected.getBoundingClientRect(),b=ring.getBoundingClientRect();
+           return Math.abs(a.left-b.left)<1.5&&Math.abs(a.top-b.top)<1.5&&Math.abs(a.width-b.width)<1.5&&Math.abs(a.height-b.height)<1.5;
+         },null,{timeout:10000});
+         assert.equal(await page.locator('header .topnav [data-schola-rim-ring]').evaluate(r=>r.parentElement.inert&&getComputedStyle(r).pointerEvents==='none'),true);
          await capture(route,'phone-'+width);
        }
        await page.setViewportSize({width:390,height:844});
@@ -311,7 +325,7 @@ try{
    assert.ok(await page.locator('[data-schola-module-rim]').count()<=4);
    assert.equal(await group.locator('[data-schola-rim-clip]').evaluate(node=>node.inert&&node.getAttribute('aria-hidden')==='true'&&getComputedStyle(node).contain.includes('paint')&&getComputedStyle(node).pointerEvents==='none'),true);
    const state=()=>group.evaluate(node=>{
-     const selected=node.querySelector('button[aria-pressed="true"]'),style=getComputedStyle(node),pseudo=getComputedStyle(node.querySelector(':scope > [data-schola-rim-clip]'),'::after');
+     const selected=node.querySelector('button[aria-pressed="true"]'),style=getComputedStyle(node),pseudo=getComputedStyle(node.querySelector(':scope > [data-schola-rim-clip] > [data-schola-rim-ring]'));
      const box=node.getBoundingClientRect(),r=selected.getBoundingClientRect();
      const x=parseFloat(style.getPropertyValue('--schola-finish-x')),y=parseFloat(style.getPropertyValue('--schola-finish-y'));
      return {id:selected.id,x,y,w:parseFloat(style.getPropertyValue('--schola-finish-w')),actualX:r.left-box.left-node.clientLeft+node.scrollLeft,actualY:r.top-box.top-node.clientTop+node.scrollTop,actualWidth:r.width,hit:pseudo.pointerEvents,fill:getComputedStyle(selected).backgroundColor};
@@ -483,7 +497,7 @@ try{
    assert.ok(await page.locator('[data-schola-module-finish]').count()<=24);
    await page.emulateMedia({reducedMotion:'reduce'});
    await practice.click();
-   await page.waitForFunction(()=>document.querySelector('#practice-tab').getAttribute('aria-pressed')==='true'&&getComputedStyle(document.querySelector('.mode-nav > [data-schola-rim-clip]'),'::after').transitionDuration==='0s');
+   await page.waitForFunction(()=>document.querySelector('#practice-tab').getAttribute('aria-pressed')==='true'&&getComputedStyle(document.querySelector('.mode-nav > [data-schola-rim-clip] > [data-schola-rim-ring]')).transitionDuration==='0s');
    await page.locator('#schola-module-style').selectOption('classic');
    await page.waitForFunction(()=>!document.querySelector('[data-schola-module-rim],[data-schola-rim-clip],[data-schola-module-finish],[data-schola-module-gleam],[data-schola-module-ui],[data-schola-local-sweep]'));
    assert.deepEqual(errors,[]);

@@ -444,6 +444,9 @@ export function mountModuleGlass({doc=document,moduleId}={}){
         // animated position from enlarging a newly wrapped mobile group.
         const clip=doc.createElement('span');clip.dataset.scholaRimClip='';
         clip.setAttribute('aria-hidden','true');clip.setAttribute('data-glass-skip','');clip.inert=true;
+        // A real, inert ring has a measurable containing block in both engines.
+        // Avoid WebKit's pseudo-element 3D compositing on narrow wrapped tabs.
+        const ring=doc.createElement('span');ring.dataset.scholaRimRing='';clip.append(ring);
         const item={selected,vars:rememberVars(host,FINISH_VARS),box:null,theme:root.dataset.theme,clip};
         finishes.set(host,item);
         if(css.position==='static')host.dataset.scholaModuleRimStatic='';
@@ -454,7 +457,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
       // A native group may keep its container but replace the children.
       // Restore only the inert decoration, never the application's controls.
       if(item.clip.parentElement!==host){delete host.dataset.scholaModuleRimSlide;host.append(item.clip);}
-      const box=localSelectionBox(host.getBoundingClientRect(),selected.getBoundingClientRect(),host);
+      const box=localSelectionBox(item.clip.getBoundingClientRect(),selected.getBoundingClientRect(),item.clip);
       if(!box){removeFinish(host);continue;}
       groups.push(host);
       const switched=item.selected!==selected;
