@@ -701,7 +701,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     if(getComputedStyle(host).position==='static')host.dataset.scholaModuleStatic='';
     try{
       const stop=session.register(host,kind==='card'?'panel':kind,{
-        captureRoot:captureRoot(host),filterLinks:kind==='filters',
+        captureRoot:captureRoot(host),filterLinks:kind==='filters',cardMaterial:kind==='card',
         theme:()=>root.dataset.theme||'light',
         palette:{lightNeutral:neutral,darkNeutral:neutral,lightAccent:face,darkAccent:face,
           lightBorder:'#7b9788',darkBorder:'#b8cbd0'}

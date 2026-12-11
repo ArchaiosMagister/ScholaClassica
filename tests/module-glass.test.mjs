@@ -5,6 +5,7 @@ import {join,resolve} from 'node:path';
 import {MODULE_GLASS_FILES,GLASS_MODULES} from '../scripts/build-module-glass.mjs';
 import {readStyle,wantsGlass,cardFrames,faceFrames,accordionEasing,selectionEasing,localSelectionBox,checkFrames,parseComputedColor,contrastRatio,safeOpticalOpacity,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
 import {stepSpring,SPRINGS} from '../dist/apps/etymologicon/schola-glass/engine.js';
+import {glassCardMaterial} from '../dist/apps/etymologicon/schola-glass/surface.js';
 const dist=resolve(import.meta.dirname,'../dist');
 const read=path=>readFile(join(dist,path),'utf8');
 test('un estilo compartido, reversible y accesible, independiente de los datos',()=>{
@@ -116,4 +117,22 @@ test('las lentes de navegación se recortan sin recortar el foco ni las etiqueta
   assert.match(css,/\[data-schola-module-rim\]>\[data-schola-rim-clip\]\{[^}]*contain:paint;pointer-events:none/);
   assert.match(css,/header \.topnav \.study-tab\{[^}]*white-space:normal/);
   assert.doesNotMatch(client,/startViewTransition\(/);
+});
+
+test('GlassCard uses the pinned radial material, not the button material',()=>{
+  const light=glassCardMaterial(),dark=glassCardMaterial(true);
+  for(const material of [light,dark]){
+    assert.deepEqual(material.tune,{bendCurve:12,bendDepth:.7,saturation:1.5,frostEdge:1});
+    assert.equal(material.refraction.radial,.065);assert.equal(material.refraction.blur,3);
+    assert.equal(material.refraction.dispersion,0);assert.equal(material.refraction.blurMix,1);
+    assert.equal(material.cursorLight,false);assert.equal(material.pointerLight,false);assert.equal(material.shadow,0);
+  }
+  assert.equal(light.refraction.frost,.85);assert.equal(dark.refraction.frost,.62);
+  assert.equal(light.borderAlpha,0);assert.equal(dark.borderAlpha,.45);
+  assert.deepEqual(dark.outline,{color:[0,0,0],alpha:.17,width:.1});
+});
+test('only module cards request the radial glass material',async()=>{
+  const js=await read('apps/etymologicon/schola-glass/client.js'),css=await read('apps/etymologicon/schola-glass/module.css');
+  assert.match(js,/cardMaterial:kind==='card'/);
+  assert.match(css,/0 16\.5px 36px rgb\(0 0 0 \/ \.08\),0 26\.4px 55\.9px/);
 });

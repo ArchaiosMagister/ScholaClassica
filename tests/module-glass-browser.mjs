@@ -322,6 +322,30 @@ try{
      }finally{mounted.dispose();nav.remove();}
    });
    assert.deepEqual(links,{initial:true,switched:true,ambiguous:true,exclusions:true},name);
+
+   // Inspect the actual compiled lens descriptor, in both themes, using
+   // the same surface factory as the real GPU integration.
+   const radial=await page.evaluate(async()=>{
+     const {mountGlassSurface}=await import('../latinismos/schola-glass/surface.js');
+     const api=await import('../latinismos/schola-glass/engine.js');
+     const card=document.createElement('article');
+     card.textContent='Tarjeta de estudio';Object.assign(card.style,{position:'fixed',left:'20px',top:'20px',width:'240px',height:'120px',borderRadius:'12px 20px 24px 16px',background:'#fafafa'});
+     document.body.append(card);let view,theme='light';
+     const engine={resolveColor:()=>[245,245,245,1],add:v=>{view=v;},remove(){},wake(){},light(){}};
+     const snapshot={drawAround(){},drawDom(){}};
+     const mounted=mountGlassSurface(card,'panel',engine,api,snapshot,{cardMaterial:true,captureRoot:card,theme:()=>theme});
+     if(!mounted)throw Error('card mount');
+     try{
+       const l=view.lens(true),box=card.getBoundingClientRect();
+       theme='dark';const d=view.lens(true);
+       return {radial:l.refraction.radial,blur:l.refraction.blur,frost:l.refraction.frost,darkFrost:d.refraction.frost,
+         darkBorder:d.borderAlpha,corners:l.corners,stationary:!l.cursorLight&&!l.pointerLight&&l.shadow===0&&!view.step(.016,false),
+         bounds:l.hx===card.offsetWidth/2&&l.hy===card.offsetHeight/2&&Math.abs(l.screenX-(box.left+box.width/2))<1,
+         text:card.textContent};
+     }finally{mounted.dispose();card.remove();}
+   });
+   assert.deepEqual(radial,{radial:.065,blur:3,frost:.85,darkFrost:.62,darkBorder:.45,corners:[12,20,24,16],stationary:true,bounds:true,text:'Tarjeta de estudio'},name);
+
    const search=page.locator('#search');
    await search.focus();
    await search.fill('a');
