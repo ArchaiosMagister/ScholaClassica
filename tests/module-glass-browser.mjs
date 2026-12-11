@@ -281,6 +281,53 @@ try{
    assert.equal(await method.evaluate(n=>n.open),false);
    await page.waitForFunction(()=>!document.querySelector('.lexicon-method').hasAttribute('data-schola-accordion-motion'));
    await page.evaluate(()=>{window.__stopTileAudit();delete window.__stopTileAudit;delete window.__tileAudit;});
+   // Interactive preference disclosure: only a clipped rim moves.
+   const options=page.locator('details.lexicon-options'),optionsSummary=options.locator(':scope > summary');
+   if(await options.evaluate(n=>n.open))await optionsSummary.click();
+   // Place the anchor fully in view, with room for its actual open panel.
+   // Native keyboard focus and the layout may otherwise scroll the page.
+   await optionsSummary.evaluate(n=>{n.scrollIntoView({block:'center',behavior:'instant'});n.focus({preventScroll:true});});
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   await page.evaluate(()=>{
+     const panel=document.querySelector('.lexicon-options .preferences-content'),field=panel.querySelector('#study-sort');
+     window.__popupAudit=null;
+     const box=node=>{const r=node.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
+     const observer=new MutationObserver(()=>{
+       const clip=panel.querySelector('[data-schola-popup-clip]'),ring=clip?.firstElementChild,a=ring?.getAnimations()[0];
+       if(!a)return;
+       window.__popupAudit={panel:box(panel),field:box(field),value:field.value,aria:clip.getAttribute('aria-hidden'),inert:clip.inert,pointer:getComputedStyle(clip).pointerEvents,transform:getComputedStyle(panel).transform,duration:a.effect.getTiming().duration};
+     });
+     observer.observe(panel,{childList:true});
+     window.__stopPopupAudit=()=>observer.disconnect();
+   });
+   await optionsSummary.press('Enter');
+   assert.equal(await options.evaluate(n=>n.open),true);
+   try{await page.waitForFunction(()=>window.__popupAudit!==null);}
+   catch(error){
+     console.error('GlassPopover native opening',name,await options.evaluate(n=>{
+       const p=n.querySelector('.preferences-content'),r=p.getBoundingClientRect(),a=n.querySelector('summary').getBoundingClientRect();
+       return {open:n.open,panel:[r.x,r.y,r.width,r.height],anchor:[a.x,a.y,a.width,a.height],viewport:[innerWidth,innerHeight],active:document.activeElement?.outerHTML.slice(0,200),position:getComputedStyle(p).position,scrollTop:p.scrollTop,containedOptics:p.querySelectorAll('[data-schola-optics-host]').length,style:document.documentElement.dataset.moduleStyle,motion:matchMedia('(prefers-reduced-motion: reduce)').matches};
+     }));throw error;
+   }
+   const state=await page.evaluate(()=>window.__popupAudit);
+   assert.equal(state.duration,650);
+   assert.equal(state.aria,'true');assert.equal(state.inert,true);assert.equal(state.pointer,'none');assert.equal(state.transform,'none');
+   await page.locator('#study-sort').focus();
+   await page.waitForFunction(()=>!document.querySelector('[data-schola-popup-clip]'));
+   const after=await page.evaluate(()=>{
+     const panel=document.querySelector('.lexicon-options .preferences-content'),field=panel.querySelector('#study-sort');
+     const box=node=>{const r=node.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
+     return {panel:box(panel),field:box(field),value:field.value,focused:document.activeElement===field};
+   });
+   // Focusing may scroll the page; compare local dimensions and positions.
+   assert.deepEqual(after.panel.slice(2),state.panel.slice(2));assert.deepEqual(after.field.slice(2),state.field.slice(2));
+   assert.ok(Math.abs((after.field[0]-after.panel[0])-(state.field[0]-state.panel[0]))<.5);
+   assert.ok(Math.abs((after.field[1]-after.panel[1])-(state.field[1]-state.panel[1]))<.5);
+   assert.equal(after.value,state.value);assert.equal(after.focused,true);
+   await page.evaluate(()=>{window.__stopPopupAudit();delete window.__popupAudit;delete window.__stopPopupAudit;});
+   await optionsSummary.press('Enter');
+   assert.equal(await options.evaluate(n=>n.open),false);
+   await page.waitForFunction(()=>!document.querySelector('[data-schola-popup-clip],[data-schola-popup-static]'));
    await page.locator('#study-inverse-toggle').click();
    const previousWord=await page.locator('#inverse-word').textContent();
    await page.locator('#inverse-reveal').click();

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {MODULE_GLASS_FILES,GLASS_MODULES} from '../scripts/build-module-glass.mjs';
-import {readStyle,wantsGlass,cardFrames,faceFrames,accordionEasing,ACCORDION_SPRING,ACCORDION_MS,readOnlyAccordion,selectionEasing,localSelectionBox,checkFrames,fieldLightOffsets,parseComputedColor,contrastRatio,safeOpticalOpacity,allowsOpticalPull,CSS_ONLY_COMMANDS,TOAST_ARRIVE,DIALOG_ARRIVE,dialogRimFrames,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
-import {stepSpring,SPRINGS,PULL,rubberBand} from '../dist/apps/etymologicon/schola-glass/engine.js';
+import {readStyle,wantsGlass,cardFrames,faceFrames,accordionEasing,ACCORDION_SPRING,ACCORDION_MS,readOnlyAccordion,selectionEasing,localSelectionBox,checkFrames,fieldLightOffsets,parseComputedColor,contrastRatio,safeOpticalOpacity,allowsOpticalPull,CSS_ONLY_COMMANDS,TOAST_ARRIVE,DIALOG_ARRIVE,dialogRimFrames,popoverRimFrames,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
+import {stepSpring,SPRINGS,PULL,MORPH,rubberBand} from '../dist/apps/etymologicon/schola-glass/engine.js';
 import {glassCardMaterial,readCardCorners,createOpticalPull,createTouchTap,TOUCH_PULSE} from '../dist/apps/etymologicon/schola-glass/surface.js';
 const dist=resolve(import.meta.dirname,'../dist');
 const read=path=>readFile(join(dist,path),'utf8');
@@ -218,4 +218,22 @@ test('GlassInput and GlassSearch: directional rim is bounded to native field geo
  assert.match(css,/--schola-field-face-light:rgb\(255 255 255 \/ \.25\)/);
  assert.match(css,/--schola-field-rim-light:rgb\(255 255 255 \/ \.75\)/);
  assert.match(css,/\[data-schola-field-glint\]\{[^}]*--schola-field-light:inset/);
+});
+
+test('GlassPopover: independent bounded axes and inert final rim',()=>{
+  const anchor={width:160,height:24},panel={width:320,height:200};
+  const frames=popoverRimFrames(stepSpring,MORPH,panel,anchor);
+  assert.equal(frames.length,41);
+  assert.deepEqual(frames[0],{transform:'scale(0.50000,0.12000)',opacity:0});
+  assert.deepEqual(frames.at(-1),{transform:'scale(1,1)',opacity:0});
+  assert.ok(frames.some(f=>f.opacity>0));
+  for(const f of frames){
+    const m=f.transform.match(/^scale\(([\d.]+),([\d.]+)\)$/);
+    assert.ok(m&&+m[1]>=.5&&+m[1]<=1&&+m[2]>=.12&&+m[2]<=1);
+    assert.ok(f.opacity>=0&&f.opacity<=.8);
+  }
+  assert.deepEqual(popoverRimFrames(stepSpring,MORPH,{width:0,height:200},anchor),[]);
+  assert.deepEqual(popoverRimFrames(stepSpring,null,panel,anchor),[]);
+  const tall=popoverRimFrames(stepSpring,MORPH,{width:200,height:320},anchor);
+  assert.equal(tall[0].transform,'scale(0.80000,0.07500)');
 });

@@ -123,6 +123,30 @@ export const TOAST_ARRIVE=Object.freeze({omega:16,zeta:.6});
 // GlassDialog IN, upstream bd3f621, glass-dialog.tsx. The native modal's
 // text, focus, scroll and hit area stay still; only its clipped rim grows.
 export const DIALOG_ARRIVE=Object.freeze([0,.094,.303,.54,.752,.914,1.02,1.076,1.094,1.089,1.07,1.048,1.027,1.011,1,.993,.991,.991,.993,.995,1]);
+// The original GlassPopover MORPH has two independent growth springs and a
+// critically damped calm follow. Use them only for a clipped decorative rim;
+// the real scrollable settings panel never scales, moves or blurs.
+export function popoverRimFrames(step,morph,panel,anchor,count=40){
+  const valid=[panel?.width,panel?.height,anchor?.width,anchor?.height].every(n=>Number.isFinite(n)&&n>0);
+  if(!valid||!morph||![morph.openSpeed,morph.openDamping,morph.crossSpeed,morph.crossDamping,morph.calmSpeed,morph.openDelay].every(Number.isFinite)||count<2)return [];
+  const tall=panel.height>=panel.width;
+  const seedX=Math.min(1,anchor.width/panel.width),seedY=Math.min(1,anchor.height/panel.height);
+  const lead={x:0,v:0},cross={x:0,v:0},calm={x:0,v:0},frames=[],seconds=.65,dt=seconds/(count-1);
+  const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+  for(let i=0;i<count;i++){
+    const t=i*dt;
+    const x=Math.min(1,Math.max(0,tall?cross.x:lead.x)),y=Math.min(1,Math.max(0,tall?lead.x:cross.x));
+    const a=seedX+(1-seedX)*x,b=seedY+(1-seedY)*y;
+    frames.push({transform:'scale('+a.toFixed(5)+','+b.toFixed(5)+')',opacity:Math.max(0,Math.min(1,.8*smooth(lead.x)*(1-smooth(calm.x))))});
+    if(t>=morph.openDelay){
+      step(lead,1,{omega:morph.openSpeed,zeta:morph.openDamping},dt);
+      step(cross,1,{omega:morph.crossSpeed,zeta:morph.crossDamping},dt);
+      step(calm,1,{omega:morph.calmSpeed,zeta:1},dt);
+    }
+  }
+  frames.push({transform:'scale(1,1)',opacity:0});return frames;
+}
+
 export function dialogRimFrames(){
   return DIALOG_ARRIVE.map((x,i)=>{
     const t=i/(DIALOG_ARRIVE.length-1);
@@ -359,6 +383,10 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   let uiCurveSaved=null,uiCurveReady=false;
   const reportDialog=['vocabulario','repaso-gramatica'].includes(moduleId)?doc.querySelector('dialog#report-dialog'):null;
   let reportIntent=false,reportRim=null;
+  // Only Etymologicon's native preference disclosures, not progress/data,
+  // virtual keyboards or academic answers.
+  const popupSelector=moduleId==='etymologicon'?'details.preferences:not(.lexicon-method) > .preferences-content':'';
+  let popupIntent=null,popupRim=null;
   const faceRules=FACE_RULES[moduleId]||[],faceSelectors=faceRules.map(([selector])=>selector).join(',');
   const noticeSelectors=UI_RULES[moduleId]?.notices||'';
   const accordionSelector=ACCORDIONS[moduleId];
@@ -368,7 +396,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   const eligible=()=>active&&!doc.hidden&&!doc.querySelector('dialog[open]');
   const relevant=changes=>changes.some(change=>change.type==='characterData'?
     Boolean(faceSelectors&&change.target.parentElement?.closest(faceSelectors)||noticeSelectors&&change.target.parentElement?.closest(noticeSelectors)):
-    change.type==='attributes'||[...change.addedNodes,...change.removedNodes].some(node=>!(node.nodeType===1&&(node.hasAttribute('data-schola-optics-canvas')||node.hasAttribute('data-schola-rim-clip')||node.hasAttribute('data-schola-dialog-clip')))));
+    change.type==='attributes'||[...change.addedNodes,...change.removedNodes].some(node=>!(node.nodeType===1&&(node.hasAttribute('data-schola-optics-canvas')||node.hasAttribute('data-schola-rim-clip')||node.hasAttribute('data-schola-dialog-clip')||node.hasAttribute('data-schola-popup-clip')))));
   const observer=new MutationObserver(changes=>{if(relevant(changes))schedule(true);});
   const intersection=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
     for(const entry of entries){
@@ -536,6 +564,50 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     sweep=brand;if(getComputedStyle(brand).position==='static')brand.dataset.scholaSweepStatic='';
     brand.dataset.scholaLocalSweep='';sweepTimer=setTimeout(stopSweep,760);
   }
+  function clearPopup(){
+    const item=popupRim;popupRim=null;
+    if(!item)return;
+    item.animation?.cancel();item.clip.remove();delete item.panel.dataset.scholaPopupStatic;
+  }
+  function cancelPopup(){popupIntent=null;clearPopup();}
+  function requestPopup(event){
+    if(!popupSelector||!eligible()||motion.matches||!engineModule?.MORPH||event.defaultPrevented||event.button!==0)return;
+    const summary=event.target?.closest?.('summary'),details=summary?.parentElement;
+    if(!details?.matches('details.preferences')||event.target?.closest?.('a,button,input,textarea,select'))return;
+    const panel=details.querySelector(':scope > .preferences-content');
+    if(!panel?.matches(popupSelector))return;
+    cancelPopup();
+    if(!details.open)popupIntent={details,panel,summary,expires:performance.now()+500};
+  }
+  function popupChanged(event){
+    const details=event.target;
+    if(popupRim?.details===details&&!details.open)clearPopup();
+    if(popupIntent?.details!==details)return;
+    const {panel,summary,expires}=popupIntent;popupIntent=null;
+    if(!details.open||!details.isConnected||!panel.isConnected||performance.now()>expires||!eligible()||motion.matches||panel.contains(doc.activeElement)||panel.scrollTop!==0||hasContainedOptics(panel))return;
+    const p=visibleRect(panel),a=visibleRect(summary);
+    if(!p||!a||p.width>720||p.height>720||p.width*p.height>250000)return;
+    const frames=popoverRimFrames(engineModule.stepSpring,engineModule.MORPH,p,a);
+    if(!frames.length)return;
+    if(getComputedStyle(panel).position==='static'){
+      panel.dataset.scholaPopupStatic='';
+      const q=panel.getBoundingClientRect();
+      if(['left','top','width','height'].some(k=>Math.abs(p[k]-q[k])>.5)){
+        delete panel.dataset.scholaPopupStatic;return;
+      }
+    }
+    const clip=doc.createElement('span'),ring=doc.createElement('span');
+    clip.dataset.scholaPopupClip='';ring.dataset.scholaPopupRing='';
+    clip.inert=true;clip.setAttribute('aria-hidden','true');clip.setAttribute('data-glass-skip','');
+    ring.style.transformOrigin=Math.max(0,Math.min(p.width,a.left+a.width/2-p.left)).toFixed(1)+'px 0px';
+    clip.append(ring);panel.append(clip);
+    const item={details,panel,clip,animation:null};popupRim=item;
+    try{
+      const animation=ring.animate(frames,{duration:650,easing:'linear',fill:'none'});
+      item.animation=animation;
+      animation.finished.catch(()=>{}).finally(()=>{if(popupRim===item)clearPopup();});
+    }catch{clearPopup();}
+  }
   function clearReportRim(){
     const item=reportRim;if(!item)return;
     reportRim=null;item.animation?.cancel();item.clip.remove();
@@ -589,6 +661,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     details.style.removeProperty('--schola-accordion-easing');
   }
   function stopAnimations(){
+    cancelPopup();
     for(const node of [...animations.keys()])cancelMotion(node);
     for(const details of [...accordionIntents.keys()])settleAccordion(details);
   }
@@ -805,6 +878,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   function render(){
     frame=0;if(!active||disposed)return;
     if(gleam?.field&&(!eligible()||motion.matches||gleam.host.matches(':disabled,[aria-disabled="true"]')||!visibleRect(gleam.host)||theme!==root.dataset.theme))removeGleam();
+    if(popupRim&&(!popupRim.details.open||!visibleRect(popupRim.panel)||popupRim.clip.parentNode!==popupRim.panel))clearPopup();
     const rescan=dirty;
     if(dirty){dirty=false;refresh();scanFaces=true;}
     if(!eligible()){
@@ -817,7 +891,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     refreshFinishes(rescan);
     if(motion.matches){stopAnimations();stopOptics();removeGleam();stopSweep();faceState.clear();scanFaces=true;return;}
     if(!intersection){report('fallback');return;}
-    if(theme!==root.dataset.theme){if(theme)localSweep();theme=root.dataset.theme;for(const host of [...records.keys()])release(host);}
+    if(theme!==root.dataset.theme){cancelPopup();if(theme)localSweep();theme=root.dataset.theme;for(const host of [...records.keys()])release(host);}
     void loadEngine();
     // Give newly visible cards their entry spring before allocating lenses.
     if(!engineModule){report(engineFailed?'fallback':'loading');return;}
@@ -892,6 +966,9 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     apply();
   },{signal});
   doc.addEventListener('click',requestAccordion,{capture:true,signal});
+  doc.addEventListener('click',requestPopup,{capture:true,signal});
+  doc.addEventListener('toggle',popupChanged,{capture:true,signal});
+  for(const type of ['pointerdown','focusin'])doc.addEventListener(type,event=>{if(popupRim?.panel.contains(event.target))cancelPopup();},{capture:true,signal});
   doc.addEventListener('click',requestReport,{capture:true,signal});
   doc.addEventListener('close',event=>{if(event.target===reportDialog){reportIntent=false;clearReportRim();schedule(false);}},{capture:true,signal});
   doc.addEventListener('scroll',event=>{if(reportRim&&(event.target===reportDialog||reportDialog.contains(event.target)))clearReportRim();},{capture:true,passive:true,signal});
@@ -901,14 +978,15 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   doc.addEventListener('change',configChange,{signal});
   for(const type of ['pointerover','pointermove','pointerdown'])doc.addEventListener(type,followGleam,{passive:true,capture:true,signal});
   for(const type of ['pointerout','pointerup','pointercancel'])doc.addEventListener(type,leaveGleam,{passive:true,capture:true,signal});
-  window.addEventListener('blur',()=>{reportIntent=false;clearReportRim();removeGleam();},{signal});
+  window.addEventListener('blur',()=>{cancelPopup();reportIntent=false;clearReportRim();removeGleam();},{signal});
   for(const query of [motion,transparency,contrast,forced])query.addEventListener('change',apply,{signal});
   window.addEventListener('storage',event=>{if(event.key===STYLE_KEY)sync();},{signal});
   window.addEventListener('pageshow',sync,{signal});
   window.addEventListener('pagehide',()=>{reportIntent=false;clearReportRim();stopAnimations();stopOptics();clearFinishes();stopSweep();},{signal});
-  window.addEventListener('resize',()=>{reportIntent=false;clearReportRim();if(gleam?.field)removeGleam();for(const host of finishes.keys())delete host.dataset.scholaModuleRimSlide;schedule(false);},{signal,passive:true});
-  doc.addEventListener('scroll',()=>{if(gleam?.field)removeGleam();},{capture:true,passive:true,signal});
-  doc.addEventListener('visibilitychange',()=>schedule(false),{signal});
+  window.addEventListener('resize',()=>{cancelPopup();reportIntent=false;clearReportRim();if(gleam?.field)removeGleam();for(const host of finishes.keys())delete host.dataset.scholaModuleRimSlide;schedule(false);},{signal,passive:true});
+  doc.addEventListener('scroll',()=>{clearPopup();if(gleam?.field)removeGleam();},{capture:true,passive:true,signal});
+  for(const type of ['wheel','touchmove'])doc.addEventListener(type,cancelPopup,{capture:true,passive:true,signal});
+  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)cancelPopup();schedule(false);},{signal});
   apply();
   return {dispose(){disposed=true;controller.abort();if(frame)cancelAnimationFrame(frame);clear();session?.dispose();delete root.dataset.moduleStyle;delete root.dataset.moduleStyleChoice;delete root.dataset.moduleOptics;delete root.dataset.moduleMotionReady;}};
 }

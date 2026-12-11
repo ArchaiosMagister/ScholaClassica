@@ -214,6 +214,19 @@
      transform-origin:center;opacity:0;pointer-events:none;
    }
  }
+ /* GlassPopover MORPH: animate a clipped rim only. Native preference
+    fields, text, summary, scroll and hit areas never transform. */
+ @media(prefers-reduced-motion:no-preference){
+   html[data-module-style="glass"] [data-schola-popup-static]{position:relative}
+   html[data-module-style="glass"] details.preferences[open] .preferences-content>[data-schola-popup-clip]{
+     position:absolute;inset:0;display:block;overflow:hidden;overflow:clip;contain:paint;
+     pointer-events:none;z-index:2;border-radius:12px;
+   }
+   [data-schola-popup-ring]{
+     position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+     box-shadow:inset 0 0 0 1px var(--schola-ui-rim),inset 0 1px 3px var(--schola-ui-highlight),inset 0 -2px 6px var(--schola-ui-depth);
+   }
+ }
  /* GlassAccordion tiles: 18px free corners and the native open card's
     stronger radial-looking edge. Keep authored spacing/width, inks,
     selection colors, and disclosure marker; never clip the outer tile. */
@@ -240,7 +253,7 @@
    }
  }
  @media (prefers-reduced-motion:reduce),(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
-   [data-schola-optics-canvas],[data-schola-dialog-clip]{display:none!important}
+   [data-schola-optics-canvas],[data-schola-dialog-clip],[data-schola-popup-clip]{display:none!important}
  }
  @media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
    html[data-module-style="glass"] [data-schola-module-glass]{box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
@@ -248,4 +261,4 @@
    html[data-module-style="glass"] [data-schola-rim-clip]{display:none!important}
  }
 }
-@media print{.schola-module-style,[data-schola-optics-canvas],[data-schola-rim-clip],[data-schola-dialog-clip]{display:none!important}}
+@media print{.schola-module-style,[data-schola-optics-canvas],[data-schola-rim-clip],[data-schola-dialog-clip],[data-schola-popup-clip]{display:none!important}}
