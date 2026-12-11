@@ -38,6 +38,7 @@ test('la copia estudiantil adapta la navegación y los textos técnicos sin toca
     .replace('<script src="teacher.js?v=20261113-alumnos" defer></script>','<script src="teacher.js?v=20261113-alumnos" defer></script><script src="schola-bridge.js" defer></script>')
     .replace('src="theme.js?v=1"','src="theme.js?v=1-oled1"')
     .replace('href="style.css?v=20261109-tabs1"','href="style.css?v=20261109-tabs1-oled1"')
+    .replace('<h1>Las palabras se aprenden<br>volviendo a ellas.</h1>','<h1>Las palabras se aprenden<br> volviendo a ellas.</h1>')
     .replace('Practica el vocabulario original de Latín y Griego por unidades, con tarjetas, test y traducción.','Practica el vocabulario de Latín y Griego por unidades, con tarjetas, test y traducción.')
     .replace('El botón Todas incluye también los bloques sin unidad acreditada, si los hay.','El botón Todas incluye también los grupos sin unidad específica.')
     .replace('En Griego general, 148 entradas tienen correspondencia con las unidades de examen y 184 quedan sin unidad acreditada. Los grupos de unidades se mantienen unidos; no se asignan unidades por traducción o parecido ortográfico.','En Griego general encontrarás palabras organizadas por unidades y otros grupos para repasar.')
