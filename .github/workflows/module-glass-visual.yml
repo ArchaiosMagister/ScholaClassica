@@ -33,11 +33,23 @@ jobs:
         with:
           node-version: '22'
       - name: Compilar los ocho módulos autónomos
-        run: npm run build
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          npm run build
       - name: Instalar API local de Playwright
         run: npm install --no-save --no-package-lock --no-audit --no-fund --fetch-retries=1 --fetch-timeout=20000 playwright@1.56.1
       - name: Pruebas unitarias de óptica, integridad y resortes
         run: node --test tests/module-glass.test.mjs
       - name: Chromium y WebKit · óptica real, controles y offline
-        timeout-minutes: 5
+        timeout-minutes: 6
+        env:
+          SCHOLA_GLASS_SCREENSHOTS: '1'
         run: node tests/module-glass-browser.mjs
+      - name: Conservar capturas de los módulos públicos
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: schola-glass-capturas-modulos
+          path: glass-module-screenshots/
+          if-no-files-found: ignore
+          retention-days: 7

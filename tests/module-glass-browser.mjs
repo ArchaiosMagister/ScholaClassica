@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
-import {readFile,stat} from 'node:fs/promises';
+import {readFile,stat,mkdir} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import {chromium,webkit} from 'playwright';
 const root=resolve(import.meta.dirname,'../dist'),prefix='/ScholaClassica/';
@@ -17,6 +17,8 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const origin='http://127.0.0.1:'+server.address().port,base=origin+prefix;
+const screenshots=process.env.SCHOLA_GLASS_SCREENSHOTS==='1';
+if(screenshots)await mkdir('glass-module-screenshots',{recursive:true});
 const routes=[
   'etymologicon/index.html','gramatica/val/curso.html?lengua=griego&curso=1&unidad=5',
   'vocabulario/index.html','evolucion-fonetica/index.html','repaso-gramatica/index.html',
@@ -45,6 +47,11 @@ try{
      assert(result.count<=6&&result.cards<=2&&!result.invalid&&result.navFits,name+' '+route+' '+JSON.stringify(result));
      assert.equal(await page.evaluate(()=>localStorage.getItem('module-glass-progress-sentinel')),'unchanged');
    };
+   const capture=async(route,size)=>{
+     if(!screenshots)return;
+     // Both browsers capture the actual published module build, not a demo.
+     await page.screenshot({path:'glass-module-screenshots/'+name+'-'+route.split('/')[0]+'-'+size+'.png',animations:'disabled'});
+   };
    await verify(routes[0]);
    assert.equal(await page.locator('.home-choice[data-schola-module-glass="card"]').count(),2);
    if(name==='chromium'){
@@ -54,11 +61,18 @@ try{
        for(let i=3;i<d.length;i+=4)if(d[i]>16)return true;return false;
      }),null,{timeout:15000});
    }
+   await capture(routes[0],'ipad');
    await page.setViewportSize({width:390,height:844});await verify(routes[0]);
+   await capture(routes[0],'iphone');
    for(const route of routes.slice(1)){
      await page.goto(base+'apps/'+route,{waitUntil:'domcontentloaded'});
      assert.equal(await picker.inputValue(),'glass',route);
      await verify(route);
+     await capture(route,'iphone');
+     if(screenshots){
+       await page.setViewportSize({width:834,height:1194});await verify(route);await capture(route,'ipad');
+       await page.setViewportSize({width:390,height:844});await verify(route);
+     }
    }
    await page.locator('#practice-tab').click();
    await page.waitForFunction(()=>document.querySelector('#practice-tab').getAttribute('aria-pressed')==='true');
