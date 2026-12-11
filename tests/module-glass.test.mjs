@@ -5,7 +5,7 @@ import {join,resolve} from 'node:path';
 import {MODULE_GLASS_FILES,GLASS_MODULES} from '../scripts/build-module-glass.mjs';
 import {readStyle,wantsGlass,cardFrames,faceFrames,accordionEasing,selectionEasing,localSelectionBox,checkFrames,parseComputedColor,contrastRatio,safeOpticalOpacity,allowsOpticalPull,CSS_ONLY_COMMANDS,TOAST_ARRIVE,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
 import {stepSpring,SPRINGS,PULL,rubberBand} from '../dist/apps/etymologicon/schola-glass/engine.js';
-import {glassCardMaterial,readCardCorners,createOpticalPull} from '../dist/apps/etymologicon/schola-glass/surface.js';
+import {glassCardMaterial,readCardCorners,createOpticalPull,createTouchTap,TOUCH_PULSE} from '../dist/apps/etymologicon/schola-glass/surface.js';
 const dist=resolve(import.meta.dirname,'../dist');
 const read=path=>readFile(join(dist,path),'utf8');
 test('un estilo compartido, reversible y accesible, independiente de los datos',()=>{
@@ -171,4 +171,16 @@ test('header update and reporting commands keep their native ink and CSS finish'
  assert.equal(allowsOpticalPull(header,'button'),false);
  const js=await read('apps/evolucion-fonetica/schola-glass/client.js');
  assert.match(js,/host\.matches\('details,summary,'\+CSS_ONLY_COMMANDS\)/);
+});
+
+
+test('short touch feedback is cancelled by movement or cancellation',()=>{
+assert.equal(TOUCH_PULSE,.16);
+const tap=createTouchTap(),tapRect={left:0,top:0,right:44,bottom:44};
+tap.begin(1,20,20,tapRect);tap.move(2,100,100);assert.equal(tap.finish(2,20,20,tapRect),false);assert.equal(tap.finish(1,21,21,tapRect),true);
+assert.equal(tap.finish(1,21,21,tapRect),false);
+tap.begin(1,20,20,tapRect);tap.move(1,20,40);assert.equal(tap.finish(1,20,20,tapRect),false);
+tap.begin(1,20,20,tapRect);tap.cancel(1);assert.equal(tap.finish(1,20,20,tapRect),false);
+tap.begin(1,43,20,tapRect);assert.equal(tap.finish(1,45,20,tapRect),false);
+tap.begin(1,20,20,tapRect);tap.cancel();assert.equal(tap.finish(1,20,20,tapRect),false);
 });
