@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {MODULE_GLASS_FILES,GLASS_MODULES} from '../scripts/build-module-glass.mjs';
-import {readStyle,wantsGlass,cardFrames,faceFrames,accordionEasing,selectionEasing,localSelectionBox,checkFrames,parseComputedColor,contrastRatio,safeOpticalOpacity,allowsOpticalPull,TOAST_ARRIVE,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
+import {readStyle,wantsGlass,cardFrames,faceFrames,accordionEasing,selectionEasing,localSelectionBox,checkFrames,parseComputedColor,contrastRatio,safeOpticalOpacity,allowsOpticalPull,CSS_ONLY_COMMANDS,TOAST_ARRIVE,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
 import {stepSpring,SPRINGS,PULL,rubberBand} from '../dist/apps/etymologicon/schola-glass/engine.js';
 import {glassCardMaterial,readCardCorners,createOpticalPull} from '../dist/apps/etymologicon/schola-glass/surface.js';
 const dist=resolve(import.meta.dirname,'../dist');
@@ -163,4 +163,12 @@ test('the original PULL spring deforms only eligible optical button lenses',()=>
  assert.equal(allowsOpticalPull(host,'button'),true);assert.equal(allowsOpticalPull(host,'card'),false);
  assert.equal(allowsOpticalPull({...host,matches:()=>true},'button'),false);
  assert.equal(allowsOpticalPull({...host,closest:()=>({})},'button'),false);
+});
+
+test('header update and reporting commands keep their native ink and CSS finish',async()=>{
+ assert.equal(CSS_ONLY_COMMANDS,'#refresh-app,#open-report');
+ const header={matches:s=>s===CSS_ONLY_COMMANDS||s==='button,a[href]',closest:()=>null};
+ assert.equal(allowsOpticalPull(header,'button'),false);
+ const js=await read('apps/evolucion-fonetica/schola-glass/client.js');
+ assert.match(js,/host\.matches\('details,summary,'\+CSS_ONLY_COMMANDS\)/);
 });

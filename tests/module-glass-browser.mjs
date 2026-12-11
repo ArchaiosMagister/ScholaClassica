@@ -99,6 +99,32 @@ try{
    await page.waitForFunction(()=>document.querySelector('.header-nav')?.hasAttribute('data-schola-module-rim'));
    await page.setViewportSize({width:390,height:844});await verify(routes[0]);
    await capture(routes[0],'iphone');
+   // Raster-level contrast check on the light header buttons that showed
+   // missing labels in the Chromium tablet captures. DOM text and computed
+   // color alone do not prove that the browser actually paints the ink.
+   const auditHeaderInk=async(route)=>{
+     const selector=route.startsWith('evolucion-fonetica/')?'#refresh-app':route.startsWith('repaso-gramatica/')?'#open-report':'';
+     if(!selector)return;
+     const button=page.locator(selector);
+     await page.waitForFunction(s=>{const n=document.querySelector(s);return n?.hasAttribute('data-schola-module-finish')&&!n.querySelector('[data-schola-optics-canvas]');},selector);
+     const state=await button.evaluate(n=>({label:n.textContent.trim(),ink:getComputedStyle(n).color,fill:getComputedStyle(n).backgroundColor,canvas:!!n.querySelector('canvas'),disabled:n.disabled}));
+     assert.ok(state.label&&!state.canvas&&!state.disabled,name+' '+route+' '+JSON.stringify(state));
+     const screenshot=await button.screenshot({animations:'disabled'});
+     const glyphs=await page.evaluate(async encoded=>{
+       const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+       const image=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
+       const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;
+       const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);image.close();
+       const {width:w,height:h}=canvas,pixels=ctx.getImageData(0,0,w,h).data;
+       let dark=0,samples=0;
+       for(let y=Math.ceil(h*.23);y<Math.floor(h*.77);y++)for(let x=Math.ceil(w*.10);x<Math.floor(w*.90);x++){
+         const i=(y*w+x)*4;samples++;
+         if(pixels[i+3]>240&&Math.max(pixels[i],pixels[i+1],pixels[i+2])<145)dark++;
+       }
+       return {dark,samples,w,h};
+     },screenshot.toString('base64'));
+     assert.ok(glyphs.dark>=12&&glyphs.dark/glyphs.samples>.007,name+' '+route+' native header ink '+JSON.stringify({state,glyphs}));
+   };
    const checkTheme=async(route)=>{
      // Exercise the real picker, never overwrite the theme attribute directly.
      const themePicker=page.locator('select:is(#home-theme-select,#theme-mode,#theme-select,#portal-theme,#schola-theme)').first();
@@ -124,6 +150,7 @@ try{
      await themePicker.selectOption('light');
      await page.waitForFunction(()=>document.documentElement.dataset.theme==='light');
      await verify(route+' light');
+     await auditHeaderInk(route);
      await page.setViewportSize({width:390,height:844});
    };
    await checkTheme(routes[0]);
