@@ -28,8 +28,22 @@ try{
  for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
   const browser=await type.launch({headless:true,...(name==='chromium'?{args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {})});
   try{
-   const context=await browser.newContext({viewport:{width:834,height:1194},hasTouch:true,deviceScaleFactor:1});
-   await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+   // Functional/optical interactions have no live teacher backend. Block
+   // service workers in this context so a previously installed worker cannot
+   // bypass interception. The separate offline test below uses a real worker.
+   const context=await browser.newContext({viewport:{width:834,height:1194},hasTouch:true,deviceScaleFactor:1,serviceWorkers:'block'});
+   await context.route('**/*',async route=>{
+     const url=new URL(route.request().url());
+     if(url.origin===origin)return route.continue();
+     if(url.pathname.endsWith('/functions/v1/vocabulary')){
+       const headers={'access-control-allow-origin':'*','access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'content-type, authorization, apikey, x-client-info'};
+       if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+       const payload=route.request().postDataJSON();
+       assert.equal(payload.action,'public_words','No real teacher data or report submission in optics audit');
+       return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify({words:[]})});
+     }
+     return route.abort();
+   });
    const page=await context.newPage(),errors=[];
    page.on('pageerror',error=>errors.push(error.message));
    const picker=page.locator('#schola-module-style');
@@ -182,6 +196,11 @@ try{
    assert.equal(await page.locator('#inverse-answer').isVisible(),false);
    await page.goto(base+'apps/vocabulario/index.html?subject=lat1');
    await verify('Vocabula tarjetas');
+   // The native teacher.js sync calls setup() and invalidates an existing
+   // practice session when it completes. Finish the deterministic initial
+   // sync BEFORE selecting units or starting a session.
+   await page.waitForFunction(()=>document.querySelector('#cloud-status')?.textContent.includes('Vocabulario actualizado'));
+   assert.equal(await page.locator('#subject').inputValue(),'lat1');
    await recordMotion();
    await page.locator('#activity').selectOption('cards');
    await page.waitForFunction(()=>document.querySelector('#activity')?.dataset.scholaModuleUi==='field');
@@ -206,12 +225,14 @@ try{
    await page.keyboard.press('Escape');
    await page.waitForFunction(()=>!document.querySelector('#report-dialog').open);
    await page.locator('#start').click();
+   await page.waitForFunction(()=>document.querySelector('#practice > .word')&&document.querySelector('#reveal'));
    await page.locator('#reveal').click();
    assert.equal(await page.locator('#answerarea > .original').isVisible(),true);
    assert.equal(await page.locator('#practice input[data-schola-module-ui],#practice textarea[data-schola-module-ui]').count(),0);
    await page.waitForFunction(()=>window.__moduleMotions.some(m=>m.kind==='reveal'&&m.within==='answerarea'));
    await page.locator('#yes').click();
    assert.equal(await page.locator('#next').isEnabled(),true);
+   assert.match(await page.locator('#cloud-status').textContent(),/Vocabulario actualizado/);
    await page.emulateMedia({reducedMotion:'reduce'});
    await picker.selectOption('auto');
    await page.waitForFunction(()=>document.documentElement.dataset.moduleStyle==='classic'&&!document.querySelector('[data-schola-optics-canvas]'));
