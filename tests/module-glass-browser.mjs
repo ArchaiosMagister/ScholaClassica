@@ -281,6 +281,34 @@ try{
    assert.equal(await method.evaluate(n=>n.open),false);
    await page.waitForFunction(()=>!document.querySelector('.lexicon-method').hasAttribute('data-schola-accordion-motion'));
    await page.evaluate(()=>{window.__stopTileAudit();delete window.__stopTileAudit;delete window.__tileAudit;});
+   // Interactive preference disclosure: only a clipped rim moves.
+   const options=page.locator('details.lexicon-options'),optionsSummary=options.locator(':scope > summary');
+   await optionsSummary.scrollIntoViewIfNeeded();
+   if(await options.evaluate(n=>n.open))await optionsSummary.click();
+   await optionsSummary.press('Enter');
+   assert.equal(await options.evaluate(n=>n.open),true);
+   await page.waitForFunction(()=>document.querySelector('.lexicon-options [data-schola-popup-clip]'));
+   const state=await page.evaluate(()=>{
+     const panel=document.querySelector('.lexicon-options .preferences-content'),clip=panel.querySelector('[data-schola-popup-clip]'),field=panel.querySelector('#study-sort');
+     const box=node=>{const r=node.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
+     return {panel:box(panel),field:box(field),value:field.value,aria:clip.getAttribute('aria-hidden'),inert:clip.inert,pointer:getComputedStyle(clip).pointerEvents,transform:getComputedStyle(panel).transform};
+   });
+   assert.equal(state.aria,'true');assert.equal(state.inert,true);assert.equal(state.pointer,'none');assert.equal(state.transform,'none');
+   await page.locator('#study-sort').focus();
+   await page.waitForFunction(()=>!document.querySelector('[data-schola-popup-clip]'));
+   const after=await page.evaluate(()=>{
+     const panel=document.querySelector('.lexicon-options .preferences-content'),field=panel.querySelector('#study-sort');
+     const box=node=>{const r=node.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
+     return {panel:box(panel),field:box(field),value:field.value,focused:document.activeElement===field};
+   });
+   // Focusing may scroll the page; compare local dimensions and positions.
+   assert.deepEqual(after.panel.slice(2),state.panel.slice(2));assert.deepEqual(after.field.slice(2),state.field.slice(2));
+   assert.ok(Math.abs((after.field[0]-after.panel[0])-(state.field[0]-state.panel[0]))<.5);
+   assert.ok(Math.abs((after.field[1]-after.panel[1])-(state.field[1]-state.panel[1]))<.5);
+   assert.equal(after.value,state.value);assert.equal(after.focused,true);
+   await optionsSummary.press('Enter');
+   assert.equal(await options.evaluate(n=>n.open),false);
+   await page.waitForFunction(()=>!document.querySelector('[data-schola-popup-clip],[data-schola-popup-static]'));
    await page.locator('#study-inverse-toggle').click();
    const previousWord=await page.locator('#inverse-word').textContent();
    await page.locator('#inverse-reveal').click();
