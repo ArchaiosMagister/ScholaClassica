@@ -248,6 +248,39 @@ try{
    await summary.press('Enter');
    await page.waitForFunction(index=>!document.querySelectorAll('.lexicon-group')[index].open,summaryIndex);
    assert.equal(await summary.evaluate(node=>node.parentElement.open),false);
+   // A real short, read-only explanatory tile is allowed to interpolate
+   // its size. Interactive glossary groups instead retain native geometry.
+   const method=page.locator('.lexicon-method'),methodSummary=method.locator(':scope > summary');
+   await methodSummary.scrollIntoViewIfNeeded();
+   if(await method.evaluate(n=>n.open))await methodSummary.click();
+   await page.waitForFunction(()=>!document.querySelector('.lexicon-method').hasAttribute('data-schola-accordion-motion'));
+   await page.evaluate(()=>{
+     const details=document.querySelector('.lexicon-method');
+     window.__tileAudit={native:false,fallback:false,duration:null,peak:0};
+     const read=()=>{
+       const a=window.__tileAudit;
+       if(details.dataset.scholaAccordionMotion==='native'){
+         a.native=true;a.duration=getComputedStyle(details,'::details-content').transitionDuration;
+         const curve=details.style.getPropertyValue('--schola-accordion-easing');
+         a.peak=Math.max(a.peak,...(curve.match(/\d+\.\d+/g)||[]).map(Number));
+       }
+       a.fallback||=Boolean(details.querySelector('[data-schola-module-motion="accordion"]'));
+     };
+     const observer=new MutationObserver(read);observer.observe(details,{subtree:true,attributes:true,attributeFilter:['data-schola-accordion-motion','data-schola-module-motion']});read();
+     window.__stopTileAudit=()=>observer.disconnect();
+   });
+   await methodSummary.press('Enter');
+   assert.equal(await method.evaluate(n=>n.open),true);
+   await page.waitForFunction(()=>window.__tileAudit.native||window.__tileAudit.fallback);
+   const tile=await page.evaluate(()=>({...window.__tileAudit,supports:CSS.supports('selector(details::details-content)')&&CSS.supports('interpolate-size','allow-keywords')&&CSS.supports('transition-behavior','allow-discrete')}));
+   if(tile.supports){assert.equal(tile.native,true);assert.match(tile.duration,/0\.65s/);assert.ok(tile.peak>1.05&&tile.peak<=1.11);}
+   else assert.equal(tile.fallback,true);
+   await page.waitForFunction(()=>!document.querySelector('.lexicon-method').hasAttribute('data-schola-accordion-motion')&&!document.querySelector('.lexicon-method [data-schola-module-motion]')&&getComputedStyle(document.querySelector('.lexicon-method')).borderTopLeftRadius==='18px');
+   assert.equal(await methodSummary.evaluate(n=>n===document.activeElement),true);
+   await methodSummary.press('Enter');
+   assert.equal(await method.evaluate(n=>n.open),false);
+   await page.waitForFunction(()=>!document.querySelector('.lexicon-method').hasAttribute('data-schola-accordion-motion'));
+   await page.evaluate(()=>{window.__stopTileAudit();delete window.__stopTileAudit;delete window.__tileAudit;});
    await page.locator('#study-inverse-toggle').click();
    const previousWord=await page.locator('#inverse-word').textContent();
    await page.locator('#inverse-reveal').click();

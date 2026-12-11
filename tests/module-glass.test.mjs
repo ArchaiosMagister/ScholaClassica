@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {MODULE_GLASS_FILES,GLASS_MODULES} from '../scripts/build-module-glass.mjs';
-import {readStyle,wantsGlass,cardFrames,faceFrames,accordionEasing,selectionEasing,localSelectionBox,checkFrames,parseComputedColor,contrastRatio,safeOpticalOpacity,allowsOpticalPull,CSS_ONLY_COMMANDS,TOAST_ARRIVE,DIALOG_ARRIVE,dialogRimFrames,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
+import {readStyle,wantsGlass,cardFrames,faceFrames,accordionEasing,ACCORDION_SPRING,ACCORDION_MS,readOnlyAccordion,selectionEasing,localSelectionBox,checkFrames,parseComputedColor,contrastRatio,safeOpticalOpacity,allowsOpticalPull,CSS_ONLY_COMMANDS,TOAST_ARRIVE,DIALOG_ARRIVE,dialogRimFrames,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
 import {stepSpring,SPRINGS,PULL,rubberBand} from '../dist/apps/etymologicon/schola-glass/engine.js';
 import {glassCardMaterial,readCardCorners,createOpticalPull,createTouchTap,TOUCH_PULSE} from '../dist/apps/etymologicon/schola-glass/surface.js';
 const dist=resolve(import.meta.dirname,'../dist');
@@ -34,6 +34,15 @@ test('el giro de las tarjetas y el despliegue muestrean los resortes sin inverti
   }
   const curve=accordionEasing(stepSpring);
   assert.match(curve,/^linear\(0\.0000,/);assert.match(curve,/,1\)$/);
+  const samples=curve.slice(7,-1).split(',').map(Number);
+  assert.equal(ACCORDION_MS,650);
+  assert.deepEqual(ACCORDION_SPRING,{omega:Math.sqrt(300),zeta:20/(2*Math.sqrt(300))});
+  assert.equal(samples.length,34);assert.ok(samples.every(x=>x>=0&&x<=1.11));assert.ok(Math.max(...samples)>1.05);assert.equal(samples.at(-1),1);
+  const text={matches:s=>s==='details',textContent:'Explicación',querySelector:()=>null};
+  assert.equal(readOnlyAccordion(text),true);
+  assert.equal(readOnlyAccordion({...text,querySelector:()=>({})}),false);
+  assert.equal(readOnlyAccordion({...text,textContent:'x'.repeat(2800)}),false);
+  assert.equal(readOnlyAccordion(null),false);
 });
 test('cada módulo posee el motor original, licencia, recursos locales y precaché propio',async()=>{
   for(const id of GLASS_MODULES){
