@@ -221,6 +221,24 @@ export function cardFrames(step,spring,count=28){
 // Decorative GlassCard arrival: reuse the pinned press spring, but
 // keep public navigation links, their ink and hit areas stationary.
 export const CARD_CONTOUR_LINKS=Object.freeze({gramatica:'a.path[href]',etymologicon:'a.home-choice[href]'});
+// Public consultation, not practice or answer feedback. Inverse study
+// cards are deliberately excluded; their existing face transition stays.
+export const CARD_CONTOUR_STUDY=Object.freeze({
+  latinismos:'#study #cards.study-grid > article.entry',
+  etymologicon:'#study-entries .lexicon-word-list > article.lexical-word',
+  'evolucion-fonetica':'.study-shell button:is(.study-word-button,.study-rule-button),.study-shell article.study-word-card'
+});
+export function isStudyContour(moduleId,node){
+  return Boolean(CARD_CONTOUR_STUDY[moduleId]&&node?.matches?.(CARD_CONTOUR_STUDY[moduleId]));
+}
+export function studyContourSafe(moduleId,node){
+  if(!isStudyContour(moduleId,node)||node.querySelector('textarea,select,table,iframe,video,dialog,form,details,summary,[contenteditable],canvas:not([data-schola-optics-canvas])'))return false;
+  const inputs=[...node.querySelectorAll('input')];
+  // Latinismos has precisely one native study-progress checkbox.
+  // Never read its value or reimplement its interaction.
+  return inputs.length===0||moduleId==='latinismos'&&inputs.length===1&&inputs[0].matches('input[type="checkbox"]')&&
+    inputs[0].parentElement?.matches('label.check')&&inputs[0].parentElement.parentElement===node;
+}
 export const CARD_CONTOUR_MS=520;
 export const CARD_CONTOUR_STAGGER=55;
 export function cardContourFrames(step,spring,count=33){
@@ -420,7 +438,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   let choice='classic';try{choice=readStyle(localStorage);}catch{}
   let active=false,disposed=false,session=null,frame=0,dirty=false,theme='',engineModule=null,enginePromise=null;
   const marked=new Map(),intersecting=new Set(),records=new Map(),animations=new Map();
-  const seen=new WeakMap(),recent=new Set(),cardArrivals=new Map();
+  const seen=new WeakMap(),recent=new Set(),cardArrivals=new Map(),studySeen=new WeakSet();
   const finishes=new Map(),plainFinishes=new Set();let gleam=null,gleamFrame=0,gleamPoint=null,finishTheme='',finishViewport='',sweep=null,sweepTimer=0;
   const finishResize=typeof ResizeObserver==='function'?new ResizeObserver(()=>schedule(false)):null;
   const faceState=new Map(),accordionIntents=new Map(),uiMarked=new Map(),noticeState=new WeakMap();
@@ -805,7 +823,11 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     intersecting.clear();faceState.clear();scanFaces=true;
   }
   function refresh(){
-    for(const node of [...animations.keys()])if(!node.isConnected||node.closest('[hidden],[inert]'))cancelMotion(node);
+    // Our own clip is intentionally inert. Inspect its actual host, not
+    // the inert decoration, when deciding whether a render hid a card.
+    for(const [host,item] of cardArrivals)if(!host.isConnected||host.closest('[hidden],[inert]')||item.clip.parentNode!==host||item.ring.parentNode!==item.clip)clearCardArrival(host);
+    const ownRings=new Set([...cardArrivals.values()].map(item=>item.ring));
+    for(const node of [...animations.keys()])if(!node.isConnected||!ownRings.has(node)&&node.closest('[hidden],[inert]'))cancelMotion(node);
     for(const details of [...accordionIntents.keys()])if(!details.isConnected)settleAccordion(details);
     refreshUI();
     const next=collectModuleSurfaces(doc,moduleId);
@@ -823,8 +845,10 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     const title=host.querySelector('h2,h3,h4,summary')?.textContent||host.textContent||'';
     return [host.id,host.getAttribute('class'),host.getAttribute('href'),title.trim().replace(/\s+/g,' ').slice(0,120)].join('|');
   }
-  function startCardArrival(host,r,order){
-    if(!eligible()||motion.matches||cardArrivals.size>=3||r.width*r.height>280000||host.querySelector(CONTROLS+','+INPUTS)||hasMotion(host)||hasContainedOptics(host))return false;
+  const typing=()=>Boolean(doc.activeElement?.matches('input:not([type="checkbox"]):not([type="radio"]),textarea,[contenteditable="true"]'));
+  function startCardArrival(host,r,order,study=false){
+    if(!eligible()||motion.matches||cardArrivals.size>=3||r.width*r.height>280000||host.matches(':disabled,[aria-disabled="true"]')||
+      (study?!studyContourSafe(moduleId,host)||typing():host.querySelector(CONTROLS+','+INPUTS))||hasMotion(host)||hasContainedOptics(host))return false;
     const css=getComputedStyle(host);
     if(css.display==='contents'||css.display==='inline')return false;
     // Introducing a positioning context must not move any authored
@@ -835,7 +859,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     ring.dataset.scholaCardArrivalRing='';clip.append(ring);
     if(css.position==='static')host.dataset.scholaCardArrivalStatic='';
     host.append(clip);
-    const item={clip,ring};cardArrivals.set(host,item);
+    const item={clip,ring,study};cardArrivals.set(host,item);
     if(!startMotion(ring,cardContourFrames(engineModule.stepSpring,engineModule.SPRINGS.press),'card-contour',CARD_CONTOUR_MS,Math.min(2,order)*CARD_CONTOUR_STAGGER)){
       clearCardArrival(host);return false;
     }
@@ -844,7 +868,19 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     return true;
   }
   function animateCard(host,r,order){
-    if(!engineModule||host.matches('summary')||host.contains(doc.activeElement)||r.height>500||animations.has(host))return false;
+    if(!engineModule||host.matches('summary')||r.height>500||animations.has(host))return false;
+    if(isStudyContour(moduleId,host)){
+      // A new native card is identified by its DOM node, not by reading
+      // its word, title, checked state, or lexical identifiers.
+      if(studySeen.has(host))return false;
+      if(typing()||host.contains(doc.activeElement)||!studyContourSafe(moduleId,host)){
+        studySeen.add(host);return false;
+      }
+      const started=startCardArrival(host,r,order,true);
+      if(started)studySeen.add(host);
+      return started;
+    }
+    if(host.contains(doc.activeElement))return false;
     const contour=Boolean(CARD_CONTOUR_LINKS[moduleId]&&host.matches(CARD_CONTOUR_LINKS[moduleId]));
     const target=host.querySelector(INPUTS)?host.querySelector(':scope > h2,:scope > h3'):host;
     if(!target||target.querySelector(INPUTS)||hasContainedOptics(target)||hasMotion(target))return false;
@@ -942,7 +978,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     }
   }
   function interruptMotion(event){
-    for(const host of [...cardArrivals.keys()])if(host.contains(event.target))clearCardArrival(host);
+    for(const [host,item] of cardArrivals)if(host.contains(event.target)||item.study&&typing())clearCardArrival(host);
     if(reportRim&&reportDialog?.contains(event.target))clearReportRim();
     for(const node of [...animations.keys()])if(node.contains(event.target))cancelMotion(node);
     if(event.type==='focusin'){
@@ -1000,7 +1036,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     }
     // A restrained entry animation on at most three cards per batch.
     // Avoid animating an optical canvas and its host at the same time.
-    for(const [host,item] of cardArrivals)if(!visibleRect(host)||item.clip.parentNode!==host)clearCardArrival(host);
+    for(const [host,item] of cardArrivals)if(!visibleRect(host)||item.clip.parentNode!==host||item.study&&(typing()||!studyContourSafe(moduleId,host)))clearCardArrival(host);
     let animated=0;
     // Stagger the navigation contours in visual reading order, with
     // the same three-card and six-motion limits.
