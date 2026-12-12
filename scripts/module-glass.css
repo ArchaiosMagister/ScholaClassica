@@ -47,16 +47,44 @@
    box-shadow:inset 0 1px 0 rgb(255 255 255 / .19),0 1px 8px rgb(0 0 0 / .2);
  }
  @media (prefers-reduced-motion:no-preference){
-   html[data-module-style="glass"] :is(button,a,summary)[data-schola-module-glass]:not([data-schola-optics-host]){
+   html[data-module-style="glass"] :is(button,a,summary)[data-schola-module-glass]:not([data-schola-optics-host],[data-schola-card-command]){
      transition:box-shadow .24s cubic-bezier(.2,.8,.2,1),translate .34s var(--schola-ui-spring,cubic-bezier(.2,.9,.3,1.15)),scale .34s var(--schola-ui-spring,cubic-bezier(.2,.9,.3,1.15));
    }
-   html[data-module-style="glass"] :is(button,a,summary)[data-schola-module-glass]:not([data-schola-optics-host]):active{
+   html[data-module-style="glass"] :is(button,a,summary)[data-schola-module-glass]:not([data-schola-optics-host],[data-schola-card-command]):active{
      translate:0 1px;scale:.985;
    }
    @media (hover:hover){
-     html[data-module-style="glass"] :is(button,a,summary)[data-schola-module-glass]:not([data-schola-optics-host]):hover{
+     html[data-module-style="glass"] :is(button,a,summary)[data-schola-module-glass]:not([data-schola-optics-host],[data-schola-card-command]):hover{
        box-shadow:inset 0 1px 0 rgb(255 255 255 / .55),0 7px 20px rgb(20 35 42 / .17);
      }
+   }
+ }
+ /* Card light is a bounded CSS inset reflection, not a second optical
+    canvas. It adds light to the edge of the existing radial material.
+    Only public card commands, never reading/answer articles. */
+ html[data-module-style="glass"] [data-schola-card-command]{
+   --schola-card-light:inset 0 0 0 -3px rgb(255 255 255 / 0);
+   box-shadow:var(--schola-card-light),inset 0 1px 0 rgb(255 255 255 / .35),0 16.5px 36px rgb(0 0 0 / .08),0 26.4px 55.9px rgb(0 0 0 / .08);
+ }
+ html[data-theme="dark"][data-module-style="glass"] [data-schola-card-command]{
+   box-shadow:var(--schola-card-light),inset 0 1px 0 rgb(255 255 255 / .22),0 16.5px 36px rgb(0 0 0 / .14),0 26.4px 55.9px rgb(0 0 0 / .12);
+ }
+ html[data-theme="oled"][data-module-style="glass"] [data-schola-card-command]{
+   box-shadow:var(--schola-card-light),inset 0 1px 0 rgb(255 255 255 / .19),0 1px 8px rgb(0 0 0 / .2);
+ }
+ html[data-module-style="glass"] [data-schola-card-command]:is(:hover,:active){transform:none;translate:none;scale:none}
+ @media(prefers-reduced-motion:no-preference){
+   html[data-module-style="glass"] [data-schola-card-command]{
+     transition:box-shadow 210ms var(--schola-ui-spring,cubic-bezier(.2,.8,.2,1)),border-color .22s ease,background-color .22s ease;
+   }
+   html[data-module-style="glass"] [data-schola-card-command][data-schola-card-glint]{
+     --schola-card-light:inset var(--schola-card-light-x,0px) var(--schola-card-light-y,0px) 7px -3px rgb(255 255 255 / .95);
+   }
+   html:is([data-theme="dark"],[data-theme="oled"])[data-module-style="glass"] [data-schola-card-command][data-schola-card-glint]{
+     --schola-card-light:inset var(--schola-card-light-x,0px) var(--schola-card-light-y,0px) 7px -3px rgb(193 223 239 / .7);
+   }
+   html[data-module-style="glass"] [data-schola-card-command]:active{
+     --schola-card-light:inset var(--schola-card-light-x,0px) var(--schola-card-light-y,0px) 9px -2px rgb(255 255 255 / .95);
    }
  }
  /* A low-cost Fresnel-like finish: original backgrounds remain intact.
