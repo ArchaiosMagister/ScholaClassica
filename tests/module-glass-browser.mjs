@@ -289,6 +289,44 @@ try{
    await page.goto(base+'apps/modificacion-preverbial/estudio.html');
    await verify('modificacion-preverbial/estudio.html');
    await checkTheme('modificacion-preverbial/estudio.html');
+   {
+     // The link was deliberately removed from the optical allowlist after
+     // a rasterized-ink regression. Audit real directional light without
+     // adding a surface, changing the link or navigating away.
+     const command=page.locator('.preverbial-modes>a:not([aria-current])');
+     await command.scrollIntoViewIfNeeded();await page.mouse.move(1,1);
+     await page.waitForFunction(()=>!document.querySelector('[data-schola-card-glint]'));
+     const inspect=()=>command.evaluate(n=>{const r=n.getBoundingClientRect(),s=getComputedStyle(n),range=document.createRange();range.selectNodeContents(n);const q=range.getBoundingClientRect();return {geometry:[r.x,r.y,r.width,r.height],label:[q.x-r.x,q.y-r.y,q.width,q.height],ink:s.color,fill:s.backgroundColor,href:n.getAttribute('href'),shadow:s.boxShadow,kind:n.dataset.scholaModuleGlass,marked:n.hasAttribute('data-schola-card-command'),optics:n.hasAttribute('data-schola-optics-host')||!!n.querySelector('[data-schola-optics-canvas]')};});
+     const first=await inspect();assert.equal(first.kind,'button');assert.equal(first.marked,true);assert.equal(first.optics,false);
+     const pointer=(type,side,pointerType='mouse')=>command.evaluate((n,{type,side,pointerType})=>{
+       const r=n.getBoundingClientRect(),ratio=side==='left'?.1:.9;
+       n.dispatchEvent(new PointerEvent(type,{bubbles:true,isPrimary:true,pointerType,pointerId:19,button:0,clientX:r.left+r.width*ratio,clientY:r.top+r.height*ratio}));
+     },{type,side,pointerType});
+     const settled=sign=>page.waitForFunction(sign=>{
+       const n=document.querySelector('.preverbial-modes>a:not([aria-current])');if(!n?.hasAttribute('data-schola-card-glint'))return false;
+       const s=getComputedStyle(n).boxShadow.replace(/^rgba?\([^)]*\)\s*/,'').replace(/\s*rgba?\([^)]*\)/g,'').split(',')[0];
+       const v=[...s.matchAll(/(-?\d+(?:\.\d+)?)px/g)].map(m=>Number(m[1]));
+       const x=parseFloat(n.style.getPropertyValue('--schola-card-light-x')),y=parseFloat(n.style.getPropertyValue('--schola-card-light-y'));
+       return x*sign>3&&y*sign>2&&v.length>=4&&Math.abs(v[0]-x)<.35&&Math.abs(v[1]-y)<.35;
+     },sign);
+     await pointer('pointermove','left');await settled(1);
+     const left=await inspect();assert.notEqual(left.shadow,first.shadow);
+     await pointer('pointermove','right');await settled(-1);
+     const right=await inspect();assert.notEqual(right.shadow,left.shadow);
+     for(const actual of [left,right]){
+       for(const key of ['geometry','label'])assert.ok(actual[key].every((v,i)=>Math.abs(v-first[key][i])<.75),JSON.stringify({actual,first,key}));
+       for(const key of ['ink','fill','href','kind','marked','optics'])assert.equal(actual[key],first[key]);
+     }
+     if(screenshots)await page.screenshot({path:'glass-module-screenshots/'+name+'-preverbial-command-rim.png',animations:'disabled'});
+     await pointer('pointerout','right');
+     await page.waitForFunction(()=>!document.querySelector('[data-schola-card-glint]'));
+     await pointer('pointerdown','left','touch');
+     await page.waitForFunction(()=>document.querySelector('.preverbial-modes>a:not([aria-current])').hasAttribute('data-schola-card-glint'));
+     await pointer('pointercancel','left','touch');
+     await page.waitForFunction(()=>!document.querySelector('[data-schola-card-glint]'));
+     assert.equal(await command.getAttribute('href'),first.href);
+     assert.equal(await command.locator('[data-schola-optics-canvas]').count(),0);
+   }
    // Exercise the real native actions, not a mock flip or a replacement button.
    await page.setViewportSize({width:834,height:1194});
    const recordMotion=async()=>{

@@ -225,8 +225,16 @@ export const CARD_CONTOUR_LINKS=Object.freeze({gramatica:'a.path[href]',etymolog
 // Only cards that are themselves public native navigation commands.
 // No light tracking over a readable article, word selection or answer.
 export const CARD_LIGHT_TARGETS=Object.freeze({...CARD_CONTOUR_LINKS,'evolucion-fonetica':'.study-shell button:is(.study-word-button,.study-rule-button)'});
-export function allowsCardLight(moduleId,host){
-  const selector=CARD_LIGHT_TARGETS[moduleId];
+// The CSS-only controls are an explicit separate allowlist. Do not change
+// their optical classification or reintroduce a canvas beneath their ink.
+export const COMMAND_LIGHT_TARGETS=Object.freeze({
+  vocabulario:'button#open-report',
+  'repaso-gramatica':'button#open-report',
+  'evolucion-fonetica':'button#refresh-app',
+  'modificacion-preverbial':'.preverbial-modes>a[href]'
+});
+export function allowsCardLight(moduleId,host,kind='card'){
+  const selector=(kind==='card'?CARD_LIGHT_TARGETS:kind==='button'?COMMAND_LIGHT_TARGETS:{})[moduleId];
   return Boolean(selector&&host?.matches?.(selector)&&!host.matches(':disabled,[aria-disabled="true"]')&&!host.querySelector(CONTROLS+','+INPUTS));
 }
 export function cardLightOffsets(rect,x,y){
@@ -501,9 +509,9 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     gleamFrame=0;
     if(!gleam||!gleamPoint||!eligible()||motion.matches){removeGleam();return;}
     const {host}=gleam,rect=visibleRect(host);
-    if(!rect||!gleam.card&&host.dataset.scholaOpticsReady){removeGleam();return;}
+    if(!rect||host.dataset.scholaOpticsReady){removeGleam();return;}
     if(gleam.card){
-      if(marked.get(host)!=='card'||!allowsCardLight(moduleId,host)||typing()||cardArrivals.has(host)||hasMotion(host)){removeGleam();return;}
+      if(!allowsCardLight(moduleId,host,marked.get(host))||typing()||cardArrivals.has(host)||hasMotion(host)){removeGleam();return;}
       const light=cardLightOffsets(rect,gleamPoint.x,gleamPoint.y);
       if(!light){removeGleam();return;}
       host.style.setProperty(CARD_GLEAM_VARS[0],light.x.toFixed(2)+'px');
@@ -532,9 +540,9 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     const field=event.target?.closest?.('[data-schola-module-ui="field"]');
     const card=!field&&event.target?.closest?.('[data-schola-card-command]');
     const host=field||card||event.target?.closest?.('[data-schola-module-finish]');
-    if(!host||!card&&host.dataset.scholaOpticsReady||host.matches(':disabled,[aria-disabled="true"]')){removeGleam();return;}
+    if(!host||host.dataset.scholaOpticsReady||host.matches(':disabled,[aria-disabled="true"]')){removeGleam();return;}
     if(field?uiMarked.get(host)!=='field'||!host.matches(FIELD_LIGHT_TARGET):card?
-      marked.get(host)!=='card'||!allowsCardLight(moduleId,host)||typing()||cardArrivals.has(host)||hasMotion(host):
+      !allowsCardLight(moduleId,host,marked.get(host))||typing()||cardArrivals.has(host)||hasMotion(host):
       !host.matches('button,a,summary')||host.querySelector(INPUTS)){removeGleam();return;}
     if(event.type==='pointerdown'&&event.button!==0)return;
     if(gleam?.host!==host||gleam?.field!==Boolean(field)||gleam?.card!==Boolean(card)){removeGleam();gleam={host,field:Boolean(field),card:Boolean(card),vars:rememberVars(host,field?FIELD_GLEAM_VARS:card?CARD_GLEAM_VARS:GLEAM_VARS)};}
@@ -860,7 +868,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
         marked.set(host,kind);host.dataset.scholaModuleGlass=kind;
         intersection?.observe(host);
       }
-      if(kind==='card'&&allowsCardLight(moduleId,host))host.dataset.scholaCardCommand='';
+      if(allowsCardLight(moduleId,host,kind))host.dataset.scholaCardCommand='';
       else if(host.hasAttribute('data-schola-card-command')){
         delete host.dataset.scholaCardCommand;if(gleam?.host===host&&gleam.card)removeGleam();
       }
@@ -1041,7 +1049,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   }
   function render(){
     frame=0;if(!active||disposed)return;
-    if(gleam&&(gleam.field||gleam.card)&&(!eligible()||motion.matches||gleam.host.matches(':disabled,[aria-disabled="true"]')||!visibleRect(gleam.host)||theme!==root.dataset.theme||gleam.card&&(!allowsCardLight(moduleId,gleam.host)||typing()||cardArrivals.has(gleam.host))))removeGleam();
+    if(gleam&&(gleam.field||gleam.card)&&(!eligible()||motion.matches||gleam.host.matches(':disabled,[aria-disabled="true"]')||!visibleRect(gleam.host)||theme!==root.dataset.theme||gleam.card&&(!allowsCardLight(moduleId,gleam.host,marked.get(gleam.host))||gleam.host.dataset.scholaOpticsReady||typing()||cardArrivals.has(gleam.host))))removeGleam();
     if(popupRim&&(!popupRim.details.open||!visibleRect(popupRim.panel)||popupRim.clip.parentNode!==popupRim.panel))clearPopup();
     const rescan=dirty;
     if(dirty){dirty=false;refresh();scanFaces=true;}
