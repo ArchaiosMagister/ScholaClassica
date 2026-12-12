@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {MODULE_GLASS_FILES,GLASS_MODULES} from '../scripts/build-module-glass.mjs';
-import {readStyle,wantsGlass,cardFrames,CARD_CONTOUR_LINKS,CARD_CONTOUR_STUDY,isStudyContour,studyContourSafe,CARD_CONTOUR_MS,CARD_CONTOUR_STAGGER,cardContourFrames,faceFrames,accordionEasing,ACCORDION_SPRING,ACCORDION_MS,readOnlyAccordion,selectionEasing,localSelectionBox,SELECTION_MS,selectionTransform,checkFrames,SWITCH_TARGETS,SWITCH_SPRING,SWITCH_MS,switchCurve,fieldLightOffsets,parseComputedColor,contrastRatio,safeOpticalOpacity,allowsOpticalPull,CSS_ONLY_COMMANDS,TOAST_ARRIVE,DIALOG_ARRIVE,dialogRimFrames,popoverRimFrames,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
+import {readStyle,wantsGlass,cardFrames,CARD_CONTOUR_LINKS,CARD_LIGHT_TARGETS,allowsCardLight,cardLightOffsets,CARD_CONTOUR_STUDY,isStudyContour,studyContourSafe,CARD_CONTOUR_MS,CARD_CONTOUR_STAGGER,cardContourFrames,faceFrames,accordionEasing,ACCORDION_SPRING,ACCORDION_MS,readOnlyAccordion,selectionEasing,localSelectionBox,SELECTION_MS,selectionTransform,checkFrames,SWITCH_TARGETS,SWITCH_SPRING,SWITCH_MS,switchCurve,fieldLightOffsets,parseComputedColor,contrastRatio,safeOpticalOpacity,allowsOpticalPull,CSS_ONLY_COMMANDS,TOAST_ARRIVE,DIALOG_ARRIVE,dialogRimFrames,popoverRimFrames,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
 import {stepSpring,SPRINGS,PULL,MORPH,rubberBand} from '../dist/apps/etymologicon/schola-glass/engine.js';
 import {glassCardMaterial,readCardCorners,createOpticalPull,createTouchTap,TOUCH_PULSE} from '../dist/apps/etymologicon/schola-glass/surface.js';
 const dist=resolve(import.meta.dirname,'../dist');
@@ -295,4 +295,21 @@ test('GlassCard: fichas de consulta explícitas y sin acceso a respuestas o marc
  assert.equal(studyContourSafe('etymologicon',make('etymologicon',[checkbox])),false);
  assert.equal(isStudyContour('vocabulario',make('latinismos')),false);
  assert.equal(isStudyContour('etymologicon',{matches:()=>false}),false);
+});
+
+test('GlassCard: reflejo direccional acotado y solo en comandos nativos de consulta',()=>{
+ assert.deepEqual(Object.keys(CARD_LIGHT_TARGETS).sort(),['etymologicon','evolucion-fonetica','gramatica']);
+ const rect={left:10,top:20,width:200,height:100};
+ assert.deepEqual(cardLightOffsets(rect,10,20),{x:5,y:4});
+ assert.deepEqual(cardLightOffsets(rect,210,120),{x:-5,y:-4});
+ assert.deepEqual(cardLightOffsets(rect,110,70),{x:0,y:0});
+ for(const [x,y] of [[9,70],[211,70],[110,19],[110,121],[NaN,70]])assert.equal(cardLightOffsets(rect,x,y),null);
+ assert.equal(cardLightOffsets({...rect,width:0},10,20),null);
+ const card=(id,disabled=false,nested=false)=>({matches:s=>s===CARD_LIGHT_TARGETS[id]||disabled&&s===':disabled,[aria-disabled="true"]',querySelector:()=>nested?{}:null});
+ for(const id of Object.keys(CARD_LIGHT_TARGETS)){
+   assert.equal(allowsCardLight(id,card(id)),true);
+   assert.equal(allowsCardLight(id,card(id,true)),false);
+   assert.equal(allowsCardLight(id,card(id,false,true)),false);
+ }
+ assert.equal(allowsCardLight('latinismos',card('latinismos')),false);
 });
