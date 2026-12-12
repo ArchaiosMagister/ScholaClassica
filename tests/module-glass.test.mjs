@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {MODULE_GLASS_FILES,GLASS_MODULES} from '../scripts/build-module-glass.mjs';
-import {readStyle,wantsGlass,cardFrames,faceFrames,accordionEasing,ACCORDION_SPRING,ACCORDION_MS,readOnlyAccordion,selectionEasing,localSelectionBox,checkFrames,SWITCH_TARGETS,SWITCH_SPRING,SWITCH_MS,switchCurve,fieldLightOffsets,parseComputedColor,contrastRatio,safeOpticalOpacity,allowsOpticalPull,CSS_ONLY_COMMANDS,TOAST_ARRIVE,DIALOG_ARRIVE,dialogRimFrames,popoverRimFrames,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
+import {readStyle,wantsGlass,cardFrames,faceFrames,accordionEasing,ACCORDION_SPRING,ACCORDION_MS,readOnlyAccordion,selectionEasing,localSelectionBox,SELECTION_MS,selectionTransform,checkFrames,SWITCH_TARGETS,SWITCH_SPRING,SWITCH_MS,switchCurve,fieldLightOffsets,parseComputedColor,contrastRatio,safeOpticalOpacity,allowsOpticalPull,CSS_ONLY_COMMANDS,TOAST_ARRIVE,DIALOG_ARRIVE,dialogRimFrames,popoverRimFrames,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
 import {stepSpring,SPRINGS,PULL,MORPH,rubberBand} from '../dist/apps/etymologicon/schola-glass/engine.js';
 import {glassCardMaterial,readCardCorners,createOpticalPull,createTouchTap,TOUCH_PULSE} from '../dist/apps/etymologicon/schola-glass/surface.js';
 const dist=resolve(import.meta.dirname,'../dist');
@@ -250,4 +250,13 @@ test('GlassSwitch: exact spring and strictly limited binary settings',async()=>{
   assert.match(css,/background-position 650ms var\(--schola-switch-spring/);
   assert.match(css,/\[data-schola-module-ui="switch"\]:not\(:indeterminate\)/);
   assert.doesNotMatch(css,/\[data-schola-module-ui="switch"\][^\n{]*::(?:before|after)/);
+});
+
+test('GlassTabs: la nueva trayectoria parte de la geometría pintada',()=>{
+  const from={x:20,y:10,w:80,h:44},to={x:110,y:10,w:100,h:44};
+  assert.equal(SELECTION_MS,440);
+  assert.equal(selectionTransform(from,to),'translate(-90px,0px) scale(0.8,1)');
+  assert.equal(selectionTransform(to,to),'translate(0px,0px) scale(1,1)');
+  for(const invalid of [null,{}, {...from,w:0},{...from,h:Infinity},{...from,x:NaN}])assert.equal(selectionTransform(invalid,to),null);
+  assert.equal(selectionTransform(from,{...to,w:1}),null);
 });
