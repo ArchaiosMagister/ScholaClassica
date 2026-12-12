@@ -654,6 +654,50 @@ try{
    assert.equal(before.id,'study-tab');assert.equal(before.hit,'none');
    assert.ok(Math.abs(before.x-before.actualX)<1&&Math.abs(before.y-before.actualY)<1&&Math.abs(before.w-before.actualWidth)<1,name);
    assert.notEqual(before.fill,'rgba(0, 0, 0, 0)');
+   // A native selection group without WebGL: only the fixed button's
+   // shadow follows the pointer, not its label, hit area or selection.
+   {
+     await practice.scrollIntoViewIfNeeded();await practice.blur();await page.mouse.move(1,1);
+     await page.waitForFunction(()=>document.querySelector('#practice-tab').hasAttribute('data-schola-selector-command')&&!document.querySelector('[data-schola-card-glint],[data-schola-module-rim-slide]'));
+     const stable=await practice.evaluate(n=>new Promise(resolve=>{
+       let last='',count=0,frames=0;
+       const tick=()=>{const r=n.getBoundingClientRect(),v=visualViewport,key=[r.left,r.top,r.width,r.height,scrollX,scrollY,v?.offsetLeft,v?.offsetTop,v?.width,v?.height].map(x=>Number(x||0).toFixed(2)).join('/');
+         count=last===key?count+1:0;last=key;
+         if(count>=6||++frames>=180)resolve({stable:count>=6,w:r.width,h:r.height,visible:r.left<innerWidth&&r.right>0&&r.top<innerHeight&&r.bottom>0});else requestAnimationFrame(tick);
+       };requestAnimationFrame(tick);
+     }));
+     assert.ok(stable.stable&&stable.visible&&stable.w>12&&stable.h>12,JSON.stringify(stable));
+     const inspect=()=>practice.evaluate(n=>{const r=n.getBoundingClientRect(),s=getComputedStyle(n),range=document.createRange();range.selectNodeContents(n);const q=range.getBoundingClientRect();return {geometry:[r.x,r.y,r.width,r.height],label:[q.x-r.x,q.y-r.y,q.width,q.height],fill:s.backgroundColor,image:s.backgroundImage,ink:s.color,selected:n.getAttribute('aria-pressed'),text:n.textContent,shadow:s.boxShadow,ready:!!n.closest('[data-schola-optics-ready]')};});
+     const pointer=(type,side,pointerType='mouse')=>practice.evaluate((n,{type,side,pointerType})=>{
+       const r=n.getBoundingClientRect(),ratio=side==='left'?.1:.9;
+       n.dispatchEvent(new PointerEvent(type,{bubbles:true,isPrimary:true,pointerType,pointerId:73,button:0,clientX:r.left+r.width*ratio,clientY:r.top+r.height*ratio}));
+     },{type,side,pointerType});
+     const waitLight=async sign=>{
+       try{await page.waitForFunction(sign=>{
+         const n=document.querySelector('#practice-tab');if(!n?.hasAttribute('data-schola-card-glint'))return false;
+         const x=parseFloat(n.style.getPropertyValue('--schola-card-light-x')),y=parseFloat(n.style.getPropertyValue('--schola-card-light-y'));
+         const offset=getComputedStyle(n).boxShadow.match(/(-?\d+(?:\.\d+)?)px\s+(-?\d+(?:\.\d+)?)px/);
+         return x*sign>3&&y*sign>2&&offset&&Math.abs(Number(offset[1])-x)<.35&&Math.abs(Number(offset[2])-y)<.35;
+       },sign,{timeout:10000});}
+       catch(error){throw Error(name+' selector reflection '+sign+': '+JSON.stringify(await inspect()),{cause:error});}
+     };
+     const initial=await inspect();assert.equal(initial.ready,false);assert.equal(initial.selected,'false');
+     await pointer('pointermove','left');await waitLight(1);const left=await inspect();
+     await pointer('pointermove','right');await waitLight(-1);const right=await inspect();
+     assert.notEqual(left.shadow,initial.shadow);assert.notEqual(left.shadow,right.shadow);
+     for(const sample of [left,right]){
+       for(const key of ['geometry','label'])assert.ok(sample[key].every((v,i)=>Math.abs(v-initial[key][i])<.75),JSON.stringify({initial,sample}));
+       for(const key of ['fill','image','ink','selected','text','ready'])assert.equal(sample[key],initial[key]);
+     }
+     if(screenshots)await page.screenshot({path:'glass-module-screenshots/'+name+'-latinismos-selector-rim.png',animations:'disabled'});
+     await practice.focus();await page.waitForFunction(()=>!document.querySelector('[data-schola-card-glint]'));await practice.blur();
+     await pointer('pointerdown','left','touch');await page.waitForFunction(()=>document.querySelector('#practice-tab').hasAttribute('data-schola-card-glint'));
+     await pointer('pointercancel','left','touch');await page.waitForFunction(()=>!document.querySelector('[data-schola-card-glint]'));
+     await pointer('pointermove','right','touch');await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+     assert.equal(await practice.getAttribute('data-schola-card-glint'),null);
+     assert.equal(await practice.getAttribute('aria-pressed'),'false');
+     assert.equal(await study.getAttribute('aria-pressed'),'true');
+   }
    await page.evaluate(()=>{
      const group=document.querySelector('.mode-nav'),ring=group.querySelector('[data-schola-rim-ring]');
      const box=node=>{const r=node.getBoundingClientRect(),g=group.getBoundingClientRect();return [r.left-g.left,r.top-g.top,r.width,r.height];};
@@ -674,6 +718,10 @@ try{
    assert.equal(after.id,'practice-tab');assert.notEqual(after.x,before.x);
    assert.ok(Math.abs(after.x-after.actualX)<1&&Math.abs(after.w-after.actualWidth)<1,name);
    assert.equal(await practice.getAttribute('aria-pressed'),'true');
+   // The paused travelling selection owns the visual highlight.
+   await practice.evaluate(n=>{const r=n.getBoundingClientRect();n.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',isPrimary:true,pointerId:73,bubbles:true,clientX:r.left+r.width*.1,clientY:r.top+r.height*.1}));});
+   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+   assert.equal(await practice.getAttribute('data-schola-card-glint'),null);
    // The native button remains clickable while its outline is travelling.
    await study.click();
    assert.equal(await study.getAttribute('aria-pressed'),'true');
@@ -850,7 +898,7 @@ try{
    await practice.click();
    await page.waitForFunction(()=>document.querySelector('#practice-tab').getAttribute('aria-pressed')==='true'&&!document.querySelector('.mode-nav [data-schola-rim-ring]').getAnimations().length&&getComputedStyle(document.querySelector('.mode-nav > [data-schola-rim-clip] > [data-schola-rim-ring]')).transform==='none');
    await page.locator('#schola-module-style').selectOption('classic');
-   await page.waitForFunction(()=>!document.querySelector('[data-schola-module-rim],[data-schola-rim-clip],[data-schola-module-finish],[data-schola-module-gleam],[data-schola-module-ui],[data-schola-local-sweep]'));
+   await page.waitForFunction(()=>!document.querySelector('[data-schola-module-rim],[data-schola-rim-clip],[data-schola-module-finish],[data-schola-module-gleam],[data-schola-module-ui],[data-schola-local-sweep],[data-schola-selector-command],[data-schola-card-glint]'));
    // Native Latinismos study cards have a real progress checkbox. The
    // decorative entry must not move that control or read/change its value.
    await page.emulateMedia({reducedMotion:'no-preference'});
