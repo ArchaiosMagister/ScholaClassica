@@ -188,6 +188,7 @@ const SELECTED_FILTER='button[aria-pressed="true"]:not([hidden]),a[aria-current=
 function selectedFilter(group){const nodes=group.querySelectorAll(SELECTED_FILTER);return nodes.length===1?nodes[0]:null;}
 const GLEAM_VARS=['--schola-gleam-x','--schola-gleam-y'];
 const FIELD_GLEAM_VARS=['--schola-field-light-x','--schola-field-light-y'];
+const CARD_GLEAM_VARS=['--schola-card-light-x','--schola-card-light-y'];
 // GlassInput and GlassSearch share a rim-biased material upstream
 // (inner/reflection/caustic .25, rim .75). These are CSS fallback
 // offsets, not a reconstruction of the WebGL optics. Native form ink,
@@ -221,6 +222,25 @@ export function cardFrames(step,spring,count=28){
 // Decorative GlassCard arrival: reuse the pinned press spring, but
 // keep public navigation links, their ink and hit areas stationary.
 export const CARD_CONTOUR_LINKS=Object.freeze({gramatica:'a.path[href]',etymologicon:'a.home-choice[href]'});
+// Only cards that are themselves public native navigation commands.
+// No light tracking over a readable article, word selection or answer.
+export const CARD_LIGHT_TARGETS=Object.freeze({...CARD_CONTOUR_LINKS,'evolucion-fonetica':'.study-shell button:is(.study-word-button,.study-rule-button)'});
+// The CSS-only controls are an explicit separate allowlist. Do not change
+// their optical classification or reintroduce a canvas beneath their ink.
+export const COMMAND_LIGHT_TARGETS=Object.freeze({
+  vocabulario:'button#open-report',
+  'repaso-gramatica':'button#open-report',
+  'evolucion-fonetica':'button#refresh-app',
+  'modificacion-preverbial':'.preverbial-modes>a[href]'
+});
+export function allowsCardLight(moduleId,host,kind='card'){
+  const selector=(kind==='card'?CARD_LIGHT_TARGETS:kind==='button'?COMMAND_LIGHT_TARGETS:{})[moduleId];
+  return Boolean(selector&&host?.matches?.(selector)&&!host.matches(':disabled,[aria-disabled="true"]')&&!host.querySelector(CONTROLS+','+INPUTS));
+}
+export function cardLightOffsets(rect,x,y){
+  const p=fieldLightOffsets(rect,x,y);
+  return p?{x:p.x*5/3,y:p.y*2}:null;
+}
 // Public consultation, not practice or answer feedback. Inverse study
 // cards are deliberately excluded; their existing face transition stays.
 export const CARD_CONTOUR_STUDY=Object.freeze({
@@ -483,13 +503,21 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     gleamFrame=0;gleamPoint=null;
     if(!gleam)return;
     const {host,vars}=gleam;gleam=null;
-    restoreVars(host,vars);delete host.dataset.scholaModuleGleam;delete host.dataset.scholaFieldGlint;
+    restoreVars(host,vars);delete host.dataset.scholaModuleGleam;delete host.dataset.scholaFieldGlint;delete host.dataset.scholaCardGlint;
   }
   function paintGleam(){
     gleamFrame=0;
     if(!gleam||!gleamPoint||!eligible()||motion.matches){removeGleam();return;}
     const {host}=gleam,rect=visibleRect(host);
     if(!rect||host.dataset.scholaOpticsReady){removeGleam();return;}
+    if(gleam.card){
+      if(!allowsCardLight(moduleId,host,marked.get(host))||typing()||cardArrivals.has(host)||hasMotion(host)){removeGleam();return;}
+      const light=cardLightOffsets(rect,gleamPoint.x,gleamPoint.y);
+      if(!light){removeGleam();return;}
+      host.style.setProperty(CARD_GLEAM_VARS[0],light.x.toFixed(2)+'px');
+      host.style.setProperty(CARD_GLEAM_VARS[1],light.y.toFixed(2)+'px');
+      host.dataset.scholaCardGlint='';return;
+    }
     if(gleam.field){
       if(uiMarked.get(host)!=='field'||!host.matches(FIELD_LIGHT_TARGET)||host.matches(':disabled,[aria-disabled="true"]')){removeGleam();return;}
       const light=fieldLightOffsets(rect,gleamPoint.x,gleamPoint.y);
@@ -510,11 +538,14 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     if(event.type==='pointermove'&&event.pointerType!=='mouse'&&event.pointerType!=='pen')return;
     if(event.type==='pointerover'&&event.pointerType==='touch')return;
     const field=event.target?.closest?.('[data-schola-module-ui="field"]');
-    const host=field||event.target?.closest?.('[data-schola-module-finish]');
+    const card=!field&&event.target?.closest?.('[data-schola-card-command]');
+    const host=field||card||event.target?.closest?.('[data-schola-module-finish]');
     if(!host||host.dataset.scholaOpticsReady||host.matches(':disabled,[aria-disabled="true"]')){removeGleam();return;}
-    if(field?uiMarked.get(host)!=='field'||!host.matches(FIELD_LIGHT_TARGET):!host.matches('button,a,summary')||host.querySelector(INPUTS)){removeGleam();return;}
+    if(field?uiMarked.get(host)!=='field'||!host.matches(FIELD_LIGHT_TARGET):card?
+      !allowsCardLight(moduleId,host,marked.get(host))||typing()||cardArrivals.has(host)||hasMotion(host):
+      !host.matches('button,a,summary')||host.querySelector(INPUTS)){removeGleam();return;}
     if(event.type==='pointerdown'&&event.button!==0)return;
-    if(gleam?.host!==host||gleam?.field!==Boolean(field)){removeGleam();gleam={host,field:Boolean(field),vars:rememberVars(host,field?FIELD_GLEAM_VARS:GLEAM_VARS)};}
+    if(gleam?.host!==host||gleam?.field!==Boolean(field)||gleam?.card!==Boolean(card)){removeGleam();gleam={host,field:Boolean(field),card:Boolean(card),vars:rememberVars(host,field?FIELD_GLEAM_VARS:card?CARD_GLEAM_VARS:GLEAM_VARS)};}
     gleamPoint={x:event.clientX,y:event.clientY};
     if(!gleamFrame)gleamFrame=requestAnimationFrame(paintGleam);
   }
@@ -528,7 +559,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     item.animation?.cancel();item.animation=null;delete host.dataset.scholaModuleRimSlide;
   }
   function removeFinish(host){
-    if(gleam?.host===host)removeGleam();
+    if(gleam?.host===host&&!gleam.card)removeGleam();
     if(plainFinishes.delete(host))delete host.dataset.scholaModuleFinish;
     const item=finishes.get(host);
     if(item){
@@ -630,7 +661,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
       host.dataset.scholaModuleRim='';
     }
     for(const host of [...finishes.keys()])if(!groups.includes(host))removeFinish(host);
-    if(gleam?.host.dataset.scholaOpticsReady)removeGleam();
+    if(gleam&&!gleam.card&&gleam.host.dataset.scholaOpticsReady)removeGleam();
   }
   function stopSweep(){
     if(sweepTimer)clearTimeout(sweepTimer);sweepTimer=0;
@@ -766,7 +797,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     });
     return true;
   }
-  function unmark(host){clearCardArrival(host);cancelMotion(host);release(host);removeFinish(host);intersection?.unobserve(host);intersecting.delete(host);delete host.dataset.scholaModuleGlass;marked.delete(host);}
+  function unmark(host){if(gleam?.host===host)removeGleam();delete host.dataset.scholaCardCommand;clearCardArrival(host);cancelMotion(host);release(host);removeFinish(host);intersection?.unobserve(host);intersecting.delete(host);delete host.dataset.scholaModuleGlass;marked.delete(host);}
   function clearUI(){
     for(const node of uiMarked.keys())delete node.dataset.scholaModuleUi;
     uiMarked.clear();
@@ -832,9 +863,15 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     refreshUI();
     const next=collectModuleSurfaces(doc,moduleId);
     for(const [host,kind] of [...marked])if(next.get(host)!==kind)unmark(host);
-    for(const [host,kind] of next)if(!marked.has(host)){
-      marked.set(host,kind);host.dataset.scholaModuleGlass=kind;
-      intersection?.observe(host);
+    for(const [host,kind] of next){
+      if(!marked.has(host)){
+        marked.set(host,kind);host.dataset.scholaModuleGlass=kind;
+        intersection?.observe(host);
+      }
+      if(allowsCardLight(moduleId,host,kind))host.dataset.scholaCardCommand='';
+      else if(host.hasAttribute('data-schola-card-command')){
+        delete host.dataset.scholaCardCommand;if(gleam?.host===host&&gleam.card)removeGleam();
+      }
     }
   }
   function loadEngine(){
@@ -854,6 +891,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     // Introducing a positioning context must not move any authored
     // absolute descendant. If uncertain, keep the static material.
     if(css.position==='static'&&[...host.querySelectorAll('*')].some(n=>['absolute','fixed','sticky'].includes(getComputedStyle(n).position)))return false;
+    if(gleam?.host===host)removeGleam();
     const clip=doc.createElement('span'),ring=doc.createElement('span');
     clip.dataset.scholaCardArrivalClip='';clip.setAttribute('aria-hidden','true');clip.setAttribute('data-glass-skip','');clip.inert=true;
     ring.dataset.scholaCardArrivalRing='';clip.append(ring);
@@ -978,6 +1016,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     }
   }
   function interruptMotion(event){
+    if(gleam?.card&&typing())removeGleam();
     for(const [host,item] of cardArrivals)if(host.contains(event.target)||item.study&&typing())clearCardArrival(host);
     if(reportRim&&reportDialog?.contains(event.target))clearReportRim();
     for(const node of [...animations.keys()])if(node.contains(event.target))cancelMotion(node);
@@ -1010,7 +1049,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   }
   function render(){
     frame=0;if(!active||disposed)return;
-    if(gleam?.field&&(!eligible()||motion.matches||gleam.host.matches(':disabled,[aria-disabled="true"]')||!visibleRect(gleam.host)||theme!==root.dataset.theme))removeGleam();
+    if(gleam&&(gleam.field||gleam.card)&&(!eligible()||motion.matches||gleam.host.matches(':disabled,[aria-disabled="true"]')||!visibleRect(gleam.host)||theme!==root.dataset.theme||gleam.card&&(!allowsCardLight(moduleId,gleam.host,marked.get(gleam.host))||gleam.host.dataset.scholaOpticsReady||typing()||cardArrivals.has(gleam.host))))removeGleam();
     if(popupRim&&(!popupRim.details.open||!visibleRect(popupRim.panel)||popupRim.clip.parentNode!==popupRim.panel))clearPopup();
     const rescan=dirty;
     if(dirty){dirty=false;refresh();scanFaces=true;}
@@ -1119,9 +1158,9 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   window.addEventListener('storage',event=>{if(event.key===STYLE_KEY)sync();},{signal});
   window.addEventListener('pageshow',sync,{signal});
   window.addEventListener('pagehide',()=>{reportIntent=false;clearReportRim();stopAnimations();stopOptics();clearFinishes();stopSweep();},{signal});
-  window.addEventListener('resize',()=>{clearCardArrivals();cancelPopup();reportIntent=false;clearReportRim();if(gleam?.field)removeGleam();for(const [host,item] of finishes)cancelFinishSlide(host,item);schedule(false);},{signal,passive:true});
-  doc.addEventListener('scroll',()=>{clearCardArrivals();clearPopup();if(gleam?.field)removeGleam();},{capture:true,passive:true,signal});
-  for(const type of ['wheel','touchmove'])doc.addEventListener(type,cancelPopup,{capture:true,passive:true,signal});
+  window.addEventListener('resize',()=>{clearCardArrivals();cancelPopup();reportIntent=false;clearReportRim();if(gleam?.field||gleam?.card)removeGleam();for(const [host,item] of finishes)cancelFinishSlide(host,item);schedule(false);},{signal,passive:true});
+  doc.addEventListener('scroll',()=>{clearCardArrivals();clearPopup();if(gleam?.field||gleam?.card)removeGleam();},{capture:true,passive:true,signal});
+  for(const type of ['wheel','touchmove'])doc.addEventListener(type,()=>{cancelPopup();if(gleam?.card)removeGleam();},{capture:true,passive:true,signal});
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)cancelPopup();schedule(false);},{signal});
   apply();
   return {dispose(){disposed=true;controller.abort();if(frame)cancelAnimationFrame(frame);clear();session?.dispose();delete root.dataset.moduleStyle;delete root.dataset.moduleStyleChoice;delete root.dataset.moduleOptics;delete root.dataset.moduleMotionReady;}};

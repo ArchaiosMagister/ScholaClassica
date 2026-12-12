@@ -110,6 +110,45 @@ try{
    await verify(routes[0]);
    assert.deepEqual(await navState(),originalNav,name+' navigation ink/fill');
    assert.equal(await page.locator('.home-choice[data-schola-module-glass="card"]').count(),2);
+   const auditCardLight=async(card,label)=>{
+     await card.scrollIntoViewIfNeeded();
+     await page.mouse.move(1,1);
+     await page.waitForFunction(()=>!document.querySelector('[data-schola-card-arrival-clip]'));
+     const state=()=>card.evaluate(n=>{
+       const r=n.getBoundingClientRect(),t=n.querySelector('strong,.home-choice-title').getBoundingClientRect(),s=getComputedStyle(n);
+       return {rect:[r.x,r.y,r.width,r.height],label:[t.x-r.x,t.y-r.y,t.width,t.height],light:[parseFloat(n.style.getPropertyValue('--schola-card-light-x')),parseFloat(n.style.getPropertyValue('--schola-card-light-y'))],transform:s.transform,scale:s.scale,opacity:s.opacity,shadow:s.boxShadow,marked:n.hasAttribute('data-schola-card-command'),glint:n.hasAttribute('data-schola-card-glint')};
+     });
+     const before=await state(),[x,y,w,h]=before.rect;
+     assert.ok(before.marked&&!before.glint&&w>40&&h>40,JSON.stringify(before));
+     await page.mouse.move(x+8,y+8);
+     await card.evaluate(n=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
+     await page.waitForFunction(()=>document.querySelector('[data-schola-card-glint]')&&parseFloat(document.querySelector('[data-schola-card-glint]').style.getPropertyValue('--schola-card-light-x'))>2);
+     const settledLight=()=>page.waitForFunction(()=>{
+       const n=document.querySelector('[data-schola-card-glint]');
+       if(!n)return false;
+       const first=getComputedStyle(n).boxShadow.replace(/^rgba?\([^)]*\)\s*/,'').replace(/\s*rgba?\([^)]*\)/g,'').split(',')[0];
+       const v=[...first.matchAll(/(-?\d+(?:\.\d+)?)px/g)].map(m=>Number(m[1]));
+       return v.length>=4&&Math.abs(v[0]-parseFloat(n.style.getPropertyValue('--schola-card-light-x')))<.35&&Math.abs(v[1]-parseFloat(n.style.getPropertyValue('--schola-card-light-y')))<.35;
+     });
+     await settledLight();
+     const left=await state();
+     await page.mouse.move(x+w-8,y+h-8);
+     await page.waitForFunction(()=>document.querySelector('[data-schola-card-glint]')&&parseFloat(document.querySelector('[data-schola-card-glint]').style.getPropertyValue('--schola-card-light-x'))<-2);
+     await settledLight();
+     const right=await state();
+     assert.notEqual(left.shadow,right.shadow,'Painted reflections must follow both corners');
+     if(screenshots)await page.screenshot({path:'glass-module-screenshots/'+name+'-'+label+'-card-light.png',animations:'disabled'});
+     assert.ok(left.glint&&right.glint&&left.light[0]>2&&right.light[0]<-2&&left.light[1]>1&&right.light[1]<-1,JSON.stringify({left,right}));
+     for(const current of [left,right]){
+       assert.equal(current.transform,'none');assert.equal(current.scale,'none');assert.equal(current.opacity,before.opacity);
+       assert.ok(current.shadow.includes('inset'));
+       for(const key of ['rect','label'])assert.ok(current[key].every((v,i)=>Math.abs(v-before[key][i])<.75),key+' '+JSON.stringify({current,before}));
+     }
+     await page.mouse.move(1,1);
+     await page.waitForFunction(()=>!document.querySelector('[data-schola-card-glint]'));
+     assert.ok((await state()).light.every(Number.isNaN));
+   };
+   await auditCardLight(page.locator('a.home-choice').first(),'etymologicon');
    if(name==='chromium'){
      await page.waitForFunction(()=>document.documentElement.dataset.moduleOptics==='webgl',null,{timeout:15000});
      await page.waitForFunction(()=>[...document.querySelectorAll('[data-schola-optics-canvas]')].some(c=>{
@@ -250,6 +289,44 @@ try{
    await page.goto(base+'apps/modificacion-preverbial/estudio.html');
    await verify('modificacion-preverbial/estudio.html');
    await checkTheme('modificacion-preverbial/estudio.html');
+   {
+     // The link was deliberately removed from the optical allowlist after
+     // a rasterized-ink regression. Audit real directional light without
+     // adding a surface, changing the link or navigating away.
+     const command=page.locator('.preverbial-modes>a:not([aria-current])');
+     await command.scrollIntoViewIfNeeded();await page.mouse.move(1,1);
+     await page.waitForFunction(()=>!document.querySelector('[data-schola-card-glint]'));
+     const inspect=()=>command.evaluate(n=>{const r=n.getBoundingClientRect(),s=getComputedStyle(n),range=document.createRange();range.selectNodeContents(n);const q=range.getBoundingClientRect();return {geometry:[r.x,r.y,r.width,r.height],label:[q.x-r.x,q.y-r.y,q.width,q.height],ink:s.color,fill:s.backgroundColor,href:n.getAttribute('href'),shadow:s.boxShadow,kind:n.dataset.scholaModuleGlass,marked:n.hasAttribute('data-schola-card-command'),optics:n.hasAttribute('data-schola-optics-host')||!!n.querySelector('[data-schola-optics-canvas]')};});
+     const first=await inspect();assert.equal(first.kind,'button');assert.equal(first.marked,true);assert.equal(first.optics,false);
+     const pointer=(type,side,pointerType='mouse')=>command.evaluate((n,{type,side,pointerType})=>{
+       const r=n.getBoundingClientRect(),ratio=side==='left'?.1:.9;
+       n.dispatchEvent(new PointerEvent(type,{bubbles:true,isPrimary:true,pointerType,pointerId:19,button:0,clientX:r.left+r.width*ratio,clientY:r.top+r.height*ratio}));
+     },{type,side,pointerType});
+     const settled=sign=>page.waitForFunction(sign=>{
+       const n=document.querySelector('.preverbial-modes>a:not([aria-current])');if(!n?.hasAttribute('data-schola-card-glint'))return false;
+       const s=getComputedStyle(n).boxShadow.replace(/^rgba?\([^)]*\)\s*/,'').replace(/\s*rgba?\([^)]*\)/g,'').split(',')[0];
+       const v=[...s.matchAll(/(-?\d+(?:\.\d+)?)px/g)].map(m=>Number(m[1]));
+       const x=parseFloat(n.style.getPropertyValue('--schola-card-light-x')),y=parseFloat(n.style.getPropertyValue('--schola-card-light-y'));
+       return x*sign>3&&y*sign>2&&v.length>=4&&Math.abs(v[0]-x)<.35&&Math.abs(v[1]-y)<.35;
+     },sign);
+     await pointer('pointermove','left');await settled(1);
+     const left=await inspect();assert.notEqual(left.shadow,first.shadow);
+     await pointer('pointermove','right');await settled(-1);
+     const right=await inspect();assert.notEqual(right.shadow,left.shadow);
+     for(const actual of [left,right]){
+       for(const key of ['geometry','label'])assert.ok(actual[key].every((v,i)=>Math.abs(v-first[key][i])<.75),JSON.stringify({actual,first,key}));
+       for(const key of ['ink','fill','href','kind','marked','optics'])assert.equal(actual[key],first[key]);
+     }
+     if(screenshots)await page.screenshot({path:'glass-module-screenshots/'+name+'-preverbial-command-rim.png',animations:'disabled'});
+     await pointer('pointerout','right');
+     await page.waitForFunction(()=>!document.querySelector('[data-schola-card-glint]'));
+     await pointer('pointerdown','left','touch');
+     await page.waitForFunction(()=>document.querySelector('.preverbial-modes>a:not([aria-current])').hasAttribute('data-schola-card-glint'));
+     await pointer('pointercancel','left','touch');
+     await page.waitForFunction(()=>!document.querySelector('[data-schola-card-glint]'));
+     assert.equal(await command.getAttribute('href'),first.href);
+     assert.equal(await command.locator('[data-schola-optics-canvas]').count(),0);
+   }
    // Exercise the real native actions, not a mock flip or a replacement button.
    await page.setViewportSize({width:834,height:1194});
    const recordMotion=async()=>{
@@ -519,7 +596,27 @@ try{
    await page.waitForFunction(()=>document.querySelector('#report-dialog').open);
    assert.equal(await page.locator('[data-schola-dialog-clip]').count(),0);
    await page.keyboard.press('Escape');
+   await page.emulateMedia({reducedMotion:'no-preference'});
+   await page.goto(base+'apps/evolucion-fonetica/index.html');
+   await verify('Evolutio: contorno de consulta');
+   await page.locator('#nav-study').click();
+   await page.waitForFunction(()=>document.querySelector('.study-word-button[data-schola-card-command]'));
+   const wordButton=page.locator('.study-word-button').first();
+   await auditCardLight(wordButton,'evolucion-fonetica');
+   const wordId=await wordButton.getAttribute('data-study-word');
+   await wordButton.focus();
+   await wordButton.press('Enter');
+   await page.waitForFunction(()=>document.querySelector('.study-word-card')&&document.querySelector('.study-detail-nav'));
+   assert.ok(wordId);assert.equal(await page.locator('.study-word-card[data-schola-card-command]').count(),0);
+   assert.equal(await page.locator('[data-schola-card-glint]').count(),0);
+   await page.locator('[data-study-back]').first().click();
+   await page.waitForFunction(()=>document.querySelector('.study-word-button[data-schola-card-command]'));
+   await page.emulateMedia({reducedMotion:'reduce'});
+   await wordButton.scrollIntoViewIfNeeded();
+   await wordButton.hover();
+   assert.equal(await page.locator('[data-schola-card-glint]').count(),0);
    await picker.selectOption('classic');
+   await page.waitForFunction(()=>!document.querySelector('[data-schola-card-command],[data-schola-card-glint]'));
    await page.goto(base,{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>document.documentElement.dataset.portalStyleChoice==='classic');
    assert.deepEqual(errors,[]);
