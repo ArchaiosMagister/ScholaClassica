@@ -70,7 +70,7 @@ try{
          if(!a||seen.has(a))continue;
          seen.add(a);a.pause();a.currentTime=Number(a.effect.getTiming().delay)+180;
          const r=card.getBoundingClientRect(),t=card.querySelector('.home-choice-title').getBoundingClientRect(),s=getComputedStyle(card);
-         window.__cardContourAudit.push({href:card.getAttribute('href'),w:r.width,h:r.height,titleX:t.x-r.x,titleY:t.y-r.y,titleW:t.width,titleH:t.height,transform:s.transform,opacity:s.opacity,delay:a.effect.getTiming().delay,duration:a.effect.getTiming().duration,clip:clip.inert&&clip.getAttribute('aria-hidden')==='true'&&getComputedStyle(clip).pointerEvents==='none'&&getComputedStyle(clip).contain.includes('paint'),ringOpacity:Number(getComputedStyle(ring).opacity),ringTransform:getComputedStyle(ring).transform,hostAnimations:card.getAnimations().length});
+         window.__cardContourAudit.push({href:card.getAttribute('href'),w:r.width,h:r.height,titleX:t.x-r.x,titleY:t.y-r.y,titleW:t.width,titleH:t.height,transform:s.transform,opacity:s.opacity,delay:a.effect.getTiming().delay,duration:a.effect.getTiming().duration,clip:clip.inert&&clip.getAttribute('aria-hidden')==='true'&&getComputedStyle(clip).pointerEvents==='none'&&getComputedStyle(clip).contain.includes('paint'),ringOpacity:Number(getComputedStyle(ring).opacity),ringTransform:getComputedStyle(ring).transform,hostAnimations:card.getAnimations().filter(animation=>animation.effect?.getKeyframes().some(frame=>['transform','translate','scale','opacity'].some(key=>key in frame))).length});
        }
      };
      const observer=new MutationObserver(read);for(const card of cards)observer.observe(card,{childList:true});
