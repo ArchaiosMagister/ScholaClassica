@@ -110,6 +110,34 @@ try{
    await verify(routes[0]);
    assert.deepEqual(await navState(),originalNav,name+' navigation ink/fill');
    assert.equal(await page.locator('.home-choice[data-schola-module-glass="card"]').count(),2);
+   const auditCardLight=async(card)=>{
+     await card.scrollIntoViewIfNeeded();
+     await page.mouse.move(1,1);
+     await page.waitForFunction(()=>!document.querySelector('[data-schola-card-arrival-clip]'));
+     const state=()=>card.evaluate(n=>{
+       const r=n.getBoundingClientRect(),t=n.querySelector('strong,.home-choice-title').getBoundingClientRect(),s=getComputedStyle(n);
+       return {rect:[r.x,r.y,r.width,r.height],label:[t.x-r.x,t.y-r.y,t.width,t.height],light:[parseFloat(n.style.getPropertyValue('--schola-card-light-x')),parseFloat(n.style.getPropertyValue('--schola-card-light-y'))],transform:s.transform,scale:s.scale,opacity:s.opacity,shadow:s.boxShadow,marked:n.hasAttribute('data-schola-card-command'),glint:n.hasAttribute('data-schola-card-glint')};
+     });
+     const before=await state(),[x,y,w,h]=before.rect;
+     assert.ok(before.marked&&!before.glint&&w>40&&h>40,JSON.stringify(before));
+     await page.mouse.move(x+8,y+8);
+     await card.evaluate(n=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
+     await page.waitForFunction(()=>document.querySelector('[data-schola-card-glint]')&&parseFloat(document.querySelector('[data-schola-card-glint]').style.getPropertyValue('--schola-card-light-x'))>2);
+     const left=await state();
+     await page.mouse.move(x+w-8,y+h-8);
+     await page.waitForFunction(()=>document.querySelector('[data-schola-card-glint]')&&parseFloat(document.querySelector('[data-schola-card-glint]').style.getPropertyValue('--schola-card-light-x'))<-2);
+     const right=await state();
+     assert.ok(left.glint&&right.glint&&left.light[0]>2&&right.light[0]<-2&&left.light[1]>1&&right.light[1]<-1,JSON.stringify({left,right}));
+     for(const current of [left,right]){
+       assert.equal(current.transform,'none');assert.equal(current.scale,'none');assert.equal(current.opacity,before.opacity);
+       assert.ok(current.shadow.includes('inset'));
+       for(const key of ['rect','label'])assert.ok(current[key].every((v,i)=>Math.abs(v-before[key][i])<.75),key+' '+JSON.stringify({current,before}));
+     }
+     await page.mouse.move(1,1);
+     await page.waitForFunction(()=>!document.querySelector('[data-schola-card-glint]'));
+     assert.ok((await state()).light.every(Number.isNaN));
+   };
+   await auditCardLight(page.locator('a.home-choice').first());
    if(name==='chromium'){
      await page.waitForFunction(()=>document.documentElement.dataset.moduleOptics==='webgl',null,{timeout:15000});
      await page.waitForFunction(()=>[...document.querySelectorAll('[data-schola-optics-canvas]')].some(c=>{
@@ -519,7 +547,27 @@ try{
    await page.waitForFunction(()=>document.querySelector('#report-dialog').open);
    assert.equal(await page.locator('[data-schola-dialog-clip]').count(),0);
    await page.keyboard.press('Escape');
+   await page.emulateMedia({reducedMotion:'no-preference'});
+   await page.goto(base+'apps/evolucion-fonetica/index.html');
+   await verify('Evolutio: contorno de consulta');
+   await page.locator('#nav-study').click();
+   await page.waitForFunction(()=>document.querySelector('.study-word-button[data-schola-card-command]'));
+   const wordButton=page.locator('.study-word-button').first();
+   await auditCardLight(wordButton);
+   const wordId=await wordButton.getAttribute('data-study-word');
+   await wordButton.focus();
+   await wordButton.press('Enter');
+   await page.waitForFunction(()=>document.querySelector('.study-word-card')&&document.querySelector('.study-detail-nav'));
+   assert.ok(wordId);assert.equal(await page.locator('.study-word-card[data-schola-card-command]').count(),0);
+   assert.equal(await page.locator('[data-schola-card-glint]').count(),0);
+   await page.locator('[data-study-back]').first().click();
+   await page.waitForFunction(()=>document.querySelector('.study-word-button[data-schola-card-command]'));
+   await page.emulateMedia({reducedMotion:'reduce'});
+   await wordButton.scrollIntoViewIfNeeded();
+   await wordButton.hover();
+   assert.equal(await page.locator('[data-schola-card-glint]').count(),0);
    await picker.selectOption('classic');
+   await page.waitForFunction(()=>!document.querySelector('[data-schola-card-command],[data-schola-card-glint]'));
    await page.goto(base,{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>document.documentElement.dataset.portalStyleChoice==='classic');
    assert.deepEqual(errors,[]);
