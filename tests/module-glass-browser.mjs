@@ -520,8 +520,22 @@ try{
    assert.equal(before.id,'study-tab');assert.equal(before.hit,'none');
    assert.ok(Math.abs(before.x-before.actualX)<1&&Math.abs(before.y-before.actualY)<1&&Math.abs(before.w-before.actualWidth)<1,name);
    assert.notEqual(before.fill,'rgba(0, 0, 0, 0)');
+   await page.evaluate(()=>{
+     const group=document.querySelector('.mode-nav'),ring=group.querySelector('[data-schola-rim-ring]');
+     const box=node=>{const r=node.getBoundingClientRect(),g=group.getBoundingClientRect();return [r.left-g.left,r.top-g.top,r.width,r.height];};
+     const seen=new WeakSet();window.__rimAudit={initial:box(ring),samples:[]};
+     const observer=new MutationObserver(()=>{
+       const ring=group.querySelector('[data-schola-rim-ring]'),a=ring?.getAnimations()[0];
+       if(!a||seen.has(a)||window.__rimAudit.samples.length>=2)return;
+       const selected=group.querySelector('button[aria-pressed="true"]');
+       seen.add(a);a.pause();a.currentTime=window.__rimAudit.samples.length===0?110:0;
+       window.__rimAudit.samples.push({actual:box(ring),target:box(selected),id:selected.id,duration:a.effect.getTiming().duration,inert:ring.parentNode.inert,pointer:getComputedStyle(ring).pointerEvents});
+     });
+     observer.observe(group,{attributes:true,attributeFilter:['data-schola-module-rim-slide']});
+     window.__stopRimAudit=()=>observer.disconnect();
+   });
    await practice.click();
-   await page.waitForFunction(()=>document.querySelector('.mode-nav').hasAttribute('data-schola-module-rim-slide'));
+   await page.waitForFunction(()=>window.__rimAudit.samples.length===1);
    const after=await state();
    assert.equal(after.id,'practice-tab');assert.notEqual(after.x,before.x);
    assert.ok(Math.abs(after.x-after.actualX)<1&&Math.abs(after.w-after.actualWidth)<1,name);
@@ -529,6 +543,23 @@ try{
    // The native button remains clickable while its outline is travelling.
    await study.click();
    assert.equal(await study.getAttribute('aria-pressed'),'true');
+   await page.waitForFunction(()=>window.__rimAudit.samples.length===2);
+   const continuity=await page.evaluate(()=>window.__rimAudit),[first,second]=continuity.samples;
+   const difference=(a,b)=>Math.max(...a.map((v,i)=>Math.abs(v-b[i])));
+   assert.equal(first.id,'practice-tab');assert.equal(second.id,'study-tab');
+   assert.equal(first.duration,440);assert.equal(second.duration,440);
+   assert.ok(first.inert&&second.inert&&first.pointer==='none'&&second.pointer==='none',name);
+   assert.ok(difference(first.actual,continuity.initial)>1&&difference(first.actual,first.target)>1,JSON.stringify(continuity));
+   assert.ok(difference(first.actual,second.actual)<1.5,name+' discontinuidad del contorno '+JSON.stringify(continuity));
+   await page.evaluate(()=>{
+     window.__stopRimAudit();delete window.__stopRimAudit;delete window.__rimAudit;
+     document.querySelector('.mode-nav [data-schola-rim-ring]').getAnimations()[0]?.play();
+   });
+   await page.waitForFunction(()=>!document.querySelector('.mode-nav[data-schola-module-rim-slide]'));
+   await page.waitForFunction(()=>{
+     const group=document.querySelector('.mode-nav'),ring=group.querySelector('[data-schola-rim-ring]'),button=group.querySelector('#study-tab'),r=ring.getBoundingClientRect(),b=button.getBoundingClientRect();
+     return Math.abs(r.x-b.x)<1&&Math.abs(r.y-b.y)<1&&Math.abs(r.width-b.width)<1&&Math.abs(r.height-b.height)<1;
+   });
    // Rebuild the native group's children without replacing the container.
    // The adapter must restore its single inert contour without touching the controls.
    await group.evaluate(node=>node.replaceChildren(...node.querySelectorAll('button')));
@@ -683,7 +714,7 @@ try{
    assert.ok(await page.locator('[data-schola-module-finish]').count()<=24);
    await page.emulateMedia({reducedMotion:'reduce'});
    await practice.click();
-   await page.waitForFunction(()=>document.querySelector('#practice-tab').getAttribute('aria-pressed')==='true'&&getComputedStyle(document.querySelector('.mode-nav > [data-schola-rim-clip] > [data-schola-rim-ring]')).transitionDuration==='0s');
+   await page.waitForFunction(()=>document.querySelector('#practice-tab').getAttribute('aria-pressed')==='true'&&!document.querySelector('.mode-nav [data-schola-rim-ring]').getAnimations().length&&getComputedStyle(document.querySelector('.mode-nav > [data-schola-rim-clip] > [data-schola-rim-ring]')).transform==='none');
    await page.locator('#schola-module-style').selectOption('classic');
    await page.waitForFunction(()=>!document.querySelector('[data-schola-module-rim],[data-schola-rim-clip],[data-schola-module-finish],[data-schola-module-gleam],[data-schola-module-ui],[data-schola-local-sweep]'));
    assert.deepEqual(errors,[]);

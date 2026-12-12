@@ -258,6 +258,13 @@ export function localSelectionBox(group,button,{clientLeft=0,clientTop=0,scrollL
   const box={x:button.left-group.left-clientLeft+scrollLeft,y:button.top-group.top-clientTop+scrollTop,w:button.width,h:button.height};
   return Object.values(box).every(Number.isFinite)&&box.w>=2&&box.h>=2?box:null;
 }
+// Measure only the inert ring, never the text or data of the control.
+export const SELECTION_MS=440;
+export function selectionTransform(from,to){
+  if(![from,to].every(b=>b&&[b.x,b.y,b.w,b.h].every(Number.isFinite)&&b.w>=2&&b.h>=2))return null;
+  const x=from.x-to.x,y=from.y-to.y,sx=from.w/to.w,sy=from.h/to.h;
+  return [x,y,sx,sy].every(Number.isFinite)?'translate('+x+'px,'+y+'px) scale('+sx+','+sy+')':null;
+}
 // Press spring applied to the native checkbox/radio glyph only. No
 // replacement widget, click redirection, delayed state or answer access.
 export function checkFrames(step,spring,count=26){
@@ -484,12 +491,16 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     if(event.type==='pointerup'&&event.pointerType==='mouse')return;
     removeGleam();
   }
+  function cancelFinishSlide(host,item){
+    item.animation?.cancel();item.animation=null;delete host.dataset.scholaModuleRimSlide;
+  }
   function removeFinish(host){
     if(gleam?.host===host)removeGleam();
     if(plainFinishes.delete(host))delete host.dataset.scholaModuleFinish;
     const item=finishes.get(host);
     if(item){
       finishResize?.unobserve(host);finishResize?.unobserve(item.selected);
+      cancelFinishSlide(host,item);
       item.clip.remove();restoreVars(host,item.vars);delete host.dataset.scholaModuleRim;
       delete host.dataset.scholaModuleRimSlide;delete host.dataset.scholaModuleRimStatic;
       finishes.delete(host);
@@ -524,7 +535,8 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     finishViewport=viewport;
     for(const [host,kind] of marked){
       if(groups.length>=MAX_FINISH_GROUPS)break;
-      if(kind!=='filters'||!visibleRect(host))continue;
+      const groupRect=kind==='filters'?visibleRect(host):null;
+      if(!groupRect)continue;
       const selected=selectedFilter(host);
       if(!selected||!visibleRect(selected)||host.querySelector(INPUTS))continue;
       const flow=getComputedStyle(host);
@@ -539,7 +551,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
         // A real, inert ring has a measurable containing block in both engines.
         // Avoid WebKit's pseudo-element 3D compositing on narrow wrapped tabs.
         const ring=doc.createElement('span');ring.dataset.scholaRimRing='';clip.append(ring);
-        const item={selected,vars:rememberVars(host,FINISH_VARS),box:null,theme:root.dataset.theme,clip};
+        const item={selected,vars:rememberVars(host,FINISH_VARS),box:null,theme:root.dataset.theme,clip,ring,animation:null,groupWidth:groupRect.width,groupHeight:groupRect.height};
         finishes.set(host,item);
         if(css.position==='static')host.dataset.scholaModuleRimStatic='';
         host.dataset.scholaModuleRim='';host.append(clip);
@@ -548,26 +560,40 @@ export function mountModuleGlass({doc=document,moduleId}={}){
       const item=finishes.get(host);
       // A native group may keep its container but replace the children.
       // Restore only the inert decoration, never the application's controls.
-      if(item.clip.parentElement!==host){delete host.dataset.scholaModuleRimSlide;host.append(item.clip);}
-      const box=localSelectionBox(item.clip.getBoundingClientRect(),selected.getBoundingClientRect(),item.clip);
+      if(item.clip.parentElement!==host){cancelFinishSlide(host,item);item.box=null;host.append(item.clip);}
+      const clipRect=item.clip.getBoundingClientRect();
+      const box=localSelectionBox(clipRect,selected.getBoundingClientRect(),item.clip);
       if(!box){removeFinish(host);continue;}
       groups.push(host);
       const switched=item.selected!==selected;
       if(switched){finishResize?.unobserve(item.selected);item.selected=selected;finishResize?.observe(selected);}
       const changed=!item.box||Object.keys(box).some(key=>Math.abs(box[key]-item.box[key])>.25);
-      if(changed||resized){
-        // Snap on viewport changes, animate only an actual native selection.
-        if(!resized&&switched&&item.box&&!motion.matches&&item.theme===root.dataset.theme)host.dataset.scholaModuleRimSlide='';
-        else delete host.dataset.scholaModuleRimSlide;
+      const layoutChanged=resized||Math.abs(item.groupWidth-groupRect.width)>1||Math.abs(item.groupHeight-groupRect.height)>1;
+      const paletteChanged=item.theme!==root.dataset.theme;
+      if(changed||switched||layoutChanged||paletteChanged||motion.matches&&item.animation){
+        // Snap when a group wraps or resizes. During another genuine
+        // selection, sample the painted contour before cancelling it.
+        const move=!layoutChanged&&!paletteChanged&&switched&&item.box&&!motion.matches&&engineModule&&item.ring.animate;
+        let from=move?item.box:null;
+        if(move&&item.animation&&item.ring.isConnected&&item.ring.parentNode===item.clip){
+          from=localSelectionBox(clipRect,item.ring.getBoundingClientRect(),item.clip)||from;
+        }
+        const start=selectionTransform(from,box);
+        cancelFinishSlide(host,item);
         for(const [index,key] of ['x','y','w','h'].entries())host.style.setProperty(FINISH_VARS[index],box[key].toFixed(2)+'px');
         item.box=box;
-      }
-      if(engineModule&&!host.style.getPropertyValue(FINISH_VARS[4])){
-        const curve=selectionEasing(engineModule.stepSpring,engineModule.SPRINGS.slide);
-        if(CSS.supports('transition-timing-function',curve))host.style.setProperty(FINISH_VARS[4],curve);
+        if(start&&Object.keys(box).some(key=>Math.abs(from[key]-box[key])>.25)){
+          const curve=selectionEasing(engineModule.stepSpring,engineModule.SPRINGS.slide);
+          const easing=CSS.supports('animation-timing-function',curve)?curve:'cubic-bezier(.2,.8,.2,1)';
+          try{
+            const animation=item.ring.animate([{transform:start},{transform:'none'}],{duration:SELECTION_MS,easing});
+            item.animation=animation;host.dataset.scholaModuleRimSlide='';
+            animation.finished.catch(()=>{}).finally(()=>{if(item.animation===animation){item.animation=null;delete host.dataset.scholaModuleRimSlide;}});
+          }catch{}
+        }
       }
       host.style.setProperty(FINISH_VARS[5],getComputedStyle(selected).borderTopLeftRadius);
-      item.theme=root.dataset.theme;
+      item.theme=root.dataset.theme;item.groupWidth=groupRect.width;item.groupHeight=groupRect.height;
       host.dataset.scholaModuleRim='';
     }
     for(const host of [...finishes.keys()])if(!groups.includes(host))removeFinish(host);
@@ -1007,7 +1033,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   window.addEventListener('storage',event=>{if(event.key===STYLE_KEY)sync();},{signal});
   window.addEventListener('pageshow',sync,{signal});
   window.addEventListener('pagehide',()=>{reportIntent=false;clearReportRim();stopAnimations();stopOptics();clearFinishes();stopSweep();},{signal});
-  window.addEventListener('resize',()=>{cancelPopup();reportIntent=false;clearReportRim();if(gleam?.field)removeGleam();for(const host of finishes.keys())delete host.dataset.scholaModuleRimSlide;schedule(false);},{signal,passive:true});
+  window.addEventListener('resize',()=>{cancelPopup();reportIntent=false;clearReportRim();if(gleam?.field)removeGleam();for(const [host,item] of finishes)cancelFinishSlide(host,item);schedule(false);},{signal,passive:true});
   doc.addEventListener('scroll',()=>{clearPopup();if(gleam?.field)removeGleam();},{capture:true,passive:true,signal});
   for(const type of ['wheel','touchmove'])doc.addEventListener(type,cancelPopup,{capture:true,passive:true,signal});
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)cancelPopup();schedule(false);},{signal});
