@@ -95,6 +95,24 @@
      --schola-card-light:inset var(--schola-card-light-x,0px) var(--schola-card-light-y,0px) 9px -2px rgb(255 255 255 / .95);
    }
  }
+ /* Fixed selector commands keep their normal selected fill and shallow
+    shadow. Do not layer a CSS reflection on a ready group or its moving rim. */
+ @media(prefers-reduced-motion:no-preference){
+   html[data-module-style="glass"] [data-schola-module-glass="button"][data-schola-selector-command]:not([data-schola-optics-ready],[data-schola-optics-ready] *){
+     --schola-selector-light:inset 0 0 7px -3px rgb(255 255 255 / 0);
+     box-shadow:var(--schola-selector-light),inset 0 1px 0 rgb(255 255 255 / .42),0 3px 11px rgb(25 43 48 / .13);
+     transition:box-shadow 210ms cubic-bezier(.2,.8,.2,1),translate .34s var(--schola-ui-spring,cubic-bezier(.2,.9,.3,1.15)),scale .34s var(--schola-ui-spring,cubic-bezier(.2,.9,.3,1.15));
+   }
+   html[data-theme="oled"][data-module-style="glass"] [data-schola-module-glass="button"][data-schola-selector-command]:not([data-schola-optics-ready],[data-schola-optics-ready] *){
+     box-shadow:var(--schola-selector-light),inset 0 1px 0 rgb(255 255 255 / .19),0 1px 8px rgb(0 0 0 / .2);
+   }
+   html[data-module-style="glass"] [data-schola-selector-command][data-schola-card-glint]:not([data-schola-optics-ready],[data-schola-optics-ready] *,[data-schola-module-rim-slide] *,:disabled,[aria-disabled="true"]){
+     --schola-selector-light:inset var(--schola-card-light-x,0px) var(--schola-card-light-y,0px) 7px -3px rgb(255 255 255 / .95);
+   }
+   html:is([data-theme="dark"],[data-theme="oled"])[data-module-style="glass"] [data-schola-selector-command][data-schola-card-glint]:not([data-schola-optics-ready],[data-schola-optics-ready] *,[data-schola-module-rim-slide] *,:disabled,[aria-disabled="true"]){
+     --schola-selector-light:inset var(--schola-card-light-x,0px) var(--schola-card-light-y,0px) 7px -3px rgb(193 223 239 / .7);
+   }
+ }
  /* A low-cost Fresnel-like finish: original backgrounds remain intact.
     The moving sheen is available without WebGL and has no separate hit area. */
  html[data-module-style="glass"] [data-schola-module-finish]:not([data-schola-optics-ready]){
