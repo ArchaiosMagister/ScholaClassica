@@ -76,6 +76,21 @@
      background-image:radial-gradient(ellipse at var(--schola-gleam-x,50%) var(--schola-gleam-y,25%),rgb(255 255 255 / .14),transparent 72%),linear-gradient(160deg,rgb(255 255 255 / .10),transparent 45%,rgb(255 255 255 / .06));
    }
  }
+ /* A navigation card's spring enters only on a clipped, luminous rim.
+    Native labels and the link's hit area never take this transform. */
+ html[data-module-style="glass"] [data-schola-card-arrival-static]{position:relative}
+ html[data-module-style="glass"] [data-schola-card-arrival-clip]{
+   position:absolute;display:block;inset:0;min-width:0;min-height:0;
+   border-radius:inherit;overflow:hidden;overflow:clip;contain:paint;pointer-events:none;z-index:2;
+ }
+ html[data-module-style="glass"] [data-schola-card-arrival-ring]{
+   display:block;position:absolute;inset:1px;box-sizing:border-box;border-radius:inherit;
+   border:2px solid rgb(255 255 255 / .8);box-shadow:inset 0 0 0 1px rgb(75 119 146 / .34),inset 0 1px 5px rgb(255 255 255 / .48);
+   transform-origin:center;opacity:0;pointer-events:none;
+ }
+ html:is([data-theme="dark"],[data-theme="oled"])[data-module-style="glass"] [data-schola-card-arrival-ring]{
+   border-color:rgb(210 235 255 / .58);box-shadow:inset 0 0 0 1px rgb(170 206 222 / .24);
+ }
  /* Contour-only sliding lens when GPU optics are absent. It keeps the
     selected button's original fill/ink and never intercepts an event. */
  html[data-module-style="glass"] [data-schola-module-rim-static]{position:relative}
@@ -285,7 +300,7 @@
    }
  }
  @media (prefers-reduced-motion:reduce),(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
-   [data-schola-optics-canvas],[data-schola-dialog-clip],[data-schola-popup-clip]{display:none!important}
+   [data-schola-optics-canvas],[data-schola-dialog-clip],[data-schola-popup-clip],[data-schola-card-arrival-clip]{display:none!important}
  }
  @media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
    html[data-module-style="glass"] [data-schola-module-glass]{box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
@@ -293,4 +308,4 @@
    html[data-module-style="glass"] [data-schola-rim-clip]{display:none!important}
  }
 }
-@media print{.schola-module-style,[data-schola-optics-canvas],[data-schola-rim-clip],[data-schola-dialog-clip],[data-schola-popup-clip]{display:none!important}}
+@media print{.schola-module-style,[data-schola-optics-canvas],[data-schola-rim-clip],[data-schola-dialog-clip],[data-schola-popup-clip],[data-schola-card-arrival-clip]{display:none!important}}
