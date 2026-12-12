@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {MODULE_GLASS_FILES,GLASS_MODULES} from '../scripts/build-module-glass.mjs';
-import {readStyle,wantsGlass,cardFrames,CARD_CONTOUR_LINKS,CARD_CONTOUR_MS,CARD_CONTOUR_STAGGER,cardContourFrames,faceFrames,accordionEasing,ACCORDION_SPRING,ACCORDION_MS,readOnlyAccordion,selectionEasing,localSelectionBox,SELECTION_MS,selectionTransform,checkFrames,SWITCH_TARGETS,SWITCH_SPRING,SWITCH_MS,switchCurve,fieldLightOffsets,parseComputedColor,contrastRatio,safeOpticalOpacity,allowsOpticalPull,CSS_ONLY_COMMANDS,TOAST_ARRIVE,DIALOG_ARRIVE,dialogRimFrames,popoverRimFrames,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
+import {readStyle,wantsGlass,cardFrames,CARD_CONTOUR_LINKS,CARD_CONTOUR_STUDY,isStudyContour,studyContourSafe,CARD_CONTOUR_MS,CARD_CONTOUR_STAGGER,cardContourFrames,faceFrames,accordionEasing,ACCORDION_SPRING,ACCORDION_MS,readOnlyAccordion,selectionEasing,localSelectionBox,SELECTION_MS,selectionTransform,checkFrames,SWITCH_TARGETS,SWITCH_SPRING,SWITCH_MS,switchCurve,fieldLightOffsets,parseComputedColor,contrastRatio,safeOpticalOpacity,allowsOpticalPull,CSS_ONLY_COMMANDS,TOAST_ARRIVE,DIALOG_ARRIVE,dialogRimFrames,popoverRimFrames,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
 import {stepSpring,SPRINGS,PULL,MORPH,rubberBand} from '../dist/apps/etymologicon/schola-glass/engine.js';
 import {glassCardMaterial,readCardCorners,createOpticalPull,createTouchTap,TOUCH_PULSE} from '../dist/apps/etymologicon/schola-glass/surface.js';
 const dist=resolve(import.meta.dirname,'../dist');
@@ -273,4 +273,26 @@ test('GlassCard: llegada elástica limitada al borde decorativo de enlaces públ
  assert.match(js,/startMotion\(ring,cardContourFrames/);
  assert.match(css,/\[data-schola-card-arrival-clip\]\{[^}]*contain:paint;pointer-events:none/);
  assert.match(css,/\[data-schola-card-arrival-ring\]\{[^}]*opacity:0;pointer-events:none/);
+});
+
+test('GlassCard: fichas de consulta explícitas y sin acceso a respuestas o marcas de estudio',()=>{
+ assert.deepEqual(Object.keys(CARD_CONTOUR_STUDY).sort(),['etymologicon','evolucion-fonetica','latinismos']);
+ const make=(moduleId,inputs=[],forbidden=false)=>{
+   const node={matches:s=>s===CARD_CONTOUR_STUDY[moduleId],querySelector:()=>forbidden?{}:null,querySelectorAll:s=>s==='input'?inputs:[]};
+   return node;
+ };
+ for(const id of Object.keys(CARD_CONTOUR_STUDY)){
+   assert.equal(isStudyContour(id,make(id)),true);
+   assert.equal(studyContourSafe(id,make(id)),true);
+   assert.equal(studyContourSafe(id,make(id,[],true)),false);
+ }
+ const latin=make('latinismos'),label={matches:s=>s==='label.check',parentElement:latin};
+ const checkbox={matches:s=>s==='input[type="checkbox"]',parentElement:label};
+ latin.querySelectorAll=()=>[checkbox];
+ assert.equal(studyContourSafe('latinismos',latin),true);
+ latin.querySelectorAll=()=>[checkbox,checkbox];
+ assert.equal(studyContourSafe('latinismos',latin),false);
+ assert.equal(studyContourSafe('etymologicon',make('etymologicon',[checkbox])),false);
+ assert.equal(isStudyContour('vocabulario',make('latinismos')),false);
+ assert.equal(isStudyContour('etymologicon',{matches:()=>false}),false);
 });

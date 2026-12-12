@@ -754,6 +754,66 @@ try{
    await page.waitForFunction(()=>document.querySelector('#practice-tab').getAttribute('aria-pressed')==='true'&&!document.querySelector('.mode-nav [data-schola-rim-ring]').getAnimations().length&&getComputedStyle(document.querySelector('.mode-nav > [data-schola-rim-clip] > [data-schola-rim-ring]')).transform==='none');
    await page.locator('#schola-module-style').selectOption('classic');
    await page.waitForFunction(()=>!document.querySelector('[data-schola-module-rim],[data-schola-rim-clip],[data-schola-module-finish],[data-schola-module-gleam],[data-schola-module-ui],[data-schola-local-sweep]'));
+   // Native Latinismos study cards have a real progress checkbox. The
+   // decorative entry must not move that control or read/change its value.
+   await page.emulateMedia({reducedMotion:'no-preference'});
+   await page.setViewportSize({width:834,height:1800});
+   await study.click();
+   await page.mouse.move(1,1);
+   await page.evaluate(()=>window.scrollTo(0,0));
+   await page.waitForFunction(()=>document.querySelector('#cards > article.entry > label.check > input'));
+   const cardGeometry=()=>page.locator('#cards > article.entry').evaluateAll(nodes=>nodes.map((n,index)=>{
+     const r=n.getBoundingClientRect(),h=n.querySelector('h2').getBoundingClientRect(),input=n.querySelector('label.check > input'),q=input.getBoundingClientRect(),css=getComputedStyle(n);
+     return {index,w:r.width,h:r.height,titleX:h.x-r.x,titleY:h.y-r.y,titleW:h.width,titleH:h.height,checkX:q.x-r.x,checkY:q.y-r.y,checkW:q.width,checkH:q.height,checked:input.checked,transform:css.transform,opacity:css.opacity};
+   }));
+   const originalStudy=await cardGeometry();
+   await page.evaluate(()=>{
+     const cards=document.querySelector('#cards'),seen=new WeakSet();window.__studyContours=[];
+     const read=()=>{
+       for(const ring of cards.querySelectorAll('[data-schola-card-arrival-ring]')){
+         const clip=ring.parentElement,card=clip.parentElement,a=ring.getAnimations()[0];
+         if(!a||seen.has(a))continue;
+         seen.add(a);a.pause();a.currentTime=Number(a.effect.getTiming().delay)+180;
+         const r=card.getBoundingClientRect(),h=card.querySelector('h2').getBoundingClientRect(),input=card.querySelector('label.check > input'),q=input.getBoundingClientRect(),css=getComputedStyle(card);
+         window.__studyContours.push({index:[...cards.querySelectorAll(':scope > article.entry')].indexOf(card),w:r.width,h:r.height,titleX:h.x-r.x,titleY:h.y-r.y,titleW:h.width,titleH:h.height,checkX:q.x-r.x,checkY:q.y-r.y,checkW:q.width,checkH:q.height,checked:input.checked,transform:css.transform,opacity:css.opacity,delay:a.effect.getTiming().delay,duration:a.effect.getTiming().duration,inert:clip.inert&&clip.getAttribute('aria-hidden')==='true'&&getComputedStyle(clip).pointerEvents==='none'&&getComputedStyle(clip).contain.includes('paint'),ringOpacity:Number(getComputedStyle(ring).opacity),ringTransform:getComputedStyle(ring).transform,hostAnimations:card.getAnimations().filter(animation=>animation.effect?.getKeyframes().some(frame=>['transform','translate','scale','opacity'].some(key=>key in frame))).length});
+       }
+     };
+     const observer=new MutationObserver(read);observer.observe(cards,{subtree:true,childList:true});
+     window.__stopStudyContours=()=>observer.disconnect();
+   });
+   await page.locator('#schola-module-style').selectOption('glass');
+   await page.waitForFunction(()=>window.__studyContours.length>=2);
+   const arrivals=await page.evaluate(()=>window.__studyContours);
+   assert.ok(arrivals.length<=3,name+' card budget');
+   assert.deepEqual(arrivals.map(x=>x.delay).sort((a,b)=>a-b),Array.from({length:arrivals.length},(_,i)=>55*i));
+   for(const arrival of arrivals){
+     const {delay,duration,inert,ringOpacity,ringTransform,hostAnimations,...geometry}=arrival,original=originalStudy[geometry.index];
+     assert.equal(duration,520);assert.ok(inert&&ringOpacity>.1&&ringTransform!=='none'&&hostAnimations===0,JSON.stringify(arrival));
+     assert.equal(geometry.checked,original.checked);assert.equal(geometry.transform,original.transform);assert.equal(geometry.opacity,original.opacity);
+     for(const key of ['w','h','titleX','titleY','titleW','titleH','checkX','checkY','checkW','checkH'])assert.ok(Math.abs(geometry[key]-original[key])<.75,key+' '+JSON.stringify({geometry,original}));
+   }
+   if(screenshots)await page.screenshot({path:'glass-module-screenshots/'+name+'-latinismos-study-contours.png',animations:'allow'});
+   // Focus on the actual native checkbox must cancel this card's rim,
+   // without toggling it. The next Space press must still toggle once.
+   const firstCard=page.locator('#cards > article.entry').nth(arrivals[0].index),progress=firstCard.locator('label.check > input');
+   await progress.focus();
+   await page.waitForFunction(index=>!document.querySelectorAll('#cards > article.entry')[index].querySelector('[data-schola-card-arrival-clip]'),arrivals[0].index);
+   assert.equal(await progress.isChecked(),arrivals[0].checked);assert.equal(await progress.evaluate(n=>n===document.activeElement),true);
+   await progress.press('Space');assert.equal(await progress.isChecked(),!arrivals[0].checked);
+   await progress.press('Space');assert.equal(await progress.isChecked(),arrivals[0].checked);
+   await page.evaluate(()=>{
+     window.__stopStudyContours();delete window.__stopStudyContours;delete window.__studyContours;
+     for(const ring of document.querySelectorAll('[data-schola-card-arrival-ring]'))ring.getAnimations()[0]?.play();
+   });
+   await page.waitForFunction(()=>!document.querySelector('[data-schola-card-arrival-clip]'));
+   // Search rebuilds the native cards. While typing, no entry springs
+   // or progress decorations may compete with the caret.
+   await search.focus();await search.fill('a');
+   await page.waitForFunction(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))));
+   assert.equal(await page.locator('#cards [data-schola-card-arrival-clip]').count(),0);
+   assert.equal(await search.inputValue(),'a');assert.equal(await search.evaluate(n=>document.activeElement===n),true);
+   await page.locator('#schola-module-style').selectOption('classic');
+   await page.waitForFunction(()=>!document.querySelector('[data-schola-card-arrival-clip],[data-schola-card-arrival-static]'));
    assert.deepEqual(errors,[]);
    await context.close();
   }finally{await browser.close();}
