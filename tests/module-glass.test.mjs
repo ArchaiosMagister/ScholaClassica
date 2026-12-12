@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {MODULE_GLASS_FILES,GLASS_MODULES} from '../scripts/build-module-glass.mjs';
-import {readStyle,wantsGlass,cardFrames,faceFrames,accordionEasing,ACCORDION_SPRING,ACCORDION_MS,readOnlyAccordion,selectionEasing,localSelectionBox,SELECTION_MS,selectionTransform,checkFrames,SWITCH_TARGETS,SWITCH_SPRING,SWITCH_MS,switchCurve,fieldLightOffsets,parseComputedColor,contrastRatio,safeOpticalOpacity,allowsOpticalPull,CSS_ONLY_COMMANDS,TOAST_ARRIVE,DIALOG_ARRIVE,dialogRimFrames,popoverRimFrames,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
+import {readStyle,wantsGlass,cardFrames,CARD_CONTOUR_LINKS,CARD_CONTOUR_MS,CARD_CONTOUR_STAGGER,cardContourFrames,faceFrames,accordionEasing,ACCORDION_SPRING,ACCORDION_MS,readOnlyAccordion,selectionEasing,localSelectionBox,SELECTION_MS,selectionTransform,checkFrames,SWITCH_TARGETS,SWITCH_SPRING,SWITCH_MS,switchCurve,fieldLightOffsets,parseComputedColor,contrastRatio,safeOpticalOpacity,allowsOpticalPull,CSS_ONLY_COMMANDS,TOAST_ARRIVE,DIALOG_ARRIVE,dialogRimFrames,popoverRimFrames,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
 import {stepSpring,SPRINGS,PULL,MORPH,rubberBand} from '../dist/apps/etymologicon/schola-glass/engine.js';
 import {glassCardMaterial,readCardCorners,createOpticalPull,createTouchTap,TOUCH_PULSE} from '../dist/apps/etymologicon/schola-glass/surface.js';
 const dist=resolve(import.meta.dirname,'../dist');
@@ -259,4 +259,18 @@ test('GlassTabs: la nueva trayectoria parte de la geometría pintada',()=>{
   assert.equal(selectionTransform(to,to),'translate(0px,0px) scale(1,1)');
   for(const invalid of [null,{}, {...from,w:0},{...from,h:Infinity},{...from,x:NaN}])assert.equal(selectionTransform(invalid,to),null);
   assert.equal(selectionTransform(from,{...to,w:1}),null);
+});
+
+test('GlassCard: llegada elástica limitada al borde decorativo de enlaces públicos',async()=>{
+ assert.deepEqual(CARD_CONTOUR_LINKS,{gramatica:'a.path[href]',etymologicon:'a.home-choice[href]'});
+ assert.equal(CARD_CONTOUR_MS,520);assert.equal(CARD_CONTOUR_STAGGER,55);
+ const frames=cardContourFrames(stepSpring,SPRINGS.press);
+ assert.equal(frames[0].opacity,0);
+ assert.deepEqual(frames.at(-1),{transform:'none',opacity:0});
+ assert.ok(frames.every(f=>f.opacity>=0&&f.opacity<=.85&&!f.transform.includes('NaN')));
+ assert.ok(frames.some(f=>f.opacity>.6)&&frames.some(f=>f.transform.startsWith('scale(1.00')));
+ const js=await read('apps/etymologicon/schola-glass/client.js'),css=await read('apps/etymologicon/schola-glass/module.css');
+ assert.match(js,/startMotion\(ring,cardContourFrames/);
+ assert.match(css,/\[data-schola-card-arrival-clip\]\{[^}]*contain:paint;pointer-events:none/);
+ assert.match(css,/\[data-schola-card-arrival-ring\]\{[^}]*opacity:0;pointer-events:none/);
 });
