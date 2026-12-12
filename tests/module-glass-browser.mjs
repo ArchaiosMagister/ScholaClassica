@@ -110,7 +110,7 @@ try{
    await verify(routes[0]);
    assert.deepEqual(await navState(),originalNav,name+' navigation ink/fill');
    assert.equal(await page.locator('.home-choice[data-schola-module-glass="card"]').count(),2);
-   const auditCardLight=async(card)=>{
+   const auditCardLight=async(card,label)=>{
      await card.scrollIntoViewIfNeeded();
      await page.mouse.move(1,1);
      await page.waitForFunction(()=>!document.querySelector('[data-schola-card-arrival-clip]'));
@@ -123,10 +123,21 @@ try{
      await page.mouse.move(x+8,y+8);
      await card.evaluate(n=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
      await page.waitForFunction(()=>document.querySelector('[data-schola-card-glint]')&&parseFloat(document.querySelector('[data-schola-card-glint]').style.getPropertyValue('--schola-card-light-x'))>2);
+     const settledLight=()=>page.waitForFunction(()=>{
+       const n=document.querySelector('[data-schola-card-glint]');
+       if(!n)return false;
+       const first=getComputedStyle(n).boxShadow.replace(/^rgba?\([^)]*\)\s*/,'').replace(/\s*rgba?\([^)]*\)/g,'').split(',')[0];
+       const v=[...first.matchAll(/(-?\d+(?:\.\d+)?)px/g)].map(m=>Number(m[1]));
+       return v.length>=4&&Math.abs(v[0]-parseFloat(n.style.getPropertyValue('--schola-card-light-x')))<.35&&Math.abs(v[1]-parseFloat(n.style.getPropertyValue('--schola-card-light-y')))<.35;
+     });
+     await settledLight();
      const left=await state();
      await page.mouse.move(x+w-8,y+h-8);
      await page.waitForFunction(()=>document.querySelector('[data-schola-card-glint]')&&parseFloat(document.querySelector('[data-schola-card-glint]').style.getPropertyValue('--schola-card-light-x'))<-2);
+     await settledLight();
      const right=await state();
+     assert.notEqual(left.shadow,right.shadow,'Painted reflections must follow both corners');
+     if(screenshots)await page.screenshot({path:'glass-module-screenshots/'+name+'-'+label+'-card-light.png',animations:'disabled'});
      assert.ok(left.glint&&right.glint&&left.light[0]>2&&right.light[0]<-2&&left.light[1]>1&&right.light[1]<-1,JSON.stringify({left,right}));
      for(const current of [left,right]){
        assert.equal(current.transform,'none');assert.equal(current.scale,'none');assert.equal(current.opacity,before.opacity);
@@ -137,7 +148,7 @@ try{
      await page.waitForFunction(()=>!document.querySelector('[data-schola-card-glint]'));
      assert.ok((await state()).light.every(Number.isNaN));
    };
-   await auditCardLight(page.locator('a.home-choice').first());
+   await auditCardLight(page.locator('a.home-choice').first(),'etymologicon');
    if(name==='chromium'){
      await page.waitForFunction(()=>document.documentElement.dataset.moduleOptics==='webgl',null,{timeout:15000});
      await page.waitForFunction(()=>[...document.querySelectorAll('[data-schola-optics-canvas]')].some(c=>{
@@ -553,7 +564,7 @@ try{
    await page.locator('#nav-study').click();
    await page.waitForFunction(()=>document.querySelector('.study-word-button[data-schola-card-command]'));
    const wordButton=page.locator('.study-word-button').first();
-   await auditCardLight(wordButton);
+   await auditCardLight(wordButton,'evolucion-fonetica');
    const wordId=await wordButton.getAttribute('data-study-word');
    await wordButton.focus();
    await wordButton.press('Enter');
