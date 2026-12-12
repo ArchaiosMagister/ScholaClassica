@@ -54,7 +54,44 @@ try{
    // never clears them. The real shader must still produce nonzero pixels.
    const navState=()=>page.locator('.site-header :is(.header-link,.header-update)').evaluateAll(nodes=>nodes.map(n=>({color:getComputedStyle(n).color,background:getComputedStyle(n).backgroundColor})));
    const originalNav=await navState();
+   // Inspect only the two actual public navigation links. Their text,
+   // href, dimensions and transform must remain native during the rim.
+   await page.mouse.move(1,1);
+   const cardGeometry=()=>page.locator('a.home-choice').evaluateAll(nodes=>nodes.map(n=>{
+     const r=n.getBoundingClientRect(),t=n.querySelector('.home-choice-title').getBoundingClientRect();
+     return {href:n.getAttribute('href'),w:r.width,h:r.height,titleX:t.x-r.x,titleY:t.y-r.y,titleW:t.width,titleH:t.height,transform:getComputedStyle(n).transform,opacity:getComputedStyle(n).opacity};
+   }));
+   const originalCards=await cardGeometry();
+   await page.evaluate(()=>{
+     const cards=[...document.querySelectorAll('a.home-choice')],seen=new WeakSet();window.__cardContourAudit=[];
+     const read=()=>{
+       for(const card of cards){
+         const clip=card.querySelector(':scope > [data-schola-card-arrival-clip]'),ring=clip?.firstElementChild,a=ring?.getAnimations()[0];
+         if(!a||seen.has(a))continue;
+         seen.add(a);a.pause();a.currentTime=Number(a.effect.getTiming().delay)+180;
+         const r=card.getBoundingClientRect(),t=card.querySelector('.home-choice-title').getBoundingClientRect(),s=getComputedStyle(card);
+         window.__cardContourAudit.push({href:card.getAttribute('href'),w:r.width,h:r.height,titleX:t.x-r.x,titleY:t.y-r.y,titleW:t.width,titleH:t.height,transform:s.transform,opacity:s.opacity,delay:a.effect.getTiming().delay,duration:a.effect.getTiming().duration,clip:clip.inert&&clip.getAttribute('aria-hidden')==='true'&&getComputedStyle(clip).pointerEvents==='none'&&getComputedStyle(clip).contain.includes('paint'),ringOpacity:Number(getComputedStyle(ring).opacity),ringTransform:getComputedStyle(ring).transform,hostAnimations:card.getAnimations().filter(animation=>animation.effect?.getKeyframes().some(frame=>['transform','translate','scale','opacity'].some(key=>key in frame))).length});
+       }
+     };
+     const observer=new MutationObserver(read);for(const card of cards)observer.observe(card,{childList:true});
+     window.__stopCardContourAudit=()=>observer.disconnect();
+   });
    await picker.selectOption('glass');
+   await page.waitForFunction(()=>window.__cardContourAudit.length===2);
+   const arrivals=await page.evaluate(()=>window.__cardContourAudit);
+   assert.deepEqual(arrivals.map(x=>x.delay).sort((a,b)=>a-b),[0,55]);
+   for(const arrival of arrivals){
+     const {delay,duration,clip,ringOpacity,ringTransform,hostAnimations,...geometry}=arrival;
+     const original=originalCards.find(x=>x.href===geometry.href);
+     assert.equal(duration,520);assert.ok(clip&&ringOpacity>.1&&ringTransform!=='none'&&hostAnimations===0,JSON.stringify(arrival));
+     assert.equal(geometry.transform,original.transform);assert.equal(geometry.opacity,original.opacity);
+     for(const key of ['w','h','titleX','titleY','titleW','titleH'])assert.ok(Math.abs(geometry[key]-original[key])<.75,key+' '+JSON.stringify({geometry,original}));
+   }
+   await page.evaluate(()=>{
+     window.__stopCardContourAudit();delete window.__stopCardContourAudit;delete window.__cardContourAudit;
+     for(const ring of document.querySelectorAll('[data-schola-card-arrival-ring]'))ring.getAnimations()[0]?.play();
+   });
+   await page.waitForFunction(()=>!document.querySelector('[data-schola-card-arrival-clip],[data-schola-card-arrival-static]'));
    const verify=async(route)=>{
      await page.waitForFunction(()=>document.documentElement.dataset.moduleStyle==='glass'&&document.querySelector('.schola-back[data-schola-module-glass]'));
      await page.waitForFunction(()=>['webgl','fallback'].includes(document.documentElement.dataset.moduleOptics)&&[...document.querySelectorAll('[data-schola-optical-theme]')].every(node=>node.dataset.scholaOpticalTheme===(document.documentElement.dataset.theme||'light')));

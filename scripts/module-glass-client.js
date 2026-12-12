@@ -218,6 +218,21 @@ export function cardFrames(step,spring,count=28){
   frames.push({transform:'none',opacity:1});
   return frames;
 }
+// Decorative GlassCard arrival: reuse the pinned press spring, but
+// keep public navigation links, their ink and hit areas stationary.
+export const CARD_CONTOUR_LINKS=Object.freeze({gramatica:'a.path[href]',etymologicon:'a.home-choice[href]'});
+export const CARD_CONTOUR_MS=520;
+export const CARD_CONTOUR_STAGGER=55;
+export function cardContourFrames(step,spring,count=33){
+  const state={x:0,v:0},frames=[];
+  for(let i=0;i<count;i++){
+    const t=i/(count-1),x=Math.max(0,Math.min(1.12,state.x));
+    const opacity=Math.min(.85,.85*Math.sin(Math.PI*t)*Math.min(1,t*5));
+    frames.push({transform:'scale('+(.955+.045*x).toFixed(5)+')',opacity:Math.max(0,opacity)});
+    step(state,1,spring,(CARD_CONTOUR_MS/1000)/(count-1));
+  }
+  frames.push({transform:'none',opacity:0});return frames;
+}
 // The text becomes available at its native time. This is a shallow optical
 // turn, not a 180-degree duplicate face that could hide text or focus.
 export function faceFrames(step,spring,kind='face',count=26){
@@ -405,7 +420,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   let choice='classic';try{choice=readStyle(localStorage);}catch{}
   let active=false,disposed=false,session=null,frame=0,dirty=false,theme='',engineModule=null,enginePromise=null;
   const marked=new Map(),intersecting=new Set(),records=new Map(),animations=new Map();
-  const seen=new WeakMap(),recent=new Set();
+  const seen=new WeakMap(),recent=new Set(),cardArrivals=new Map();
   const finishes=new Map(),plainFinishes=new Set();let gleam=null,gleamFrame=0,gleamPoint=null,finishTheme='',finishViewport='',sweep=null,sweepTimer=0;
   const finishResize=typeof ResizeObserver==='function'?new ResizeObserver(()=>schedule(false)):null;
   const faceState=new Map(),accordionIntents=new Map(),uiMarked=new Map(),noticeState=new WeakMap();
@@ -425,7 +440,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   const eligible=()=>active&&!doc.hidden&&!doc.querySelector('dialog[open]');
   const relevant=changes=>changes.some(change=>change.type==='characterData'?
     Boolean(faceSelectors&&change.target.parentElement?.closest(faceSelectors)||noticeSelectors&&change.target.parentElement?.closest(noticeSelectors)):
-    change.type==='attributes'||[...change.addedNodes,...change.removedNodes].some(node=>!(node.nodeType===1&&(node.hasAttribute('data-schola-optics-canvas')||node.hasAttribute('data-schola-rim-clip')||node.hasAttribute('data-schola-dialog-clip')||node.hasAttribute('data-schola-popup-clip')))));
+    change.type==='attributes'||[...change.addedNodes,...change.removedNodes].some(node=>!(node.nodeType===1&&(node.hasAttribute('data-schola-optics-canvas')||node.hasAttribute('data-schola-rim-clip')||node.hasAttribute('data-schola-dialog-clip')||node.hasAttribute('data-schola-popup-clip')||node.hasAttribute('data-schola-card-arrival-clip')))));
   const observer=new MutationObserver(changes=>{if(relevant(changes))schedule(true);});
   const intersection=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
     for(const entry of entries){
@@ -708,17 +723,24 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     accordionIntents.delete(details);delete details.dataset.scholaAccordionMotion;
     details.style.removeProperty('--schola-accordion-easing');
   }
+  function clearCardArrival(host){
+    const item=cardArrivals.get(host);if(!item)return;
+    cardArrivals.delete(host);
+    cancelMotion(item.ring);item.clip.remove();
+    delete host.dataset.scholaCardArrivalStatic;
+  }
+  function clearCardArrivals(){for(const host of [...cardArrivals.keys()])clearCardArrival(host);}
   function stopAnimations(){
-    cancelPopup();
+    cancelPopup();clearCardArrivals();
     for(const node of [...animations.keys()])cancelMotion(node);
     for(const details of [...accordionIntents.keys()])settleAccordion(details);
   }
   function hasContainedOptics(node){return [...records.keys()].some(host=>node===host||node.contains(host));}
   function hasMotion(node){return [...animations.keys()].some(target=>target===node||target.contains(node)||node.contains(target));}
-  function startMotion(node,frames,kind,duration){
+  function startMotion(node,frames,kind,duration,delay=0){
     if(!node.isConnected||!node.animate||animations.size>=MAX_MOTIONS||hasMotion(node)||hasContainedOptics(node))return false;
     let animation;
-    try{animation=node.animate(frames,{duration,easing:'linear',fill:'none'});}catch{return false;}
+    try{animation=node.animate(frames,{duration,delay,easing:'linear',fill:'none'});}catch{return false;}
     node.dataset.scholaModuleMotion=kind;animations.set(node,animation);
     animation.finished.catch(()=>{}).finally(()=>{
       if(animations.get(node)===animation){animations.delete(node);delete node.dataset.scholaModuleMotion;}
@@ -726,7 +748,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     });
     return true;
   }
-  function unmark(host){cancelMotion(host);release(host);removeFinish(host);intersection?.unobserve(host);intersecting.delete(host);delete host.dataset.scholaModuleGlass;marked.delete(host);}
+  function unmark(host){clearCardArrival(host);cancelMotion(host);release(host);removeFinish(host);intersection?.unobserve(host);intersecting.delete(host);delete host.dataset.scholaModuleGlass;marked.delete(host);}
   function clearUI(){
     for(const node of uiMarked.keys())delete node.dataset.scholaModuleUi;
     uiMarked.clear();
@@ -801,13 +823,37 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     const title=host.querySelector('h2,h3,h4,summary')?.textContent||host.textContent||'';
     return [host.id,host.getAttribute('class'),host.getAttribute('href'),title.trim().replace(/\s+/g,' ').slice(0,120)].join('|');
   }
-  function animateCard(host,r){
+  function startCardArrival(host,r,order){
+    if(!eligible()||motion.matches||cardArrivals.size>=3||r.width*r.height>280000||host.querySelector(CONTROLS+','+INPUTS)||hasMotion(host)||hasContainedOptics(host))return false;
+    const css=getComputedStyle(host);
+    if(css.display==='contents'||css.display==='inline')return false;
+    // Introducing a positioning context must not move any authored
+    // absolute descendant. If uncertain, keep the static material.
+    if(css.position==='static'&&[...host.querySelectorAll('*')].some(n=>['absolute','fixed','sticky'].includes(getComputedStyle(n).position)))return false;
+    const clip=doc.createElement('span'),ring=doc.createElement('span');
+    clip.dataset.scholaCardArrivalClip='';clip.setAttribute('aria-hidden','true');clip.setAttribute('data-glass-skip','');clip.inert=true;
+    ring.dataset.scholaCardArrivalRing='';clip.append(ring);
+    if(css.position==='static')host.dataset.scholaCardArrivalStatic='';
+    host.append(clip);
+    const item={clip,ring};cardArrivals.set(host,item);
+    if(!startMotion(ring,cardContourFrames(engineModule.stepSpring,engineModule.SPRINGS.press),'card-contour',CARD_CONTOUR_MS,Math.min(2,order)*CARD_CONTOUR_STAGGER)){
+      clearCardArrival(host);return false;
+    }
+    const animation=animations.get(ring);
+    animation.finished.catch(()=>{}).finally(()=>{if(cardArrivals.get(host)===item)clearCardArrival(host);});
+    return true;
+  }
+  function animateCard(host,r,order){
     if(!engineModule||host.matches('summary')||host.contains(doc.activeElement)||r.height>500||animations.has(host))return false;
+    const contour=Boolean(CARD_CONTOUR_LINKS[moduleId]&&host.matches(CARD_CONTOUR_LINKS[moduleId]));
     const target=host.querySelector(INPUTS)?host.querySelector(':scope > h2,:scope > h3'):host;
     if(!target||target.querySelector(INPUTS)||hasContainedOptics(target)||hasMotion(target))return false;
-    const key=animationKey(host);
+    // A public navigation link needs only its fixed destination as key;
+    // no label or academic card content is read by the new decoration.
+    const key=contour?'navigation:'+host.getAttribute('href'):animationKey(host);
     if(seen.get(host)===key||recent.has(key))return false;
-    if(!startMotion(target,cardFrames(engineModule.stepSpring,engineModule.SPRINGS.press),'entry',480))return false;
+    const started=contour?startCardArrival(host,r,order):startMotion(target,cardFrames(engineModule.stepSpring,engineModule.SPRINGS.press),'entry',480);
+    if(!started)return false;
     seen.set(host,key);recent.add(key);
     if(recent.size>128)recent.delete(recent.values().next().value);
     return true;
@@ -896,6 +942,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     }
   }
   function interruptMotion(event){
+    for(const host of [...cardArrivals.keys()])if(host.contains(event.target))clearCardArrival(host);
     if(reportRim&&reportDialog?.contains(event.target))clearReportRim();
     for(const node of [...animations.keys()])if(node.contains(event.target))cancelMotion(node);
     if(event.type==='focusin'){
@@ -941,7 +988,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     refreshFinishes(rescan);
     if(motion.matches){stopAnimations();stopOptics();removeGleam();stopSweep();faceState.clear();scanFaces=true;return;}
     if(!intersection){report('fallback');return;}
-    if(theme!==root.dataset.theme){cancelPopup();if(theme)localSweep();theme=root.dataset.theme;for(const host of [...records.keys()])release(host);}
+    if(theme!==root.dataset.theme){cancelPopup();clearCardArrivals();if(theme)localSweep();theme=root.dataset.theme;for(const host of [...records.keys()])release(host);}
     void loadEngine();
     // Give newly visible cards their entry spring before allocating lenses.
     if(!engineModule){report(engineFailed?'fallback':'loading');return;}
@@ -953,10 +1000,13 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     }
     // A restrained entry animation on at most three cards per batch.
     // Avoid animating an optical canvas and its host at the same time.
+    for(const [host,item] of cardArrivals)if(!visibleRect(host)||item.clip.parentNode!==host)clearCardArrival(host);
     let animated=0;
-    for(const {host,kind,rect} of available){
+    // Stagger the navigation contours in visual reading order, with
+    // the same three-card and six-motion limits.
+    for(const {host,kind,rect} of [...available].sort((a,b)=>Math.abs(a.rect.top-b.rect.top)>4?a.rect.top-b.rect.top:a.rect.left-b.rect.left)){
       if(animated>=3)break;
-      if(kind==='card'&&!records.has(host)&&animateCard(host,rect))animated++;
+      if(kind==='card'&&!records.has(host)&&animateCard(host,rect,animated))animated++;
     }
     const selected=[];
     const order={filters:0,card:1,button:2};
@@ -1028,13 +1078,13 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   doc.addEventListener('change',configChange,{signal});
   for(const type of ['pointerover','pointermove','pointerdown'])doc.addEventListener(type,followGleam,{passive:true,capture:true,signal});
   for(const type of ['pointerout','pointerup','pointercancel'])doc.addEventListener(type,leaveGleam,{passive:true,capture:true,signal});
-  window.addEventListener('blur',()=>{cancelPopup();reportIntent=false;clearReportRim();removeGleam();},{signal});
+  window.addEventListener('blur',()=>{clearCardArrivals();cancelPopup();reportIntent=false;clearReportRim();removeGleam();},{signal});
   for(const query of [motion,transparency,contrast,forced])query.addEventListener('change',apply,{signal});
   window.addEventListener('storage',event=>{if(event.key===STYLE_KEY)sync();},{signal});
   window.addEventListener('pageshow',sync,{signal});
   window.addEventListener('pagehide',()=>{reportIntent=false;clearReportRim();stopAnimations();stopOptics();clearFinishes();stopSweep();},{signal});
-  window.addEventListener('resize',()=>{cancelPopup();reportIntent=false;clearReportRim();if(gleam?.field)removeGleam();for(const [host,item] of finishes)cancelFinishSlide(host,item);schedule(false);},{signal,passive:true});
-  doc.addEventListener('scroll',()=>{clearPopup();if(gleam?.field)removeGleam();},{capture:true,passive:true,signal});
+  window.addEventListener('resize',()=>{clearCardArrivals();cancelPopup();reportIntent=false;clearReportRim();if(gleam?.field)removeGleam();for(const [host,item] of finishes)cancelFinishSlide(host,item);schedule(false);},{signal,passive:true});
+  doc.addEventListener('scroll',()=>{clearCardArrivals();clearPopup();if(gleam?.field)removeGleam();},{capture:true,passive:true,signal});
   for(const type of ['wheel','touchmove'])doc.addEventListener(type,cancelPopup,{capture:true,passive:true,signal});
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)cancelPopup();schedule(false);},{signal});
   apply();
