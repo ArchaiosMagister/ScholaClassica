@@ -1,0 +1,46 @@
+name: Regresiones responsive de Morfologia y Appendix
+on:
+  pull_request:
+    paths:
+      - 'public/morfologia/**'
+      - 'vendor/appendix/**'
+      - 'scripts/**'
+      - 'tests/responsive-layout-browser.mjs'
+      - '.github/workflows/responsive-layout.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'public/morfologia/**'
+      - 'vendor/appendix/**'
+      - 'scripts/**'
+      - 'tests/responsive-layout-browser.mjs'
+      - '.github/workflows/responsive-layout.yml'
+permissions:
+  contents: read
+jobs:
+  responsive:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run build
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps ${{ matrix.engine }}
+      - run: node tests/responsive-layout-browser.mjs ${{ matrix.engine }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: responsive-layout-${{ matrix.engine }}
+          path: build/layout-regression-${{ matrix.engine }}/
+          if-no-files-found: warn
+          retention-days: 7
