@@ -1,0 +1,36 @@
+# Auditoría de defectos visuales — 13/12/2026
+
+Alcance: seis aplicaciones públicas; 20 páginas/variantes anónimas previstas, incluyendo módulos de ScholaClassica. No se toca código de producción. Ejecución: https://github.com/ArchaiosMagister/ScholaClassica/actions/runs/49121822235. Chromium y WebKit, 320×844, 390×844, 820×1180, 1180×820, 1280×900. Temas por controles nativos cuando se detectan; en otros casos esquema del sistema. Cristal cuando se dispone de selector visible, movimiento reducido para estabilizar mediciones. Sesiones nuevas; únicamente GET/HEAD públicos del mismo origen, sin autenticación, datos personales ni escrituras; service workers bloqueados para aislar el ensayo de geometría. No es una prueba de actualización PWA ni certificación de GPU. Los PNG se conservan como artefactos de CI durante siete días; este informe se basa en los registros de geometría, no en una inspección manual de todos los PNG.
+
+## Incidencias confirmadas por ambos motores
+
+| ID | Página | Reproducción | Defecto | Prioridad |
+|---|---|---|---|---|
+| VIS-01 | Morfología, subject=gr1 | 320×844, claro, Cristal | scrollWidth 473 frente a 320; cinco selectores #subject, #unit, #activity, #kind, #review-mode de 437 px, x=36. | Alta |
+| VIS-02 | Morfología | 820×1180 | #activity de 437 px se superpone a #kind unos 68×43 px. | Alta |
+| VIS-03 | Appendix (portada, Latín I, Griego I y portada valenciana) | 320×844 | a.brand excede anchura; overflow de 25 px Chromium y 71 px WebKit; su rectángulo coincide con #theme-mode. | Alta |
+| VIS-04 | Appendix, portadas ES/VAL | 820×1180 | bloque de tarjetas griegas desborda 160 px ES y 143 px VAL; tarjeta de sintaxis parcialmente fuera del viewport. | Alta |
+| VIS-05 | Appendix, cabecera | 1180×820, WebKit | selector de tema rebasa el viewport 4 px ES y 11 px VAL. | Media |
+| VIS-06 | Appendix valenciano | 390×844 | los rectángulos de #home-year y a.val-error-report se solapan unos 131×29–30 px; confirmar hit-testing y corregir si la acción flotante intercepta el selector. | Media; solapamiento geométrico confirmado, efecto táctil por comprobar |
+
+Evidencia: Morfología jobs 151104638551 y 151104638767; Appendix 151104638634 y 151104638505. Propuesta: ajustar mínimos de grid/flex, max-width y breakpoints; cabecera con filas separadas cuando el ancho lo exige; conservar textos, navegación, semántica y lógica académica. Probar sin ocultar globalmente overflow-x: no debe enmascararse contenido.
+
+## Controles pequeños medidos (mejoras, no infracción de accesibilidad demostrada)
+
+- Vocabula: #all, #none y #retry-cloud de 20 px de altura, resúmenes «Cómo practicar» y «Consultar vocabulario seleccionado» de unos 20 px.
+- Palabra del día en ambos cursos: resumen «¿No cambia el icono en iPhone o iPad?» de 14 px de altura. Aumentar área activa sin agrandar necesariamente texto.
+- Evolutio: resumen «Consultar las 20 normas oficiales» de 20 px (Chromium). Etimología práctica: «¿Cómo se instala?» de 21,6 px (Chromium).
+- Syntaxis: botones de palabras breves et, ὁ, οἱ de 13–23,9 px de ancho y 44 px de alto. No aplicar indiscriminadamente 44 px de ancho: alteraría el flujo del texto. Estudiar separación y hit-testing.
+- Entradas nativas de archivo de Vocabula y Repaso: revisar presentación sin sustituir el control innecesariamente.
+
+## Candidatos no confirmados como defectos
+
+El detector de solapamiento inicial usa rectángulos, no todos los recortes verticales ni visibilidad efectiva de contenidos de details cerrados. No confundirlos con controles visibles inaccesibles. El buscador del portal tiene lista desplazable con overflow:auto; la superposición con «Mostrar más» puede ser un recorte normal. Los avisos flotantes se superponen deliberadamente al contenido; revisar solo si persisten o bloquean una acción. Palabra del día (historial/summary), Repaso (enlaces léxicos), Valentia (restore-progress/summary) y Etimología práctica (selector de tema/étimo) requieren una comprobación focalizada de pintura, recorte, hit-testing y estado de los desplegables. Los enlaces de salto fuera de pantalla son intencionados hasta recibir foco y no se contabilizan como defectos.
+
+## Cobertura comprobada al redactar
+
+17/18 jobs completados correctamente, 515 estados medidos (288 Chromium, 227 WebKit; pendiente último job study2 WebKit en el momento de la redacción). AppNotas y Libellus: sin candidatos en las pantallas iniciales anónimas ensayadas (10 estados por motor y aplicación); no se ha abierto un cuaderno ni un documento de prueba. Valentia: 11 estados por motor, un candidato WebKit no confirmado. Palabra del día: 30 por motor; dos errores JS por motor registrados sin atribución causal, con conexiones externas bloqueadas y sin autenticación. Syntaxis: 24 estados por motor. Portal: 20 por motor. Appendix: 60 por motor. Study: 62 por motor. Study2 Chromium: 61. La conclusión no cubre todos los datos, formularios, menús ni diálogos internos; pendiente una fase específica con fixtures ficticios y controles reales, movimiento normal y revisión de capturas. No se ha modificado ni publicado ninguna aplicación en esta auditoría.
+
+## Criterio de aceptación de las futuras correcciones
+
+Cero desbordamiento de página involuntario, ningún control fuera de su celda ni superposición entre controles activos; preservar desplazamiento interno deliberado, enlaces de salto, selectores nativos, datos, contenidos y accesibilidad. Regresión específica para cada ID en ambas familias de navegador, los cinco viewports y los temas disponibles, además de la CI íntegra del repositorio. No extender el catálogo de efectos.
