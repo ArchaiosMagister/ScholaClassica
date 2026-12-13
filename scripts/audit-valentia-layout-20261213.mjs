@@ -105,7 +105,14 @@ async function runMatrix(page,state,student){
     await picker.selectOption(style);
     if(await parent.count()&&await parent.evaluate(n=>n.open))await parent.locator('summary').first().click();
     for(const theme of ['light','dark','oled']){
-     for(let i=0;i<4;i++){if(await page.locator('html').getAttribute('data-theme')===theme)break;await page.locator('#theme').click();}
+     // The real theme action persists asynchronously. Match the application's
+     // existing design test by waiting for each committed transition.
+     for(let i=0;i<3;i++){
+      const previous=await page.locator('html').getAttribute('data-theme');
+      if(previous===theme)break;
+      await page.locator('#theme').click();
+      await page.waitForFunction(previous=>document.documentElement.dataset.theme!==previous,previous);
+     }
      assert.equal(await page.locator('html').getAttribute('data-theme'),theme,'theme did not change');
      await scan(page,state+'-'+style+'-'+theme);
     }
