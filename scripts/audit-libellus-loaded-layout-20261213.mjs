@@ -166,7 +166,7 @@ try{
  }
  await openTool(page,'organize');
  await page.locator('#layoutToggle').click();
- assert.equal(await page.locator('#workspace').getAttribute('data-layout'),'full');
+ assert.equal(await page.locator('#workspace').getAttribute('data-layout'),'complete');
  for(const [width,height] of sizes){
   await page.setViewportSize({width,height});
   for(const style of ['classic','glass'])for(const theme of ['light','dark']){
