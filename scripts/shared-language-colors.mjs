@@ -33,6 +33,14 @@ export async function styleSharedAppendix(destination){
    @media (max-width:520px){
      main .two{grid-template-columns:minmax(0,1fr)}
    }
+   /* VIS-06: the fixed translation-report link obstructed the course
+      selector at narrow widths. Keep the same link, in document flow. */
+   @media (max-width:480px){
+     body > a.val-error-report{
+       position:static;display:flex;width:fit-content;max-width:calc(100% - 2rem);
+       margin:0 auto 1rem;min-height:44px;overflow-wrap:anywhere
+     }
+   }
  }
 `);
  await append(destination,'assets/language-colors.css',`
@@ -90,4 +98,23 @@ header .topnav .study-tab[aria-current="page"]:hover{
  background:linear-gradient(110deg,#173f33,#174861);color:#fff;
 }
 `);
+}
+
+/** Expand only the undersized controls measured in the public layout audit.
+ * Leave original sources, labels, actions, and desktop pointer layouts intact.
+ */
+export async function styleAuditedTouchTargets(destination,moduleId){
+ const styles={
+  vocabulario:`
+  @media screen and (max-width:800px), screen and (pointer:coarse){
+   :is(#all,#none,#retry-cloud){display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:8px}
+   details.help > summary{min-height:44px;padding-block:10px;box-sizing:border-box}
+  }`,
+  'evolucion-fonetica':`
+  @media screen and (max-width:800px), screen and (pointer:coarse){
+   .rule-reference > summary{min-height:44px;padding-block:10px;box-sizing:border-box}
+  }`
+ };
+ if(!styles[moduleId])throw Error('Touch-target module not audited: '+moduleId);
+ await append(destination,'style.css',styles[moduleId]);
 }
