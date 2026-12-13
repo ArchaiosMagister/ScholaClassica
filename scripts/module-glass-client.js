@@ -259,7 +259,9 @@ export function allowsTouchEcho(moduleId,host,kind){
 }
 export function touchEchoBounds(rect,kind){
   if(!rect||!['button','card'].includes(kind)||![rect.width,rect.height].every(Number.isFinite)||rect.width<2||rect.height<2)return false;
-  const [w,h,area]=kind==='card'?[760,300,160000]:[420,100,42000];
+  // Etymologicon's native two-column navigation card is 381 x 321.47
+  // at the audited iPad viewport. Keep the area and width caps unchanged.
+  const [w,h,area]=kind==='card'?[760,400,160000]:[420,100,42000];
   return rect.width<=w&&rect.height<=h&&rect.width*rect.height<=area;
 }
 export function touchPulseMs(seconds){return Math.round(seconds*1000);}

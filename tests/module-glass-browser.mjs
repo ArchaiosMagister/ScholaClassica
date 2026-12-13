@@ -1027,6 +1027,19 @@ try{
        return document.querySelectorAll('[data-schola-touch-clip]').length;
      });
      assert.equal(cancelled,0);
+     // A real card above the height budget must not create even a
+     // clipped decoration. The normal native dimensions are restored.
+     const oversized=await card.evaluate(n=>{
+       const previous=n.style.getPropertyValue('min-height'),priority=n.style.getPropertyPriority('min-height');
+       try{
+         n.style.setProperty('min-height','401px','important');
+         const r=n.getBoundingClientRect();
+         for(const type of ['pointerdown','pointerup'])n.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:95,isPrimary:true,button:0,clientX:r.left+r.width/2,clientY:r.top+r.height/2}));
+         return {height:r.height,count:document.querySelectorAll('[data-schola-touch-clip]').length};
+       }finally{if(previous)n.style.setProperty('min-height',previous,priority);else n.style.removeProperty('min-height');}
+     });
+     assert.ok(oversized.height>400,JSON.stringify(oversized));
+     assert.equal(oversized.count,0);
    };
    const home=page.locator('a.home-choice[data-schola-card-command]').first();
    await home.waitFor();await auditCardEcho(home,'etymologicon');

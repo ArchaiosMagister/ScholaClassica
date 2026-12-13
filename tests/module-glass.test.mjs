@@ -379,7 +379,10 @@ test('CSS card echo is limited to native public navigation and consultation card
   assert.equal(touchEchoBounds({width:400,height:200},'button'),false);
   assert.equal(touchEchoBounds({width:420,height:100},'button'),true);
   assert.equal(touchEchoBounds({width:760,height:200},'card'),true);
-  for(const rect of [{width:761,height:100},{width:200,height:301},{width:760,height:300},{width:0,height:30},{width:NaN,height:100},null]){
+  // The actual Etymologicon navigation card recorded in both CI runs.
+  assert.equal(touchEchoBounds({width:381,height:321.46875},'card'),true);
+  assert.equal(touchEchoBounds({width:400,height:400},'card'),true);
+  for(const rect of [{width:761,height:100},{width:200,height:401},{width:401,height:400},{width:760,height:300},{width:0,height:30},{width:NaN,height:100},null]){
     assert.equal(touchEchoBounds(rect,'card'),false);
   }
   assert.equal(touchEchoBounds({width:100,height:50},'filters'),false);
