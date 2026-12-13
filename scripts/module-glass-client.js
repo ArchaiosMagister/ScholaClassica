@@ -1,6 +1,7 @@
 /* UI enhancement of the eight public study modules. No academic imports,
    storage of answers, event interception, or replacements of native controls. */
 import {createGlassSession} from './runtime.js';
+import {createTouchTap,TOUCH_PULSE} from './surface.js';
 export const STYLE_KEY='scholaclassica-estilo-portada-v1';
 export const MAX_SURFACES=6;
 export const MAX_CARDS=2;
@@ -251,6 +252,22 @@ export function allowsSelectorLight(moduleId,host,kind){
   const selector=SELECTOR_LIGHT_TARGETS[moduleId];
   return Boolean(kind==='button'&&selector&&host?.matches?.(selector)&&!host.matches(':disabled,[aria-disabled="true"]')&&!host.querySelector(CONTROLS+','+INPUTS));
 }
+// Existing native commands and public navigation/consultation cards only.
+// Readable articles, forms, progress checkboxes and answers stay excluded.
+export function allowsTouchEcho(moduleId,host,kind){
+  return (kind==='button'&&allowsSelectorLight(moduleId,host,kind)||allowsCardLight(moduleId,host,kind))&&!host.matches('[aria-busy="true"]');
+}
+export function touchEchoBounds(rect,kind){
+  if(!rect||!['button','card'].includes(kind)||![rect.width,rect.height].every(Number.isFinite)||rect.width<2||rect.height<2)return false;
+  // Etymologicon's native two-column navigation card is 381 x 321.47
+  // at the audited iPad viewport. Keep the area and width caps unchanged.
+  const [w,h,area]=kind==='card'?[760,400,160000]:[420,100,42000];
+  return rect.width<=w&&rect.height<=h&&rect.width*rect.height<=area;
+}
+export function touchPulseMs(seconds){return Math.round(seconds*1000);}
+export function touchRimFrames(){
+ return [{offset:0,opacity:.72,transform:'scale(.985)'},{offset:.18,opacity:.85,transform:'scale(1.015)'},{offset:.50,opacity:.42,transform:'scale(1.005)'},{offset:1,opacity:0,transform:'none'}];
+}
 export function cardLightOffsets(rect,x,y){
   const p=fieldLightOffsets(rect,x,y);
   return p?{x:p.x*5/3,y:p.y*2}:null;
@@ -476,6 +493,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   const finishes=new Map(),plainFinishes=new Set();let gleam=null,gleamFrame=0,gleamPoint=null,finishTheme='',finishViewport='',sweep=null,sweepTimer=0;
   const finishResize=typeof ResizeObserver==='function'?new ResizeObserver(()=>schedule(false)):null;
   const faceState=new Map(),accordionIntents=new Map(),uiMarked=new Map(),noticeState=new WeakMap();
+  const touchTap=createTouchTap();let pendingTap=null,touchEcho=null;
   let uiCurveSaved=null,uiCurveReady=false;
   const reportDialog=['vocabulario','repaso-gramatica'].includes(moduleId)?doc.querySelector('dialog#report-dialog'):null;
   let reportIntent=false,reportRim=null;
@@ -492,8 +510,8 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   const eligible=()=>active&&!doc.hidden&&!doc.querySelector('dialog[open]');
   const relevant=changes=>changes.some(change=>change.type==='characterData'?
     Boolean(faceSelectors&&change.target.parentElement?.closest(faceSelectors)||noticeSelectors&&change.target.parentElement?.closest(noticeSelectors)):
-    change.type==='attributes'||[...change.addedNodes,...change.removedNodes].some(node=>!(node.nodeType===1&&(node.hasAttribute('data-schola-optics-canvas')||node.hasAttribute('data-schola-rim-clip')||node.hasAttribute('data-schola-dialog-clip')||node.hasAttribute('data-schola-popup-clip')||node.hasAttribute('data-schola-card-arrival-clip')))));
-  const observer=new MutationObserver(changes=>{if(relevant(changes))schedule(true);});
+    change.type==='attributes'||[...change.addedNodes,...change.removedNodes].some(node=>!(node.nodeType===1&&(node.hasAttribute('data-schola-optics-canvas')||node.hasAttribute('data-schola-rim-clip')||node.hasAttribute('data-schola-dialog-clip')||node.hasAttribute('data-schola-popup-clip')||node.hasAttribute('data-schola-card-arrival-clip')||node.hasAttribute('data-schola-touch-clip')))));
+  const observer=new MutationObserver(changes=>{if(pendingTap||touchEcho)checkTouchFeedback();if(relevant(changes))schedule(true);});
   const intersection=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
     for(const entry of entries){
       if(entry.isIntersecting&&marked.has(entry.target))intersecting.add(entry.target);
@@ -524,6 +542,62 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     return (allowsCardLight(moduleId,host,kind)||allowsSelectorLight(moduleId,host,kind))&&
       !host.closest('[data-schola-optics-ready],[data-schola-module-rim-slide],'+BLOCKED)&&!typing()&&!cardArrivals.has(host)&&!hasMotion(host);
   }
+  function cancelPendingTap(){pendingTap=null;touchTap.cancel();}
+  function clearTouchEcho(){
+    const item=touchEcho;touchEcho=null;if(!item)return;
+    item.animation?.cancel();item.clip.remove();delete item.host.dataset.scholaTouchStatic;
+  }
+  function clearTouchFeedback(){cancelPendingTap();clearTouchEcho();}
+  function touchEligible(host){
+    if(!host||!eligible()||!allowsTouchEcho(moduleId,host,marked.get(host))||!cardLightEligible(host)||
+      root.dataset.moduleOptics!=='fallback'||choice==='classic'||host.closest('[data-schola-optics-host]')||
+      popupRim||reportRim||popupIntent||reportIntent||[motion,transparency,contrast,forced].some(q=>q.matches||matchMedia(q.media).matches)||
+      doc.activeElement?.matches('input,textarea,select,[contenteditable]')||
+      !touchEchoBounds(visibleRect(host),marked.get(host)))return false;
+    for(const [group,item] of finishes)if(group.contains(host)&&
+      (item.animation||item.clip.parentNode!==group||item.selected!==selectedFilter(group)))return false;
+    return true;
+  }
+  function animateTouchEcho(host){
+    if(!touchEligible(host)||!host.animate)return;
+    clearTouchEcho();
+    if(animations.size>=MAX_MOTIONS)return;
+    const r=visibleRect(host),css=getComputedStyle(host);
+    if(!touchEchoBounds(r,marked.get(host))||css.display==='contents'||css.display==='inline')return;
+    if(css.position==='static'&&[...host.querySelectorAll('*')].some(n=>['absolute','fixed','sticky'].includes(getComputedStyle(n).position)))return;
+    if(css.position==='static'){
+      host.dataset.scholaTouchStatic='';
+      const after=host.getBoundingClientRect();
+      if(['left','top','width','height'].some(k=>Math.abs(r[k]-after[k])>.5)){delete host.dataset.scholaTouchStatic;return;}
+    }
+    const clip=doc.createElement('span'),ring=doc.createElement('span');
+    clip.dataset.scholaTouchClip='';ring.dataset.scholaTouchRing='';
+    clip.inert=true;clip.setAttribute('aria-hidden','true');clip.setAttribute('data-glass-skip','');
+    clip.append(ring);host.append(clip);
+    const item={host,clip,animation:null,theme:root.dataset.theme};touchEcho=item;
+    try{
+      const animation=ring.animate(touchRimFrames(),{duration:touchPulseMs(TOUCH_PULSE),easing:'linear',fill:'none'});
+      item.animation=animation;animation.finished.catch(()=>{}).finally(()=>{if(touchEcho===item)clearTouchEcho();});
+    }catch{clearTouchEcho();}
+  }
+  function startTouchTap(event,host){
+    if(event.pointerType!=='touch'||event.type!=='pointerdown'||event.button!==0||!touchEligible(host))return;
+    const r=visibleRect(host);if(!r)return;
+    touchTap.begin(event.pointerId,event.clientX,event.clientY,r);
+    pendingTap={host,id:event.pointerId,theme:root.dataset.theme};
+  }
+  function finishTouchTap(event){
+    const item=pendingTap;if(!item||item.id!==event.pointerId)return;
+    pendingTap=null;
+    const r=visibleRect(item.host);
+    if(event.type==='pointerup'&&event.pointerType==='touch'&&event.isPrimary&&r&&item.theme===root.dataset.theme&&
+      item.host.contains(event.target)&&touchEligible(item.host)&&touchTap.finish(item.id,event.clientX,event.clientY,r))animateTouchEcho(item.host);
+    touchTap.cancel();
+  }
+  function checkTouchFeedback(){
+    if(pendingTap&&(!visibleRect(pendingTap.host)||!touchEligible(pendingTap.host)||pendingTap.theme!==root.dataset.theme)||
+      touchEcho&&(!visibleRect(touchEcho.host)||!touchEligible(touchEcho.host)||touchEcho.theme!==root.dataset.theme||touchEcho.clip.parentNode!==touchEcho.host))clearTouchFeedback();
+  }
   function paintGleam(){
     gleamFrame=0;
     if(!gleam||!gleamPoint||!eligible()||motion.matches){removeGleam();return;}
@@ -552,6 +626,11 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     host.dataset.scholaModuleGleam='';
   }
   function followGleam(event){
+    if(event.type==='pointerdown')clearTouchFeedback();
+    if(event.pointerType==='touch'&&event.type==='pointermove'){
+      if(pendingTap?.id===event.pointerId)touchTap.move(event.pointerId,event.clientX,event.clientY);
+      return;
+    }
     if(!eligible()||motion.matches||!event.isPrimary)return;
     // Touch feedback is confined to the press; never follow a scroll gesture.
     if(event.type==='pointermove'&&event.pointerType!=='mouse'&&event.pointerType!=='pen')return;
@@ -565,14 +644,17 @@ export function mountModuleGlass({doc=document,moduleId}={}){
       !host.matches('button,a,summary')||host.querySelector(INPUTS)){removeGleam();return;}
     if(event.type==='pointerdown'&&event.button!==0)return;
     if(gleam?.host!==host||gleam?.field!==Boolean(field)||gleam?.card!==Boolean(card)){removeGleam();gleam={host,field:Boolean(field),card:Boolean(card),vars:rememberVars(host,field?FIELD_GLEAM_VARS:card?CARD_GLEAM_VARS:GLEAM_VARS)};}
+    if(card)startTouchTap(event,host);
     gleamPoint={x:event.clientX,y:event.clientY};
     if(!gleamFrame)gleamFrame=requestAnimationFrame(paintGleam);
   }
   function leaveGleam(event){
-    if(!gleam)return;
-    if(event.type==='pointerout'&&event.relatedTarget instanceof Node&&gleam.host.contains(event.relatedTarget))return;
+    if(event.type==='pointerout'&&event.relatedTarget instanceof Node&&(gleam?.host.contains(event.relatedTarget)||pendingTap?.host.contains(event.relatedTarget)))return;
     if(event.type==='pointerup'&&event.pointerType==='mouse')return;
+    if(pendingTap&&pendingTap.id!==event.pointerId)return;
     removeGleam();
+    if(event.type==='pointerup'||event.type==='pointercancel')finishTouchTap(event);
+    else if(pendingTap?.id===event.pointerId)cancelPendingTap();
   }
   function cancelFinishSlide(host,item){
     item.animation?.cancel();item.animation=null;delete host.dataset.scholaModuleRimSlide;
@@ -799,14 +881,14 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   }
   function clearCardArrivals(){for(const host of [...cardArrivals.keys()])clearCardArrival(host);}
   function stopAnimations(){
-    cancelPopup();clearCardArrivals();
+    clearTouchFeedback();cancelPopup();clearCardArrivals();
     for(const node of [...animations.keys()])cancelMotion(node);
     for(const details of [...accordionIntents.keys()])settleAccordion(details);
   }
   function hasContainedOptics(node){return [...records.keys()].some(host=>node===host||node.contains(host));}
   function hasMotion(node){return [...animations.keys()].some(target=>target===node||target.contains(node)||node.contains(target));}
   function startMotion(node,frames,kind,duration,delay=0){
-    if(!node.isConnected||!node.animate||animations.size>=MAX_MOTIONS||hasMotion(node)||hasContainedOptics(node))return false;
+    if(!node.isConnected||!node.animate||animations.size+(touchEcho?1:0)>=MAX_MOTIONS||hasMotion(node)||hasContainedOptics(node))return false;
     let animation;
     try{animation=node.animate(frames,{duration,delay,easing:'linear',fill:'none'});}catch{return false;}
     node.dataset.scholaModuleMotion=kind;animations.set(node,animation);
@@ -816,7 +898,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     });
     return true;
   }
-  function unmark(host){if(gleam?.host===host)removeGleam();delete host.dataset.scholaCardCommand;delete host.dataset.scholaSelectorCommand;clearCardArrival(host);cancelMotion(host);release(host);removeFinish(host);intersection?.unobserve(host);intersecting.delete(host);delete host.dataset.scholaModuleGlass;marked.delete(host);}
+  function unmark(host){if(pendingTap?.host===host||touchEcho?.host===host)clearTouchFeedback();if(gleam?.host===host)removeGleam();delete host.dataset.scholaCardCommand;delete host.dataset.scholaSelectorCommand;clearCardArrival(host);cancelMotion(host);release(host);removeFinish(host);intersection?.unobserve(host);intersecting.delete(host);delete host.dataset.scholaModuleGlass;marked.delete(host);}
   function clearUI(){
     for(const node of uiMarked.keys())delete node.dataset.scholaModuleUi;
     uiMarked.clear();
@@ -1072,6 +1154,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   }
   function render(){
     frame=0;if(!active||disposed)return;
+    checkTouchFeedback();
     if(gleam&&(gleam.field||gleam.card)&&(!eligible()||motion.matches||gleam.host.matches(':disabled,[aria-disabled="true"]')||!visibleRect(gleam.host)||theme!==root.dataset.theme||gleam.card&&!cardLightEligible(gleam.host)))removeGleam();
     if(popupRim&&(!popupRim.details.open||!visibleRect(popupRim.panel)||popupRim.clip.parentNode!==popupRim.panel))clearPopup();
     const rescan=dirty;
@@ -1084,9 +1167,10 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     }
     reportIntent=false;clearReportRim();
     refreshFinishes(rescan);
+    checkTouchFeedback();
     if(motion.matches){stopAnimations();stopOptics();removeGleam();stopSweep();faceState.clear();scanFaces=true;return;}
     if(!intersection){report('fallback');return;}
-    if(theme!==root.dataset.theme){cancelPopup();clearCardArrivals();if(theme)localSweep();theme=root.dataset.theme;for(const host of [...records.keys()])release(host);}
+    if(theme!==root.dataset.theme){clearTouchFeedback();cancelPopup();clearCardArrivals();if(theme)localSweep();theme=root.dataset.theme;for(const host of [...records.keys()])release(host);}
     void loadEngine();
     // Give newly visible cards their entry spring before allocating lenses.
     if(!engineModule){report(engineFailed?'fallback':'loading');return;}
@@ -1126,7 +1210,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     }
     const keep=new Set(selected.map(x=>x.host));
     for(const host of [...records.keys()])if(!keep.has(host))release(host);
-    if(!selected.length){report('fallback');return;}
+    if(!selected.length){report('fallback');checkTouchFeedback();return;}
     session??=createGlassSession({onStatus:report});
     const oldSize=records.size;
     for(const {host,kind,opacity} of selected){
@@ -1138,6 +1222,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
       else if(Math.abs(record.opacity-opacity)>.01){record.opacity=opacity;host.style.setProperty('--schola-module-optical-opacity',String(opacity));}
     }
     if(records.size&&(!oldSize||oldSize!==records.size||session.getStatus()==='classic'))session.setEnabled(true);
+    checkTouchFeedback();
     // Fallback status is intentionally sticky when WebGL context is unavailable.
   }
   function schedule(rescan=false){
@@ -1147,13 +1232,14 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   }
   function apply(){
     if(disposed)return;
+    clearTouchFeedback();
     picker.value=choice;root.dataset.moduleStyleChoice=choice;
     const next=wantsGlass(choice,{supported,motion:motion.matches,transparency:transparency.matches,contrast:contrast.matches,forced:forced.matches});
     root.dataset.moduleStyle=next?'glass':'classic';
     if(!next){active=false;if(frame)cancelAnimationFrame(frame);frame=0;clear();return;}
     if(!active){
       active=true;
-      observer.observe(doc.body,{subtree:true,childList:true,attributes:true,characterData:true,attributeFilter:['hidden','open','class','disabled','aria-pressed','aria-selected','aria-current']});
+      observer.observe(doc.body,{subtree:true,childList:true,attributes:true,characterData:true,attributeFilter:['hidden','open','class','disabled','aria-disabled','aria-busy','aria-pressed','aria-selected','aria-current']});
       observer.observe(root,{attributes:true,attributeFilter:['data-theme']});
     }
     schedule(true);
@@ -1173,19 +1259,24 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   doc.addEventListener('toggle',accordionChanged,{capture:true,signal});
   doc.addEventListener('pointerdown',interruptMotion,{capture:true,signal});
   doc.addEventListener('focusin',interruptMotion,{capture:true,signal});
-  for(const type of ['focusin','focusout','click'])doc.addEventListener(type,()=>{if(gleam?.card&&gleam.host.hasAttribute('data-schola-selector-command'))removeGleam();},{capture:true,signal});
+  for(const type of ['focusin','focusout','click'])doc.addEventListener(type,event=>{
+    if(gleam?.card&&gleam.host.hasAttribute('data-schola-selector-command'))removeGleam();
+    const target=type==='focusout'?event.relatedTarget:event.target;
+    if(pendingTap&&!pendingTap.host.contains(target)||touchEcho&&!touchEcho.host.contains(target))clearTouchFeedback();
+  },{capture:true,signal});
   doc.addEventListener('change',configChange,{signal});
+  doc.addEventListener('toggle',clearTouchFeedback,{capture:true,signal});
   for(const type of ['pointerover','pointermove','pointerdown'])doc.addEventListener(type,followGleam,{passive:true,capture:true,signal});
   for(const type of ['pointerout','pointerup','pointercancel'])doc.addEventListener(type,leaveGleam,{passive:true,capture:true,signal});
-  window.addEventListener('blur',()=>{clearCardArrivals();cancelPopup();reportIntent=false;clearReportRim();removeGleam();},{signal});
+  window.addEventListener('blur',()=>{clearTouchFeedback();clearCardArrivals();cancelPopup();reportIntent=false;clearReportRim();removeGleam();},{signal});
   for(const query of [motion,transparency,contrast,forced])query.addEventListener('change',apply,{signal});
   window.addEventListener('storage',event=>{if(event.key===STYLE_KEY)sync();},{signal});
   window.addEventListener('pageshow',sync,{signal});
   window.addEventListener('pagehide',()=>{reportIntent=false;clearReportRim();stopAnimations();stopOptics();clearFinishes();stopSweep();},{signal});
-  window.addEventListener('resize',()=>{clearCardArrivals();cancelPopup();reportIntent=false;clearReportRim();if(gleam?.field||gleam?.card)removeGleam();for(const [host,item] of finishes)cancelFinishSlide(host,item);schedule(false);},{signal,passive:true});
-  doc.addEventListener('scroll',()=>{clearCardArrivals();clearPopup();if(gleam?.field||gleam?.card)removeGleam();},{capture:true,passive:true,signal});
-  for(const type of ['wheel','touchmove'])doc.addEventListener(type,()=>{cancelPopup();if(gleam?.card)removeGleam();},{capture:true,passive:true,signal});
-  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)cancelPopup();schedule(false);},{signal});
+  window.addEventListener('resize',()=>{clearTouchFeedback();clearCardArrivals();cancelPopup();reportIntent=false;clearReportRim();if(gleam?.field||gleam?.card)removeGleam();for(const [host,item] of finishes)cancelFinishSlide(host,item);schedule(false);},{signal,passive:true});
+  doc.addEventListener('scroll',()=>{clearTouchFeedback();clearCardArrivals();clearPopup();if(gleam?.field||gleam?.card)removeGleam();},{capture:true,passive:true,signal});
+  for(const type of ['wheel','touchmove'])doc.addEventListener(type,()=>{clearTouchFeedback();cancelPopup();if(gleam?.card)removeGleam();},{capture:true,passive:true,signal});
+  doc.addEventListener('visibilitychange',()=>{if(doc.hidden){clearTouchFeedback();cancelPopup();}schedule(false);},{signal});
   apply();
   return {dispose(){disposed=true;controller.abort();if(frame)cancelAnimationFrame(frame);clear();session?.dispose();delete root.dataset.moduleStyle;delete root.dataset.moduleStyleChoice;delete root.dataset.moduleOptics;delete root.dataset.moduleMotionReady;}};
 }
