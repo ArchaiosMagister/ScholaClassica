@@ -142,21 +142,32 @@ try{
     const etymonHit=await hit(page.locator('#etymon-select'));
     results.push({name:'Etymologicon closed preferences '+width+' '+mode,...etymonHit});assert.ok(etymonHit.hit,'closed preferences obstruct etymon');
    }
-   await setup(page,'apps/modificacion-preverbial/index.html?subject=lat1');
-   await page.locator('#practice').waitFor();
-   for(const mode of ['classic','glass']){
-    await setStyle(page,mode);
-    const sample=await diagnose(page,'preverbial '+width+' '+mode);
-    assert.ok(sample.initial<=sample.width+2,'VIS-07: viewport '+sample.width+', document '+sample.initial);
-    const round=page.locator('#round');
-    const chosen=await round.locator('option:not([disabled]):not([hidden])').evaluateAll(options=>options.reduce((longest,option)=>(option.textContent?.length||0)>(longest?.length||0)?option.textContent:longest,''));
-    assert.ok(chosen,'exercise list is empty');
-    await round.selectOption({label:chosen});
-    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
-    const longest=await diagnose(page,'preverbial longest exercise '+width+' '+mode);
-    assert.ok(longest.initial<=longest.width+2,'VIS-07: longest option exceeds viewport');
-    const target=await hit(round);
-    assert.ok(target.hit,'exercise selector obstructed');
+   for(const subject of ['lat1','lat2']){
+    await setup(page,'apps/modificacion-preverbial/index.html?subject='+subject);
+    await page.locator('#practice').waitFor();
+    for(const mode of ['classic','glass']){
+     await setStyle(page,mode);
+     const label='preverbial '+subject+' '+width+' '+mode;
+     const sample=await diagnose(page,label);
+     assert.ok(sample.initial<=sample.width+2,'VIS-07: viewport '+sample.width+', document '+sample.initial);
+     const round=page.locator('#round');
+     const readOptions=()=>round.locator('option:not([disabled]):not([hidden])').evaluateAll(options=>options.map(option=>({value:option.value,label:option.textContent})));
+     const original=await readOptions();
+     const chosen=original.reduce((longest,option)=>option.label.length>(longest?.label.length||0)?option:longest,null);
+     assert.ok(chosen,'exercise list is empty');
+     await round.selectOption(chosen.value);
+     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+     assert.equal(await round.inputValue(),chosen.value,'native selection must retain the entire value');
+     assert.deepEqual(await readOptions(),original,'option labels or values changed');
+     const longest=await diagnose(page,label+' longest exercise');
+     assert.ok(longest.initial<=longest.width+2,'VIS-07: longest option exceeds viewport');
+     const target=await hit(round);
+     assert.ok(target.hit,'exercise selector obstructed');
+     await round.focus();
+     const focus=await round.evaluate(e=>{const s=getComputedStyle(e);return {active:document.activeElement===e,offset:parseFloat(s.outlineOffset)}});
+     assert.ok(focus.active,'exercise selector cannot receive focus');
+     await round.blur();
+    }
    }
   }finally{await context.close();}
  }
