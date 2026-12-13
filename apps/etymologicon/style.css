@@ -314,3 +314,8 @@ input::placeholder{font-family:var(--interface-typeface);font-style:normal;font-
 @media(pointer:coarse) and (max-width:380px){
   .greek-keyboard{grid-template-columns:repeat(5,minmax(0,1fr))}
 }
+
+/* Audit 2026-12-13: keep the native disclosure, enlarge its hit target. */
+@media screen and (max-width:800px), screen and (pointer:coarse){
+ .install-help > summary{min-height:44px;padding-block:10px;box-sizing:border-box}
+}

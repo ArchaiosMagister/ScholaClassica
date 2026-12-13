@@ -66,7 +66,20 @@ html[data-theme="oled"].preverbial-theme {
 }
 .preverbial .round-picker select { max-width: 100%; }
 .preverbial .round-bar > .round-picker { flex: 1 1 16rem; }
-.preverbial .round-bar > .round-picker select { flex: 1; width: 0; }
+.preverbial .round-bar > .round-picker select {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  max-width: 100%;
+  contain: inline-size;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* VIS-07: WebKit can paint a long native option outside its own box,
+   including in the two-column tablet layout. Contain only the picker
+   row at every width, and keep keyboard focus inside its painted edge. */
+.preverbial .round-bar > .round-picker { contain: paint; }
+.preverbial .round-bar > .round-picker select:focus-visible { outline-offset: -3px; }
 .preverbial .round-study-links { display: grid; gap: .4rem; margin-bottom: .85rem; font-size: .9rem; }
 .preverbial .round-study-links nav { display: flex; flex-wrap: wrap; gap: .35rem .7rem; }
 .preverbial .round-study-links a { color: var(--accent-strong); }
@@ -202,8 +215,23 @@ html[data-theme="oled"].preverbial-theme {
 
 @media (max-width: 25rem) {
   .preverbial .round-bar { align-items: flex-start; }
-  .preverbial .round-picker { width: 100%; }
-  .preverbial .round-picker select { flex: 1; }
+  /* VIS-07: WebKit's native long-option menulist can overflow its
+     flex item even when the select's border box is inside the viewport.
+     Give each label and native picker a full row; do not hide page overflow. */
+  .preverbial .round-bar > .round-picker {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .3rem;
+    align-items: start;
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+
+  }
+  .preverbial .round-bar > .round-picker select {
+    display: block;
+    width: 100%;
+  }
 }
 
 .preverbial .visually-hidden {

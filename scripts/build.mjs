@@ -26,7 +26,7 @@ import {scholaStudentVocabularyWords} from './vocabula-all-model.mjs';
 import {buildVocabulaOffline} from './adapt-vocabula-offline.mjs';
 import {buildVocabulaPwa} from './build-vocabula-pwa.mjs';
 import {buildGrammarReview} from './build-repaso-gramatica.mjs';
-import {styleSharedAppendix,styleSharedPractice} from './shared-language-colors.mjs';
+import {styleSharedAppendix,styleSharedPractice,styleAuditedTouchTargets} from './shared-language-colors.mjs';
 import {buildGrammarReviewPwa} from './build-repaso-gramatica-pwa.mjs';
 import {verifyVendoredVocabula} from './verify-vendored-vocabula.mjs';
 import {verifyVendoredEvolutio} from './verify-vendored-evolutio.mjs';
@@ -128,6 +128,7 @@ await adaptEvolutioOled(phoneticsDestination);
 // y su banco de palabras no se modifican. Importación y verificación reproducibles.
 const levelReport=await adaptEvolutioDifficulty({root,target:phoneticsDestination});
 await adaptEvolutioStudentCopy(phoneticsDestination);
+await styleAuditedTouchTargets(phoneticsDestination,'evolucion-fonetica');
 await buildSharedNavigation({root,destination:phoneticsDestination,moduleId:'evolucion-fonetica'});
 console.log('ScholaClassica: dificultad de Evolutio según deducibilidad y sin nombres propios en práctica',levelReport);
 // Adaptación local exclusivamente al artefacto integrado: no borrar cachés ajenas del origen.
@@ -217,6 +218,7 @@ await adaptVocabulaAll(vocabulaDestination,root,reservedProgressIds);
 await cp(join(root,'scripts/vocabula-bridge.js'),join(vocabulaDestination,'schola-bridge.js'));
 await buildVocabulaOffline(vocabulaDestination,root);
 await styleSharedPractice(vocabulaDestination);
+await styleAuditedTouchTargets(vocabulaDestination,'vocabulario');
 await buildSharedNavigation({root,destination:vocabulaDestination,moduleId:'vocabulario'});
 await buildVocabulaPwa(vocabulaDestination);
 
