@@ -213,14 +213,23 @@ html[data-theme="oled"].preverbial-theme {
     flex: 1 1 100%;
     width: 100%;
     min-width: 0;
+    /* The native WebKit face may report scrollable overflow from its
+       anonymous option box even after its border box has been sized.
+       Contain only this picker row, never the document or practice panel. */
+    contain: paint;
   }
   .preverbial .round-bar > .round-picker select {
     display: block;
+    contain: inline-size;
     width: 100%;
     min-width: 0;
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  /* Keep the native control's keyboard focus ring inside the painted row. */
+  .preverbial .round-bar > .round-picker select:focus-visible {
+    outline-offset: -3px;
   }
 }
 
