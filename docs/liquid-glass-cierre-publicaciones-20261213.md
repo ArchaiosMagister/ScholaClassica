@@ -4,11 +4,11 @@ Acta de auditoría de solo lectura. No fusionar la rama de auditoría. No introd
 
 ## Versiones públicas verificadas
 
-Comparación de cada SHA con main en GitHub: identical (0 commits a cada lado) en la comprobación de esta tanda. Cotejo HTTP anterior de 29 archivos seleccionados en siete ámbitos, todos exactos: https://github.com/ArchaiosMagister/ScholaClassica/actions/runs/49117687939. No es un hash completo de todos los archivos de cada aplicación.
+Cierre definitivo del alcance de seis aplicaciones públicas. Cotejo HTTP final de 30 archivos seleccionados en siete ámbitos, todos exactos, el 13/12/2026 a las 14:27:22 UTC: https://github.com/ArchaiosMagister/ScholaClassica/actions/runs/49121180656. No es un hash completo de todos los archivos de cada aplicación.
 
 | Aplicación | Commit publicado | Identificador de actualización comprobado | Evidencia automatizada |
 |---|---|---|---|
-| ScholaClassica | 99240870e1d91849aa6232d0eccd86761d2e7521 | schola-portal-b4c94fd161928d0654aa | https://github.com/ArchaiosMagister/ScholaClassica/actions/runs/49114346895 |
+| ScholaClassica | 1a42415c59b5aa2b86d6019c1b8f4a72b5b06c2c | schola-portal-e3adb468efb0db3f1bee | https://github.com/ArchaiosMagister/ScholaClassica/actions/runs/49120314831 |
 | AppNotas | 9b3be2b6bb0b410b36c6f48ef4f466037775284b | cuaderno-docente-static-v261-dev | https://github.com/ArchaiosMagister/AppNotas/actions/runs/49107956167 |
 | Libellus Studio | b4d870817129426b19046119df613635e2e6c6bb | release cc6fdfd0151914db7852 | https://github.com/ArchaiosMagister/LibellusStudio/actions/runs/49100254269 |
 | Valentia Epigraphica | 54f3f7de3bb8af34f12cb98c3f97302a429db8d2 | 1.0-rc50-cristal-catalogue-touch | https://github.com/ArchaiosMagister/ValentiaEpigraphica/actions/runs/49111653839 |
@@ -16,7 +16,7 @@ Comparación de cada SHA con main en GitHub: identical (0 commits a cada lado) e
 | Syntaxis | 4cc506208589352fdf2f655d62744d04270e0b0e | 20261209-analysis-mobile-4-cristal-a16e239458f2; glass-e548cbc948f5f1e7 | https://github.com/ArchaiosMagister/Syntaxis/actions/runs/49100754391 |
 
 ## Evidencia contrastada en los registros de Actions
-- ScholaClassica: navegación, offline, aislamiento de ámbitos, estado de regreso al portal y módulos; auditoría de portada 30 combinaciones en ejecución 49114078699. La RC2 del paquete separado se encuentra en validación (#225); no se considera publicada.
+- ScholaClassica: navegación, offline, aislamiento de ámbitos, estado de regreso al portal y módulos; auditoría de portada 30 combinaciones en ejecución 49114078699. RC2 del paquete separado validada (PR #225, CI 49118642967, 75 etapas correctas), fusionada y desplegada en GitHub Pages; 73 etapas correctas de validación en main y cinco etapas correctas de despliegue en 49120314831. Cotejo final de worker, surface.js, resource-touch.js, adapter.js y CSS publicado: cinco coincidencias exactas. El paquete RC2 no se redistribuye automáticamente a las copias de otras aplicaciones.
 - AppNotas: job 151060843303, prueba de cambio de caché para instalaciones previas, conservación de notas en cambios de navegación, migración de versiones de datos, sincronización divergente, rechazo de copias inválidas y migración de origen.
 - Libellus Studio: job 151037870544, conversión DOCX en Chromium y WebKit, reutilización offline de caché beta verificada, texto, formatos A4/A5 e imposición. No equivale a demostrar toda actualización entre versiones históricas de la PWA.
 - Valentia: jobs 151072585223 y 151072585466, recursos ópticos locales, precaché y navegación offline con registro intacto. Regresiones funcionales en Chromium.
@@ -35,3 +35,7 @@ Usar una instalación existente, sin borrar datos, desinstalar ni limpiar las ca
 7. Si se detecta un defecto, registrar aplicación, versión, dispositivo, sistema, orientación, tema, gesto y resultado esperado/obtenido. Corregir únicamente el defecto reproducible. No introducir más efectos.
 
 Los dispositivos físicos no están disponibles en el entorno de auditoría. Los ensayos automáticos y el cotejo HTTP no sustituyen esta aceptación. No se incluyen direcciones de aplicaciones privadas, identificadores personales ni secretos en esta acta pública de auditoría.
+
+## Resolución de cierre
+
+Las seis aplicaciones del alcance quedan cerradas en la fase de desarrollo visual. No quedan PR experimentales de Cristal abiertas en ScholaClassica tras la sustitución de RC1 por RC2; se conserva el historial. No se requieren nuevos efectos, funcionalidades ni cambios preventivos. Cualquier intervención posterior debe responder a un defecto reproducible. La aceptación en dispositivos físicos sigue sin ejecutarse y no se presenta como superada. El resto de aplicaciones queda fuera del alcance de esta acta. Auditoría final: 30/30 recursos exactos, cero discrepancias; job 151102617108.
