@@ -10,8 +10,8 @@ h1{font-size:clamp(2rem,5vw,3.1rem);margin:0 0 12px;line-height:1.16}h2{font-siz
 .intro>p:last-child{max-width:710px;color:#51677b}
 .panel{border:1px solid #d2dfe9;background:#fff;border-radius:16px;box-shadow:0 3px 20px #14283f0d;padding:25px;margin:16px 0 22px}
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin:14px 0}
-.fields label{font-weight:700;font-size:.92rem;display:grid;gap:6px}
-.fields select{border:1px solid #869bae;border-radius:8px;background:#fff;color:#20374c;min-height:43px;padding:8px}
+.fields label{font-weight:700;font-size:.92rem;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0}
+.fields select{min-width:0;width:100%;max-width:100%;border:1px solid #869bae;border-radius:8px;background:#fff;color:#20374c;min-height:43px;padding:8px}
 .helper{color:#52687a;font-size:.91rem}
 button{padding:12px 16px;border-radius:10px;border:1px solid #244f79;background:#244f79;color:white;font-weight:700;cursor:pointer}
 button:hover:not(:disabled){background:#173958}button:disabled{cursor:default;opacity:.65}
@@ -40,7 +40,7 @@ html:is([data-theme="dark"],[data-theme="oled"]) #expression-headword{color:#bdd
 .notes{padding:20px 0 55px;font-size:.94rem;color:#526579}.notes h2{font-size:1.12rem;color:#223f59}
 .footer{background:#14283f;color:#dae9f5;padding:20px 0}.footer .container{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;font-size:.85rem}.footer a{color:#ecf6ff}
 [hidden]{display:none!important}
-@media(max-width:620px){.header-inner{padding:16px 18px}.container{padding:0 17px}.intro{padding:33px 0 16px}.panel{padding:18px}.fields,.answers{grid-template-columns:1fr}.answers button{min-height:48px}}
+@media(max-width:620px){.header-inner{padding:16px 18px}.container{padding:0 17px}.intro{padding:33px 0 16px}.panel{padding:18px}.fields,.answers{grid-template-columns:minmax(0,1fr)}.answers button{min-height:48px}}
 html:is([data-theme="dark"],[data-theme="oled"]){background:#111c27;color:#e5edf5;color-scheme:dark}
 html:is([data-theme="dark"],[data-theme="oled"]) .panel{background:#1c2b3a;border-color:#425e75}
 html:is([data-theme="dark"],[data-theme="oled"]) .intro>p:last-child,html:is([data-theme="dark"],[data-theme="oled"]) .helper,html:is([data-theme="dark"],[data-theme="oled"]) .notes{color:#b9cada}
