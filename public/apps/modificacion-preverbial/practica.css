@@ -202,8 +202,26 @@ html[data-theme="oled"].preverbial-theme {
 
 @media (max-width: 25rem) {
   .preverbial .round-bar { align-items: flex-start; }
-  .preverbial .round-picker { width: 100%; }
-  .preverbial .round-picker select { flex: 1; }
+  /* VIS-07: WebKit's native long-option menulist can overflow its
+     flex item even when the select's border box is inside the viewport.
+     Give each label and native picker a full row; do not hide page overflow. */
+  .preverbial .round-bar > .round-picker {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .3rem;
+    align-items: start;
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+  }
+  .preverbial .round-bar > .round-picker select {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 .preverbial .visually-hidden {
