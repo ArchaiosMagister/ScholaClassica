@@ -992,6 +992,71 @@ try{
    assert.equal(await search.inputValue(),'a');assert.equal(await search.evaluate(n=>document.activeElement===n),true);
    await page.locator('#schola-module-style').selectOption('classic');
    await page.waitForFunction(()=>!document.querySelector('[data-schola-card-arrival-clip],[data-schola-card-arrival-static]'));
+   // Native navigation cards have a larger, separately bounded CSS echo.
+   // Force WebGL failure in this same context, not a simulated material.
+   await page.setViewportSize({width:834,height:1194});
+   await page.goto(base+'apps/etymologicon/index.html');
+   await page.locator('#schola-module-style').selectOption('glass');
+   const auditCardEcho=async(card,label)=>{
+     await card.scrollIntoViewIfNeeded();
+     await card.blur();await page.mouse.move(1,1);
+     await page.waitForFunction(()=>document.documentElement.dataset.moduleOptics==='fallback'&&!document.querySelector('[data-schola-card-arrival-clip],[data-schola-card-glint],[data-schola-optics-canvas]'));
+     const result=await card.evaluate(n=>{
+       const rect=n.getBoundingClientRect(),label=n.querySelector('strong,.home-choice-title');
+       const state=()=>{const r=n.getBoundingClientRect(),q=label?.getBoundingClientRect(),s=getComputedStyle(n);return {geometry:[r.x,r.y,r.width,r.height],label:q&&[q.x-r.x,q.y-r.y,q.width,q.height],text:n.textContent,href:n.getAttribute('href'),word:n.getAttribute('data-study-word'),fill:s.backgroundColor,image:s.backgroundImage,ink:s.color,transform:s.transform,scale:s.scale,opacity:s.opacity};};
+       const before=state(),event=(type,id,dx=0,primary=true,target=n)=>target.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:id,isPrimary:primary,button:0,clientX:rect.left+rect.width/2+dx,clientY:rect.top+rect.height/2}));
+       let clicks=0;const listener=()=>clicks++;n.addEventListener('click',listener);
+       try{
+         event('pointerdown',91);event('pointerup',91);
+         const clip=n.querySelector(':scope>[data-schola-touch-clip]'),ring=clip?.firstElementChild,a=ring?.getAnimations()[0];
+         if(!a)return {missing:true,before,style:document.documentElement.dataset.moduleStyle,optics:document.documentElement.dataset.moduleOptics,marked:n.dataset.scholaModuleGlass,command:n.hasAttribute('data-schola-card-command'),host:!!n.closest('[data-schola-optics-host]'),focus:document.activeElement?.tagName};
+         a.pause();a.currentTime=55;
+         const hit=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
+         return {before,after:state(),duration:a.effect.getTiming().duration,opacity:Number(getComputedStyle(ring).opacity),inert:clip.inert,aria:clip.getAttribute('aria-hidden'),pointer:getComputedStyle(clip).pointerEvents,contained:getComputedStyle(clip).contain.includes('paint'),hit:n.contains(hit)&&!hit?.closest('[data-schola-touch-clip]'),clicks,count:document.querySelectorAll('[data-schola-touch-clip]').length};
+       }finally{n.removeEventListener('click',listener);}
+     });
+     assert.ok(!result.missing,JSON.stringify(result));assert.deepEqual(result.after,result.before);
+     assert.equal(result.duration,160);assert.ok(result.opacity>.2);
+     assert.deepEqual([result.inert,result.aria,result.pointer,result.contained,result.hit,result.clicks,result.count],[true,'true','none',true,true,0,1]);
+     if(screenshots)await page.screenshot({path:'glass-module-screenshots/'+name+'-'+label+'-card-touch-echo.png',animations:'allow'});
+     await card.evaluate(n=>n.querySelector('[data-schola-touch-ring]')?.getAnimations()[0]?.play());
+     await page.waitForFunction(()=>!document.querySelector('[data-schola-touch-clip],[data-schola-touch-static]'));
+     const cancelled=await card.evaluate(n=>{
+       const r=n.getBoundingClientRect(),event=(type,id,dx=0,target=n)=>target.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:id,isPrimary:true,button:0,clientX:r.left+r.width/2+dx,clientY:r.top+r.height/2}));
+       event('pointerdown',92);event('pointermove',92,15);event('pointermove',92);event('pointerup',92);
+       return document.querySelectorAll('[data-schola-touch-clip]').length;
+     });
+     assert.equal(cancelled,0);
+   };
+   const home=page.locator('a.home-choice[data-schola-card-command]').first();
+   await home.waitFor();await auditCardEcho(home,'etymologicon');
+   const destination=new URL(await home.getAttribute('href'),page.url()).href;
+   await home.press('Enter');await page.waitForURL(destination);
+   await page.goto(base+'apps/evolucion-fonetica/index.html');
+   await page.waitForFunction(()=>document.documentElement.dataset.moduleStyle==='glass');
+   await page.locator('#nav-study').click();
+   const word=page.locator('.study-word-button[data-schola-card-command]').first();
+   await word.waitFor();await auditCardEcho(word,'evolutio');
+   await word.press('Enter');
+   await page.waitForFunction(()=>document.querySelector('.study-word-card')&&document.querySelector('.study-detail-nav'));
+   const article=page.locator('.study-word-card').first();
+   await article.scrollIntoViewIfNeeded();
+   const articleEcho=await article.evaluate(n=>{
+     const r=n.getBoundingClientRect();
+     for(const type of ['pointerdown','pointerup'])n.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:93,isPrimary:true,button:0,clientX:r.left+r.width/2,clientY:r.top+r.height/2}));
+     return document.querySelectorAll('[data-schola-touch-clip]').length;
+   });
+   assert.equal(articleEcho,0);
+   await page.locator('[data-study-back]').first().click();await word.waitFor();
+   await page.emulateMedia({reducedMotion:'reduce'});
+   const reduced=await word.evaluate(n=>{
+     const r=n.getBoundingClientRect();
+     for(const type of ['pointerdown','pointerup'])n.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:94,isPrimary:true,button:0,clientX:r.left+r.width/2,clientY:r.top+r.height/2}));
+     return {motion:matchMedia('(prefers-reduced-motion: reduce)').matches,count:document.querySelectorAll('[data-schola-touch-clip]').length};
+   });
+   assert.deepEqual(reduced,{motion:true,count:0});
+   await page.locator('#schola-module-style').selectOption('classic');
+   await page.waitForFunction(()=>!document.querySelector('[data-schola-touch-clip],[data-schola-touch-static],[data-schola-card-command]'));
    assert.deepEqual(errors,[]);
    await context.close();
   }finally{await browser.close();}

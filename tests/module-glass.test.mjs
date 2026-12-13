@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {MODULE_GLASS_FILES,GLASS_MODULES} from '../scripts/build-module-glass.mjs';
-import {readStyle,wantsGlass,cardFrames,CARD_CONTOUR_LINKS,CARD_LIGHT_TARGETS,COMMAND_LIGHT_TARGETS,SELECTOR_LIGHT_TARGETS,allowsCardLight,allowsSelectorLight,allowsTouchEcho,touchPulseMs,touchRimFrames,cardLightOffsets,CARD_CONTOUR_STUDY,isStudyContour,studyContourSafe,CARD_CONTOUR_MS,CARD_CONTOUR_STAGGER,cardContourFrames,faceFrames,accordionEasing,ACCORDION_SPRING,ACCORDION_MS,readOnlyAccordion,selectionEasing,localSelectionBox,SELECTION_MS,selectionTransform,checkFrames,SWITCH_TARGETS,SWITCH_SPRING,SWITCH_MS,switchCurve,fieldLightOffsets,parseComputedColor,contrastRatio,safeOpticalOpacity,allowsOpticalPull,CSS_ONLY_COMMANDS,TOAST_ARRIVE,DIALOG_ARRIVE,dialogRimFrames,popoverRimFrames,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
+import {readStyle,wantsGlass,cardFrames,CARD_CONTOUR_LINKS,CARD_LIGHT_TARGETS,COMMAND_LIGHT_TARGETS,SELECTOR_LIGHT_TARGETS,allowsCardLight,allowsSelectorLight,allowsTouchEcho,touchEchoBounds,touchPulseMs,touchRimFrames,cardLightOffsets,CARD_CONTOUR_STUDY,isStudyContour,studyContourSafe,CARD_CONTOUR_MS,CARD_CONTOUR_STAGGER,cardContourFrames,faceFrames,accordionEasing,ACCORDION_SPRING,ACCORDION_MS,readOnlyAccordion,selectionEasing,localSelectionBox,SELECTION_MS,selectionTransform,checkFrames,SWITCH_TARGETS,SWITCH_SPRING,SWITCH_MS,switchCurve,fieldLightOffsets,parseComputedColor,contrastRatio,safeOpticalOpacity,allowsOpticalPull,CSS_ONLY_COMMANDS,TOAST_ARRIVE,DIALOG_ARRIVE,dialogRimFrames,popoverRimFrames,MAX_UI_DECORATIONS,MAX_SURFACES,MAX_CARDS} from '../dist/apps/etymologicon/schola-glass/client.js';
 import {stepSpring,SPRINGS,PULL,MORPH,rubberBand} from '../dist/apps/etymologicon/schola-glass/engine.js';
 import {glassCardMaterial,readCardCorners,createOpticalPull,createTouchTap,TOUCH_PULSE} from '../dist/apps/etymologicon/schola-glass/surface.js';
 const dist=resolve(import.meta.dirname,'../dist');
@@ -359,4 +359,28 @@ test('CSS touch echo only for the existing native selectors and commands',async(
   const css=await read('apps/latinismos/schola-glass/module.css');
   assert.match(css,/\[data-schola-touch-clip\]\{[^}]*contain:paint;pointer-events:none/);
   assert.match(css,/\[data-schola-touch-ring\]\{[^}]*opacity:0;transform-origin:center;pointer-events:none/);
+});
+
+test('CSS card echo is limited to native public navigation and consultation cards',()=>{
+  assert.deepEqual(Object.keys(CARD_LIGHT_TARGETS).sort(),['etymologicon','evolucion-fonetica','gramatica']);
+  for(const [id,selector] of Object.entries(CARD_LIGHT_TARGETS)){
+    const card={matches:s=>s===selector,querySelector:()=>null};
+    assert.equal(allowsTouchEcho(id,card,'card'),true);
+    assert.equal(allowsTouchEcho(id,card,'button'),false);
+    assert.equal(allowsTouchEcho(id,card,'filters'),false);
+    assert.equal(allowsTouchEcho(id,{...card,querySelector:()=>({})},'card'),false);
+    for(const blocker of [':disabled,[aria-disabled="true"]','[aria-busy="true"]']){
+      assert.equal(allowsTouchEcho(id,{...card,matches:s=>s===selector||s===blocker},'card'),false);
+    }
+  }
+  assert.equal(allowsTouchEcho('latinismos',{matches:()=>true,querySelector:()=>null},'card'),false);
+  assert.equal(allowsTouchEcho('morfologia',{matches:()=>true,querySelector:()=>null},'card'),false);
+  assert.equal(touchEchoBounds({width:400,height:200},'card'),true);
+  assert.equal(touchEchoBounds({width:400,height:200},'button'),false);
+  assert.equal(touchEchoBounds({width:420,height:100},'button'),true);
+  assert.equal(touchEchoBounds({width:760,height:200},'card'),true);
+  for(const rect of [{width:761,height:100},{width:200,height:301},{width:760,height:300},{width:0,height:30},{width:NaN,height:100},null]){
+    assert.equal(touchEchoBounds(rect,'card'),false);
+  }
+  assert.equal(touchEchoBounds({width:100,height:50},'filters'),false);
 });

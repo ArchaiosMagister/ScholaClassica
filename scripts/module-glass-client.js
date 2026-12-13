@@ -252,9 +252,15 @@ export function allowsSelectorLight(moduleId,host,kind){
   const selector=SELECTOR_LIGHT_TARGETS[moduleId];
   return Boolean(kind==='button'&&selector&&host?.matches?.(selector)&&!host.matches(':disabled,[aria-disabled="true"]')&&!host.querySelector(CONTROLS+','+INPUTS));
 }
-// Only existing fixed native commands, never an academic response.
+// Existing native commands and public navigation/consultation cards only.
+// Readable articles, forms, progress checkboxes and answers stay excluded.
 export function allowsTouchEcho(moduleId,host,kind){
-  return kind==='button'&&(allowsSelectorLight(moduleId,host,kind)||allowsCardLight(moduleId,host,kind))&&!host.matches('[aria-busy="true"]');
+  return (kind==='button'&&allowsSelectorLight(moduleId,host,kind)||allowsCardLight(moduleId,host,kind))&&!host.matches('[aria-busy="true"]');
+}
+export function touchEchoBounds(rect,kind){
+  if(!rect||!['button','card'].includes(kind)||![rect.width,rect.height].every(Number.isFinite)||rect.width<2||rect.height<2)return false;
+  const [w,h,area]=kind==='card'?[760,300,160000]:[420,100,42000];
+  return rect.width<=w&&rect.height<=h&&rect.width*rect.height<=area;
 }
 export function touchPulseMs(seconds){return Math.round(seconds*1000);}
 export function touchRimFrames(){
@@ -544,7 +550,8 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     if(!host||!eligible()||!allowsTouchEcho(moduleId,host,marked.get(host))||!cardLightEligible(host)||
       root.dataset.moduleOptics!=='fallback'||choice==='classic'||host.closest('[data-schola-optics-host]')||
       popupRim||reportRim||popupIntent||reportIntent||[motion,transparency,contrast,forced].some(q=>q.matches||matchMedia(q.media).matches)||
-      doc.activeElement?.matches('input,textarea,select,[contenteditable]'))return false;
+      doc.activeElement?.matches('input,textarea,select,[contenteditable]')||
+      !touchEchoBounds(visibleRect(host),marked.get(host)))return false;
     for(const [group,item] of finishes)if(group.contains(host)&&
       (item.animation||item.clip.parentNode!==group||item.selected!==selectedFilter(group)))return false;
     return true;
@@ -554,7 +561,7 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     clearTouchEcho();
     if(animations.size>=MAX_MOTIONS)return;
     const r=visibleRect(host),css=getComputedStyle(host);
-    if(!r||r.width>420||r.height>100||r.width*r.height>42000||css.display==='contents'||css.display==='inline')return;
+    if(!touchEchoBounds(r,marked.get(host))||css.display==='contents'||css.display==='inline')return;
     if(css.position==='static'&&[...host.querySelectorAll('*')].some(n=>['absolute','fixed','sticky'].includes(getComputedStyle(n).position)))return;
     if(css.position==='static'){
       host.dataset.scholaTouchStatic='';
