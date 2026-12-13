@@ -936,6 +936,8 @@ try{
          if(kind==='drag'){fire('pointermove',93,15);fire('pointermove');}
          if(kind==='second')fire('pointerdown',94,0,false);
          if(kind==='scroll')window.dispatchEvent(new Event('scroll'));
+         if(kind==='document-scroll')document.dispatchEvent(new Event('scroll'));
+         if(kind==='element-scroll')n.dispatchEvent(new Event('scroll'));
          if(kind==='cancel')fire('pointercancel');
          else if(kind==='outside')fire('pointerup',93,0,true,document.body);
          else fire('pointerup');
@@ -953,7 +955,11 @@ try{
      if(screenshots)await page.screenshot({path:'glass-module-screenshots/'+name+'-'+label+'-back-touch-echo.png',animations:'allow'});
      await back.evaluate(n=>n.querySelector('[data-schola-touch-ring]')?.getAnimations()[0]?.play());
      await page.waitForFunction(()=>!document.querySelector('[data-schola-touch-clip],[data-schola-touch-static]'));
-     for(const kind of ['drag','second','cancel','outside','scroll'])assert.deepEqual(await gesture(kind),{count:0,clicks:0},kind);
+     for(const kind of ['drag','second','cancel','outside','scroll','document-scroll','element-scroll'])assert.deepEqual(await gesture(kind),{count:0,clicks:0},kind);
+     const during=await gesture('complete');
+     assert.equal(during.count,1,JSON.stringify(during));
+     await page.evaluate(()=>window.dispatchEvent(new Event('scroll')));
+     await page.waitForFunction(()=>!document.querySelector('[data-schola-touch-clip],[data-schola-touch-static]'));
      await page.emulateMedia({reducedMotion:'reduce'});
      await page.waitForFunction(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
      assert.deepEqual(await gesture('complete'),{count:0,clicks:0});

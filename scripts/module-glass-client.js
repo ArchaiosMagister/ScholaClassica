@@ -1287,6 +1287,9 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   window.addEventListener('pageshow',sync,{signal});
   window.addEventListener('pagehide',()=>{reportIntent=false;clearReportRim();stopAnimations();stopOptics();clearFinishes();stopSweep();},{signal});
   window.addEventListener('resize',()=>{clearTouchFeedback();clearCardArrivals();cancelPopup();reportIntent=false;clearReportRim();if(gleam?.field||gleam?.card)removeGleam();for(const [host,item] of finishes)cancelFinishSlide(host,item);schedule(false);},{signal,passive:true});
+  // Viewport scroll may be delivered directly to Window, while element
+  // scroll is non-bubbling and must be captured on Document.
+  window.addEventListener('scroll',clearTouchFeedback,{passive:true,signal});
   doc.addEventListener('scroll',()=>{clearTouchFeedback();clearCardArrivals();clearPopup();if(gleam?.field||gleam?.card)removeGleam();},{capture:true,passive:true,signal});
   for(const type of ['wheel','touchmove'])doc.addEventListener(type,()=>{clearTouchFeedback();cancelPopup();if(gleam?.card)removeGleam();},{capture:true,passive:true,signal});
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden){clearTouchFeedback();cancelPopup();}schedule(false);},{signal});
