@@ -1,0 +1,46 @@
+name: AppNotas - auditoria visual del cuaderno de demostracion
+on:
+  push:
+    branches:
+      - audit/liquid-glass-deploy-20261213
+    paths:
+      - 'scripts/audit-appnotas-demo-layout-20261213.mjs'
+      - '.github/workflows/appnotas-demo-layout-20261213.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ArchaiosMagister/AppNotas
+          ref: 9b3be2b6bb0b410b36c6f48ef4f466037775284b
+          path: audit-appnotas
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compilar copia local sin Dropbox ni configuracion de produccion
+        working-directory: audit-appnotas
+        run: node scripts/build-static-site.mjs
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Recorrer cuaderno ficticio sin conexiones externas
+        run: node scripts/audit-appnotas-demo-layout-20261213.mjs audit-appnotas/dist ${{ matrix.engine }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: appnotas-demo-layout-${{ matrix.engine }}
+          path: audit-appnotas-layout-${{ matrix.engine }}/
+          if-no-files-found: warn
+          retention-days: 7
