@@ -1,0 +1,40 @@
+name: Auditoria final visual de Cristal (solo lectura)
+on:
+  push:
+    branches:
+      - audit/liquid-glass-close-20261213
+permissions:
+  contents: read
+jobs:
+  verify-valentia:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/audit-valentia-rc50-public.mjs
+  portal-visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run build
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium webkit
+      - run: node scripts/audit-portal-glass-close.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portal-glass-close-captures
+          path: glass-close-captures/
+          if-no-files-found: warn
+          retention-days: 7
