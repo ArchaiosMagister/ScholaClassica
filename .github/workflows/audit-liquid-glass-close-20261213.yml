@@ -17,7 +17,7 @@ jobs:
           node-version: '22'
       - run: node scripts/audit-valentia-rc50-public.mjs
   portal-visual:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
