@@ -920,6 +920,48 @@ try{
    assert.ok(shine.x.endsWith('%')&&shine.image.includes('radial-gradient'),name);
    await page.mouse.move(1,1);
    await page.waitForFunction(()=>!document.querySelector('[data-schola-module-gleam]'));
+   // The return keeps its old radial hover, and gains an independent
+   // short touch echo without modifying its native destination.
+   const auditBackEcho=async(back,label)=>{
+     await back.scrollIntoViewIfNeeded();
+     await page.mouse.move(1,1);
+     await page.waitForFunction(()=>document.documentElement.dataset.moduleOptics==='fallback'&&!document.querySelector('[data-schola-card-arrival-clip],[data-schola-module-rim-slide],[data-schola-optics-canvas]'));
+     const gesture=kind=>back.evaluate((n,kind)=>{
+       const r=n.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+       const state=()=>{const r=n.getBoundingClientRect(),s=getComputedStyle(n);return {geometry:[r.x,r.y,r.width,r.height],ink:s.color,fill:s.backgroundColor,image:s.backgroundImage,text:n.textContent,href:n.getAttribute('href'),scale:s.scale,transform:s.transform,opacity:s.opacity};};
+       const before=state(),fire=(type,id=93,dx=0,primary=true,target=n)=>target.dispatchEvent(new PointerEvent(type,{bubbles:true,isPrimary:primary,pointerType:'touch',pointerId:id,button:0,clientX:x+dx,clientY:y,buttons:type==='pointerdown'?1:0}));
+       let clicks=0;const listener=()=>clicks++;n.addEventListener('click',listener);
+       try{
+         fire('pointerdown');
+         if(kind==='drag'){fire('pointermove',93,15);fire('pointermove');}
+         if(kind==='second')fire('pointerdown',94,0,false);
+         if(kind==='scroll')window.dispatchEvent(new Event('scroll'));
+         if(kind==='cancel')fire('pointercancel');
+         else if(kind==='outside')fire('pointerup',93,0,true,document.body);
+         else fire('pointerup');
+         const clip=n.querySelector(':scope > [data-schola-touch-clip]'),ring=clip?.firstElementChild,a=ring?.getAnimations()[0];
+         if(!a)return {count:document.querySelectorAll('[data-schola-touch-clip]').length,clicks};
+         a.pause();a.currentTime=55;
+         const hit=document.elementFromPoint(x,y);
+         return {count:document.querySelectorAll('[data-schola-touch-clip]').length,clicks,before,after:state(),inert:clip.inert,aria:clip.getAttribute('aria-hidden'),pointer:getComputedStyle(clip).pointerEvents,contained:getComputedStyle(clip).contain.includes('paint'),duration:a.effect.getTiming().duration,opacity:Number(getComputedStyle(ring).opacity),hit:n.contains(hit)&&!hit?.closest('[data-schola-touch-clip]')};
+       }finally{n.removeEventListener('click',listener);}
+     },kind);
+     const echo=await gesture('complete');
+     assert.equal(echo.count,1,JSON.stringify(echo));assert.equal(echo.duration,160);assert.ok(echo.opacity>.2);
+     assert.deepEqual(echo.before,echo.after);
+     assert.deepEqual([echo.inert,echo.aria,echo.pointer,echo.contained,echo.hit,echo.clicks],[true,'true','none',true,true,0]);
+     if(screenshots)await page.screenshot({path:'glass-module-screenshots/'+name+'-'+label+'-back-touch-echo.png',animations:'allow'});
+     await back.evaluate(n=>n.querySelector('[data-schola-touch-ring]')?.getAnimations()[0]?.play());
+     await page.waitForFunction(()=>!document.querySelector('[data-schola-touch-clip],[data-schola-touch-static]'));
+     for(const kind of ['drag','second','cancel','outside','scroll'])assert.deepEqual(await gesture(kind),{count:0,clicks:0},kind);
+     await page.emulateMedia({reducedMotion:'reduce'});
+     await page.waitForFunction(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
+     assert.deepEqual(await gesture('complete'),{count:0,clicks:0});
+     await page.emulateMedia({reducedMotion:'no-preference'});
+     await page.waitForFunction(()=>!matchMedia('(prefers-reduced-motion: reduce)').matches&&document.documentElement.dataset.moduleOptics==='fallback');
+   };
+   await search.blur();
+   await auditBackEcho(back,'latinismos');
    await page.setViewportSize({width:390,height:844});
    await page.waitForFunction(()=>!document.querySelector('[data-schola-module-rim-slide]'));
    await page.waitForFunction(()=>{
@@ -1070,6 +1112,17 @@ try{
    assert.deepEqual(reduced,{motion:true,count:0});
    await page.locator('#schola-module-style').selectOption('classic');
    await page.waitForFunction(()=>!document.querySelector('[data-schola-touch-clip],[data-schola-touch-static],[data-schola-card-command]'));
+   // Morfología previously had no allowlisted CSS echo at all.
+   await page.emulateMedia({reducedMotion:'no-preference'});
+   await page.goto(base+'apps/morfologia/index.html');
+   await page.locator('#schola-module-style').selectOption('glass');
+   const morfBack=page.locator('a.schola-back[href]');
+   await morfBack.waitFor();
+   await page.evaluate(()=>{if(document.activeElement instanceof HTMLElement)document.activeElement.blur();});
+   await auditBackEcho(morfBack,'morfologia');
+   const portal=new URL(await morfBack.getAttribute('href'),page.url()).href;
+   await morfBack.press('Enter');await page.waitForURL(portal);
+   await page.waitForFunction(()=>!document.querySelector('[data-schola-touch-clip],[data-schola-touch-static]'));
    assert.deepEqual(errors,[]);
    await context.close();
   }finally{await browser.close();}

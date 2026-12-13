@@ -252,10 +252,17 @@ export function allowsSelectorLight(moduleId,host,kind){
   const selector=SELECTOR_LIGHT_TARGETS[moduleId];
   return Boolean(kind==='button'&&selector&&host?.matches?.(selector)&&!host.matches(':disabled,[aria-disabled="true"]')&&!host.querySelector(CONTROLS+','+INPUTS));
 }
+// The common portal return is already a native marked button/link in all
+// eight modules. Preserve its existing radial gleam; only add touch echo.
+export const BACK_TOUCH_TARGET='a.schola-back[href]';
+export function allowsBackTouch(moduleId,host,kind){
+  return Boolean(kind==='button'&&Object.prototype.hasOwnProperty.call(RULES,moduleId)&&
+    host?.matches?.(BACK_TOUCH_TARGET)&&!host.matches(':disabled,[aria-disabled="true"],[aria-busy="true"]')&&!host.querySelector(CONTROLS+','+INPUTS));
+}
 // Existing native commands and public navigation/consultation cards only.
 // Readable articles, forms, progress checkboxes and answers stay excluded.
 export function allowsTouchEcho(moduleId,host,kind){
-  return (kind==='button'&&allowsSelectorLight(moduleId,host,kind)||allowsCardLight(moduleId,host,kind))&&!host.matches('[aria-busy="true"]');
+  return (allowsBackTouch(moduleId,host,kind)||kind==='button'&&allowsSelectorLight(moduleId,host,kind)||allowsCardLight(moduleId,host,kind))&&!host.matches('[aria-busy="true"]');
 }
 export function touchEchoBounds(rect,kind){
   if(!rect||!['button','card'].includes(kind)||![rect.width,rect.height].every(Number.isFinite)||rect.width<2||rect.height<2)return false;
@@ -549,7 +556,9 @@ export function mountModuleGlass({doc=document,moduleId}={}){
   }
   function clearTouchFeedback(){cancelPendingTap();clearTouchEcho();}
   function touchEligible(host){
-    if(!host||!eligible()||!allowsTouchEcho(moduleId,host,marked.get(host))||!cardLightEligible(host)||
+    if(!host||!eligible()||!allowsTouchEcho(moduleId,host,marked.get(host)))return false;
+    const back=allowsBackTouch(moduleId,host,marked.get(host));
+    if((back?(host.closest('[data-schola-optics-ready],[data-schola-module-rim-slide],'+BLOCKED)||typing()||cardArrivals.has(host)||hasMotion(host)):!cardLightEligible(host))||
       root.dataset.moduleOptics!=='fallback'||choice==='classic'||host.closest('[data-schola-optics-host]')||
       popupRim||reportRim||popupIntent||reportIntent||[motion,transparency,contrast,forced].some(q=>q.matches||matchMedia(q.media).matches)||
       doc.activeElement?.matches('input,textarea,select,[contenteditable]')||
@@ -637,6 +646,10 @@ export function mountModuleGlass({doc=document,moduleId}={}){
     if(event.type==='pointerover'&&event.pointerType==='touch')return;
     const field=event.target?.closest?.('[data-schola-module-ui="field"]');
     const card=!field&&event.target?.closest?.('[data-schola-card-command],[data-schola-selector-command]');
+    const back=!field&&!card&&event.target?.closest?.(BACK_TOUCH_TARGET);
+    // The common return can retain its original generic radial reflection
+    // without forcing a finish or changing its optical classification.
+    if(back)startTouchTap(event,back);
     const host=field||card||event.target?.closest?.('[data-schola-module-finish]');
     if(!host||host.dataset.scholaOpticsReady||host.matches(':disabled,[aria-disabled="true"]')){removeGleam();return;}
     if(field?uiMarked.get(host)!=='field'||!host.matches(FIELD_LIGHT_TARGET):card?
