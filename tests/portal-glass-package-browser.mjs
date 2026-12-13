@@ -44,6 +44,27 @@ export async function testPortableGlass(browser){
    return pixels.some((v,i)=>i%4===3&&v>12);
   });
   assert.equal(painted,true);
+  // Positions assigned by ordinary host stylesheets, not inline overrides.
+  // The old two-attribute selector incorrectly overrode these classes.
+  await page.addStyleTag({content:'.glass-check-sticky{position:sticky;top:8px}.glass-check-fixed{position:fixed;top:8px;left:8px}.glass-check-absolute{position:absolute;top:8px;left:8px}'});
+  for(const position of ['static','sticky','fixed','absolute']){
+   const before=await page.evaluate(position=>{
+    const bar=document.createElement('div');bar.id='position-check';bar.className='glass-check-'+position;
+    bar.style.cssText='width:120px;height:44px';bar.textContent='Barra';
+    document.querySelector('main').append(bar);
+    const before=getComputedStyle(bar).position;
+    window.removePositionCheck=window.demoGlass.session.register(bar,'navigation');return before;
+   },position);
+   assert.equal(before,position);
+   await page.waitForFunction(()=>document.querySelector('#position-check').dataset.scholaOpticsReady==='surface');
+   const bar=page.locator('#position-check');
+   assert.equal(await bar.evaluate(el=>getComputedStyle(el).position),position==='static'?'relative':position);
+   assert.equal(await bar.evaluate(el=>el.hasAttribute('data-schola-position-static')),position==='static');
+   await page.evaluate(()=>window.removePositionCheck());
+   assert.equal(await bar.evaluate(el=>getComputedStyle(el).position),position);
+   assert.equal(await bar.evaluate(el=>el.hasAttribute('data-schola-position-static')||!!el.querySelector('canvas')),false);
+   await bar.evaluate(el=>el.remove());
+  }
   // A large panel retains its normal HTML/CSS and recovers when shrunk.
   await page.locator('#panel').evaluate(el=>el.style.minHeight='4400px');
   await page.waitForFunction(()=>!document.querySelector('#panel').hasAttribute('data-schola-optics-ready')&&document.querySelector('#panel > canvas').style.visibility==='hidden');
@@ -63,6 +84,29 @@ export async function testPortableGlass(browser){
   await page.getByRole('button',{name:'Griego',exact:true}).click();
   assert.equal(await page.getByRole('button',{name:'Griego',exact:true}).getAttribute('aria-pressed'),'true');
   await page.waitForFunction(()=>document.querySelector('#filters').dataset.scholaOpticsReady==='tabs'&&!document.querySelector('#filters').hasAttribute('data-schola-tabs-moving'));
+  // No optical selection is allowed to outlive zero or multiple selections.
+  for(const count of [0,2]){
+   await page.locator('#filters button').evaluateAll((buttons,count)=>buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i<count))),count);
+   await page.waitForFunction(()=>{const el=document.querySelector('#filters');return !el.hasAttribute('data-schola-optics-ready')&&!el.hasAttribute('data-schola-tabs-moving')&&el.querySelector('canvas').style.visibility==='hidden';});
+   await page.getByRole('button',{name:'Griego',exact:true}).click();
+   await page.waitForFunction(()=>document.querySelector('#filters').dataset.scholaOpticsReady==='tabs'&&document.querySelector('#filters > canvas').style.visibility!=='hidden');
+  }
+  // The same constraint applies to role=tab, independent of filters.
+  await page.evaluate(()=>{
+   const el=document.createElement('div');el.id='tab-check';el.setAttribute('role','tablist');el.innerHTML='<button role="tab" aria-selected="true">A</button><button role="tab" aria-selected="false">B</button>';
+   document.querySelector('main').append(el);
+   window.removeTabCheck=window.demoGlass.session.register(el,'tabs');
+  });
+  const tabGroup=page.locator('#tab-check');
+  await tabGroup.scrollIntoViewIfNeeded();
+  await page.waitForFunction(()=>document.querySelector('#tab-check').dataset.scholaOpticsReady==='tabs');
+  for(const count of [0,2]){
+   await tabGroup.locator('[role="tab"]').evaluateAll((tabs,count)=>tabs.forEach((tab,i)=>tab.setAttribute('aria-selected',String(i<count))),count);
+   await page.waitForFunction(()=>{const el=document.querySelector('#tab-check');return !el.hasAttribute('data-schola-optics-ready')&&el.querySelector('canvas').style.visibility==='hidden';});
+   await tabGroup.locator('[role="tab"]').evaluateAll(tabs=>tabs.forEach((tab,i)=>tab.setAttribute('aria-selected',String(i===1))));
+   await page.waitForFunction(()=>document.querySelector('#tab-check').dataset.scholaOpticsReady==='tabs');
+  }
+  await page.evaluate(()=>{window.removeTabCheck();document.querySelector('#tab-check').remove();});
   await page.locator('#theme').click();
   assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
   await page.setViewportSize({width:320,height:760});
