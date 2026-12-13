@@ -116,6 +116,7 @@ test('la capa óptica no elimina el fondo ni el color de la selección nativa',a
   assert.doesNotMatch(css,/\[data-schola-optics-ready="surface"\]\{[^}]*background:transparent/);
   assert.doesNotMatch(css,/\[data-schola-optics-ready="tabs"\][^{]*\{[^}]*background:transparent/);
   assert.match(css,/select\[data-schola-module-ui="field"\]:not\(\[multiple\]\):not\(\[size\]\)\{\s*-webkit-appearance:none;appearance:none/);
+  assert.match(css,/\.schola-module-style select#schola-module-style\[data-schola-module-ui="field"\]\{[^}]*min-inline-size:max\(9em,132px\);[^}]*padding-inline-end:30px;[^}]*background-position:right 15px center,right 10px center/);
 });
 
 test('las lentes de navegación se recortan sin recortar el foco ni las etiquetas',async()=>{

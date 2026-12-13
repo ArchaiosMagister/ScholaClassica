@@ -102,6 +102,23 @@ try{
      assert(result.count<=6&&result.cards<=2&&!result.invalid&&result.navFits,name+' '+route+' '+JSON.stringify(result));
      assert.equal(await page.evaluate(()=>localStorage.getItem('module-glass-progress-sentinel')),'unchanged');
    };
+   // The eight modules share this native select, but local styles can
+   // override its font or flex sizing. Measure the longest real option
+   // using the computed font, not a hard-coded label width or glyph count.
+   const auditStylePicker=async(route)=>{
+     await page.waitForFunction(()=>document.querySelector('#schola-module-style')?.dataset.scholaModuleUi==='field');
+     const fit=await page.locator('#schola-module-style').evaluate(n=>{
+       const s=getComputedStyle(n),r=n.getBoundingClientRect(),nav=n.closest('.schola-navigation').getBoundingClientRect();
+       const probe=document.createElement('span');
+       Object.assign(probe.style,{position:'fixed',visibility:'hidden',pointerEvents:'none',whiteSpace:'nowrap',fontFamily:s.fontFamily,fontSize:s.fontSize,fontWeight:s.fontWeight,fontStyle:s.fontStyle,fontStretch:s.fontStretch,letterSpacing:s.letterSpacing,textTransform:s.textTransform,fontVariant:s.fontVariant});
+       document.body.append(probe);
+       let longest=0;
+       try{for(const option of n.options){probe.textContent=option.textContent;longest=Math.max(longest,probe.getBoundingClientRect().width);}}finally{probe.remove();}
+       const start=parseFloat(s.paddingInlineStart),end=parseFloat(s.paddingInlineEnd),content=n.clientWidth-start-end;
+       return {native:n instanceof HTMLSelectElement,appearance:s.appearance,arrow:s.backgroundImage,padding:end,content,longest,gap:content-longest,width:r.width,navFits:r.left>=nav.left-1&&r.right<=nav.right+1&&r.left>=0&&r.right<=innerWidth+1,viewport:innerWidth,optionCount:n.options.length,value:n.value};
+     });
+     assert.ok(fit.native&&fit.optionCount===3&&fit.appearance==='none'&&fit.arrow.includes('linear-gradient')&&fit.padding>=30&&fit.gap>=3&&fit.navFits,name+' '+route+' selector de Aspecto '+JSON.stringify(fit));
+   };
    const capture=async(route,size)=>{
      if(!screenshots)return;
      // Both browsers capture the actual published module build, not a demo.
@@ -207,6 +224,7 @@ try{
      const themePicker=page.locator('select:is(#home-theme-select,#theme-mode,#theme-select,#portal-theme,#schola-theme)').first();
      assert.equal(await themePicker.count(),1,route+' theme');
      await page.setViewportSize({width:834,height:1194});
+     await auditStylePicker(route+' iPad');
      for(const value of ['dark','oled']){
        if(!await themePicker.locator('option[value="'+value+'"]').count())continue;
        await themePicker.selectOption(value);
@@ -228,6 +246,10 @@ try{
      await page.waitForFunction(()=>document.documentElement.dataset.theme==='light');
      await verify(route+' light');
      await auditHeaderInk(route);
+     for(const width of [390,320]){
+       await page.setViewportSize({width,height:844});
+       await auditStylePicker(route+' '+width);
+     }
      await page.setViewportSize({width:390,height:844});
    };
    await checkTheme(routes[0]);

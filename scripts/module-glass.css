@@ -251,6 +251,17 @@
    background-size:5px 5px;background-repeat:no-repeat;
    box-sizing:border-box;max-width:100%;padding-inline-end:25px;
  }
+ /* The portal appearance picker is common to every module. Its native
+    flex item must reserve the longest option plus the chevron; otherwise
+    WebKit can paint Automático too close to the right-hand arrow. */
+ html[data-module-style="glass"] .schola-navigation .schola-module-style{
+   flex-wrap:wrap;justify-content:flex-end;
+ }
+ html[data-module-style="glass"] .schola-navigation .schola-module-style select#schola-module-style[data-schola-module-ui="field"]{
+   flex:0 0 auto;inline-size:max-content;min-inline-size:max(9em,132px);max-inline-size:100%;
+   padding-inline-end:30px;
+   background-position:right 15px center,right 10px center;
+ }
  html[data-module-style="glass"] input[type="search"][data-schola-module-ui="field"]{
    -webkit-appearance:none;appearance:none;
  }
