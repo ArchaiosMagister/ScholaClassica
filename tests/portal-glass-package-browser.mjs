@@ -56,8 +56,9 @@ export async function testPortableGlass(browser){
     window.removePositionCheck=window.demoGlass.session.register(bar,'navigation');return before;
    },position);
    assert.equal(before,position);
-   await page.waitForFunction(()=>document.querySelector('#position-check').dataset.scholaOpticsReady==='surface');
    const bar=page.locator('#position-check');
+   await bar.scrollIntoViewIfNeeded();
+   await page.waitForFunction(()=>document.querySelector('#position-check').dataset.scholaOpticsReady==='surface');
    assert.equal(await bar.evaluate(el=>getComputedStyle(el).position),position==='static'?'relative':position);
    assert.equal(await bar.evaluate(el=>el.hasAttribute('data-schola-position-static')),position==='static');
    await page.evaluate(()=>window.removePositionCheck());
