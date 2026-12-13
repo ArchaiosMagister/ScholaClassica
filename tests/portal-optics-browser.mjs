@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {testThemeSweep} from './portal-sweep-browser.mjs';
 import {testPortableGlass} from './portal-glass-package-browser.mjs';
+import {testPortableOffline} from './portal-glass-offline-browser.mjs';
 
 
 // The actual native link must keep its grid, accent, label, focus and hit
@@ -351,6 +352,7 @@ export async function testPortalOptics(base){
   assert.ok(await fallback.locator('#portal-sweep-option').isHidden());
   await testThemeSweep(browser,base);
   await testPortableGlass(browser);
+  await testPortableOffline(browser);
  }finally{await browser.close();}
 }
 

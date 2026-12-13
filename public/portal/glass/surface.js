@@ -114,6 +114,10 @@ export function mountGlassSurface(host,kind,engine,api,snapshot,options={}){
   if(!ctx)return null;
   canvas.setAttribute('aria-hidden','true');
   canvas.dataset.scholaOpticsCanvas='';
+  // The portable stylesheet must not turn a fixed/sticky/absolute host
+  // into a relative one. The portal keeps its existing layout rules.
+  const portable=host.hasAttribute('data-schola-glass-active');
+  if(portable&&getComputedStyle(host).position==='static')host.dataset.scholaPositionStatic='';
   host.dataset.scholaOpticsHost=kind;
   host.prepend(canvas);
   const filters=kind==='filters',accordion=kind==='accordion',tabs=kind==='tabs'||filters,button=kind==='button'||kind==='button-group',toast=kind==='toast',panel=kind==='panel'||toast||accordion,clear=kind==='navigation'||kind==='control'||panel;
@@ -135,7 +139,7 @@ export function mountGlassSurface(host,kind,engine,api,snapshot,options={}){
     if(!tabs)return;
     const selector=filters?(filterLinks?'button[aria-pressed="true"]:not([hidden]),a[aria-current="page"]:not([hidden])':'button[aria-pressed="true"]'):'[role="tab"][aria-selected="true"]';
     const choices=host.querySelectorAll(selector),selected=choices[0];
-    if(filterLinks&&filters&&choices.length!==1){
+    if((portable||filterLinks&&filters)&&choices.length!==1){
       selection=null;target=null;traveling=false;ready=false;
       delete host.dataset.scholaOpticsReady;delete host.dataset.scholaTabsMoving;
       canvas.style.visibility='hidden';return;
@@ -362,5 +366,6 @@ export function mountGlassSurface(host,kind,engine,api,snapshot,options={}){
     disposed=true;controller.abort();ro.disconnect();io.disconnect();mo.disconnect();
     engine.remove(view);canvas.remove();host.style.removeProperty('--schola-toast-scale');
     delete host.dataset.scholaOpticsHost;delete host.dataset.scholaOpticsReady;delete host.dataset.scholaTabsMoving;
+    if(portable)delete host.dataset.scholaPositionStatic;
   }};
 }

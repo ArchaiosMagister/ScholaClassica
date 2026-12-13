@@ -1,4 +1,4 @@
-# ScholaGlass DOM — 0.1.0-alpha.2
+# ScholaGlass DOM — 0.1.0-rc.2
 
 Paquete local experimental de Liquid Glass UI para webapps HTML/CSS/JavaScript. No depende del portal ScholaClassica, de un CDN, de React, de una API o del almacenamiento de otra aplicación. Se exporta un directorio completo; la app receptora conserva esa copia y su versión, y puede actualizarla cuando se decida. El motor y los shaders vienen del upstream fijado en `upstream.json`; `LICENSE.txt` y los encabezados MIT de Distortion Waves deben distribuirse con él.
 
@@ -53,3 +53,9 @@ Los adaptadores de curso, búsqueda, avisos y panel de actualización de Schola 
 Estado: experimental. Validar visualmente con los fondos, tipografías, tamaños, accesibilidad y rendimiento de cada app antes de activar por defecto.
 
 Las superficies se limitan a 6,5 millones de píxeles físicos (incluidos márgenes) y 4096 por lado; un panel muy grande conserva CSS sin crear una textura excesiva. Al reducir su tamaño puede recuperar WebGL. El límite es deliberadamente conservador para iPad; no cambia el contenido ni el tamaño del panel.
+
+## Correcciones de consolidación RC2
+
+Al registrar una superficie se respeta su posición CSS fija, adherente, absoluta o relativa; solo un host inicialmente estático se hace relativo mientras está montada su óptica. Al retirarla se recupera la posición nativa. En `tabs` y `filters`, cero o varias opciones seleccionadas conservan el respaldo HTML/CSS, sin una lente engañosa. La óptica reaparece al recuperar una selección única. No se modifican las acciones ni los atributos semánticos del anfitrión.
+
+La prueba de integración verifica las posiciones y las selecciones ambiguas; el ensayo PWA recuperado de #203 comprueba dos instalaciones independientes, carga tardía y recarga sin conexión con el servidor cerrado a las peticiones, píxeles y conservación de las cachés. El worker de ensayo no forma parte del paquete. Candidata pendiente de nueva CI y de validación física; las copias ya integradas en otras apps no se reemplazan automáticamente.
