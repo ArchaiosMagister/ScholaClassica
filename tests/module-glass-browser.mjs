@@ -106,18 +106,27 @@ try{
    // override its font or flex sizing. Measure the longest real option
    // using the computed font, not a hard-coded label width or glyph count.
    const auditStylePicker=async(route)=>{
-     await page.waitForFunction(()=>document.querySelector('#schola-module-style')?.dataset.scholaModuleUi==='field');
-     const fit=await page.locator('#schola-module-style').evaluate(n=>{
-       const s=getComputedStyle(n),r=n.getBoundingClientRect(),nav=n.closest('.schola-navigation').getBoundingClientRect();
+     const measure=async(selector,container,optionCount)=>{
+       await page.waitForFunction(selector=>document.querySelector(selector)?.dataset.scholaModuleUi==='field',selector);
+       const fit=await page.locator(selector).evaluate((n,container)=>{
+       const s=getComputedStyle(n),r=n.getBoundingClientRect(),nav=n.closest(container).getBoundingClientRect();
        const probe=document.createElement('span');
        Object.assign(probe.style,{position:'fixed',visibility:'hidden',pointerEvents:'none',whiteSpace:'nowrap',fontFamily:s.fontFamily,fontSize:s.fontSize,fontWeight:s.fontWeight,fontStyle:s.fontStyle,fontStretch:s.fontStretch,letterSpacing:s.letterSpacing,textTransform:s.textTransform,fontVariant:s.fontVariant});
        document.body.append(probe);
        let longest=0;
        try{for(const option of n.options){probe.textContent=option.textContent;longest=Math.max(longest,probe.getBoundingClientRect().width);}}finally{probe.remove();}
        const start=parseFloat(s.paddingInlineStart),end=parseFloat(s.paddingInlineEnd),content=n.clientWidth-start-end;
-       return {native:n instanceof HTMLSelectElement,appearance:s.appearance,arrow:s.backgroundImage,padding:end,content,longest,gap:content-longest,width:r.width,navFits:r.left>=nav.left-1&&r.right<=nav.right+1&&r.left>=0&&r.right<=innerWidth+1,viewport:innerWidth,optionCount:n.options.length,value:n.value};
-     });
-     assert.ok(fit.native&&fit.optionCount===3&&fit.appearance==='none'&&fit.arrow.includes('linear-gradient')&&fit.padding>=30&&fit.gap>=3&&fit.navFits,name+' '+route+' selector de Aspecto '+JSON.stringify(fit));
+       const legacy=n.parentElement.matches('.theme-choice')?getComputedStyle(n.parentElement,'::after').content:'none';
+       return {native:n instanceof HTMLSelectElement,appearance:s.appearance,arrow:s.backgroundImage,legacy,padding:end,content,longest,gap:content-longest,width:r.width,navFits:r.left>=nav.left-1&&r.right<=nav.right+1&&r.left>=0&&r.right<=innerWidth+1,viewport:innerWidth,optionCount:n.options.length,value:n.value};
+       },container);
+       assert.ok(fit.native&&fit.optionCount===optionCount&&fit.appearance==='none'&&fit.arrow.includes('linear-gradient')&&fit.padding>=30&&fit.gap>=3&&fit.navFits&&fit.legacy==='none',name+' '+route+' '+selector+' '+JSON.stringify(fit));
+     };
+     await measure('#schola-module-style','.schola-navigation',3);
+     // These two modules have a distinct four-option theme select and the
+     // old arrow on its parent. Inspect the real field, not Estilo again.
+     if(route.startsWith('latinismos/')||route.startsWith('modificacion-preverbial/')){
+       await measure('#portal-theme','.site-head .head-inner',4);
+     }
    };
    const capture=async(route,size)=>{
      if(!screenshots)return;

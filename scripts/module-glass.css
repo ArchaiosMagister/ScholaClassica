@@ -258,9 +258,19 @@
    flex-wrap:wrap;justify-content:flex-end;
  }
  html[data-module-style="glass"] .schola-navigation .schola-module-style select#schola-module-style[data-schola-module-ui="field"]{
-   flex:0 0 auto;inline-size:max-content;min-inline-size:max(9em,132px);max-inline-size:100%;
+   flex:0 0 auto;inline-size:max-content;min-inline-size:max(9.5em,140px);max-inline-size:100%;
    padding-inline-end:30px;
    background-position:right 15px center,right 10px center;
+ }
+ /* Latinismos and Modificacion preverbial already draw a chevron on
+    their label. GlassInput draws its own on the select: never paint both.
+    Only suppress the old indicator while the actual field is marked. */
+ html[data-module-style="glass"] .theme-choice:has(> select#portal-theme[data-schola-module-ui="field"])::after{
+   content:none;
+ }
+ html[data-module-style="glass"] .theme-choice > select#portal-theme[data-schola-module-ui="field"]{
+   inline-size:max-content;min-inline-size:max(9.5em,128px);max-inline-size:100%;
+   padding-inline-end:30px;background-position:right 15px center,right 10px center;
  }
  html[data-module-style="glass"] input[type="search"][data-schola-module-ui="field"]{
    -webkit-appearance:none;appearance:none;
