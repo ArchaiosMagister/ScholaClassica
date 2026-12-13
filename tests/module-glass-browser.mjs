@@ -697,6 +697,37 @@ try{
      assert.equal(await practice.getAttribute('data-schola-card-glint'),null);
      assert.equal(await practice.getAttribute('aria-pressed'),'false');
      assert.equal(await study.getAttribute('aria-pressed'),'true');
+     const echo=await practice.evaluate(n=>{
+       const r=n.getBoundingClientRect(),state=()=>{const q=n.getBoundingClientRect(),s=getComputedStyle(n);return {geometry:[q.x,q.y,q.width,q.height],fill:s.backgroundColor,image:s.backgroundImage,ink:s.color,text:n.textContent,selected:n.getAttribute('aria-pressed'),transform:s.transform,opacity:s.opacity};};
+       const before=state(),event=(type,id,dx=0,primary=true,target=n)=>target.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:id,isPrimary:primary,button:0,clientX:r.left+r.width/2+dx,clientY:r.top+r.height/2}));
+       let clicks=0;const listener=()=>clicks++;n.addEventListener('click',listener);
+       try{
+         event('pointerdown',81);event('pointerup',81);
+         const clip=n.querySelector(':scope>[data-schola-touch-clip]'),ring=clip?.firstElementChild,a=ring?.getAnimations()[0];
+         if(!a)return {missing:true,before,style:document.documentElement.dataset.moduleStyle,optics:document.documentElement.dataset.moduleOptics,focus:document.activeElement?.tagName,moving:!!n.closest('[data-schola-module-rim-slide]'),host:!!n.closest('[data-schola-optics-host]')};
+         a.pause();a.currentTime=55;
+         return {before,after:state(),duration:a.effect.getTiming().duration,opacity:Number(getComputedStyle(ring).opacity),transform:getComputedStyle(ring).transform,inert:clip.inert,aria:clip.getAttribute('aria-hidden'),pointer:getComputedStyle(clip).pointerEvents,contained:getComputedStyle(clip).contain.includes('paint'),clicks,count:document.querySelectorAll('[data-schola-touch-clip]').length};
+       }finally{n.removeEventListener('click',listener);}
+     });
+     assert.ok(!echo.missing,JSON.stringify(echo));assert.deepEqual(echo.after,echo.before);
+     assert.equal(echo.duration,160);assert.ok(echo.opacity>.2&&echo.transform!=='none');
+     assert.deepEqual([echo.inert,echo.aria,echo.pointer,echo.contained,echo.clicks,echo.count],[true,'true','none',true,0,1]);
+     if(screenshots)await page.screenshot({path:'glass-module-screenshots/'+name+'-latinismos-touch-echo.png',animations:'allow'});
+     await practice.evaluate(n=>n.querySelector('[data-schola-touch-ring]')?.getAnimations()[0]?.play());
+     await page.waitForFunction(()=>!document.querySelector('[data-schola-touch-clip],[data-schola-touch-static]'));
+     const rejected=await practice.evaluate(n=>{
+       const r=n.getBoundingClientRect(),event=(type,id,dx=0,primary=true,target=n)=>target.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:id,isPrimary:primary,button:0,clientX:r.left+r.width/2+dx,clientY:r.top+r.height/2}));
+       const counts=[],check=()=>counts.push(document.querySelectorAll('[data-schola-touch-clip]').length);
+       event('pointerdown',82);event('pointermove',82,15);event('pointermove',82);event('pointerup',82);check();
+       event('pointerdown',83);event('pointercancel',83);event('pointerup',83);check();
+       event('pointerdown',84);event('pointerdown',85,0,false);event('pointerup',84);check();
+       event('pointerdown',86);event('pointerup',86,r.width,true,document.body);check();
+       event('pointerdown',87);document.dispatchEvent(new Event('scroll'));event('pointerup',87);check();
+       return counts;
+     });
+     assert.deepEqual(rejected,[0,0,0,0,0]);
+     assert.equal(await practice.getAttribute('aria-pressed'),'false');
+     assert.equal(await study.getAttribute('aria-pressed'),'true');
    }
    await page.evaluate(()=>{
      const group=document.querySelector('.mode-nav'),ring=group.querySelector('[data-schola-rim-ring]');
@@ -722,6 +753,8 @@ try{
    await practice.evaluate(n=>{const r=n.getBoundingClientRect();n.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',isPrimary:true,pointerId:73,bubbles:true,clientX:r.left+r.width*.1,clientY:r.top+r.height*.1}));});
    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
    assert.equal(await practice.getAttribute('data-schola-card-glint'),null);
+   const movingEcho=await practice.evaluate(n=>{const r=n.getBoundingClientRect();for(const type of ['pointerdown','pointerup'])n.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:89,isPrimary:true,button:0,clientX:r.left+r.width/2,clientY:r.top+r.height/2}));return document.querySelectorAll('[data-schola-touch-clip]').length;});
+   assert.equal(movingEcho,0);
    // The native button remains clickable while its outline is travelling.
    await study.click();
    assert.equal(await study.getAttribute('aria-pressed'),'true');
