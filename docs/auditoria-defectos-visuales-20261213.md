@@ -62,3 +62,26 @@ No fusionar esta rama de auditoría. Sin nuevas funcionalidades. Quedan comproba
 - Cotejo público [49136524634](https://github.com/ArchaiosMagister/ScholaClassica/actions/runs/49136524634): 32 archivos verificados exactamente, incluidos CSS corregidos y trabajadores estáticos de AppNotas v262 y Valentia RC51. Cero discrepancias; las seis aplicaciones están publicadas con las revisiones esperadas de recursos examinados.
 - Libellus: contraste focalizado de los cuatro candidatos de oclusión [49136488740](https://github.com/ArchaiosMagister/ScholaClassica/actions/runs/49136488740) en curso al redactar. Identifica los resúmenes por su padre real, texto, estilos y geometría, y prueba acceso y conmutación de los desplegables visibles. No hay modificación de producción de Libellus. No tratar los candidatos como defectos confirmados hasta examinar las mediciones.
 - Se mantienen fuera de alcance Scrinium, GeneradorExamenes y Gymnasium. No se incorporan funciones ni efectos adicionales. La aceptación en dispositivos físicos no está cubierta por los navegadores emulados.
+
+## Cierre de la auditoría automatizada
+
+**Resultado:** todas las correcciones de producción ratificadas en esta fase están publicadas. No se justifica un nuevo cambio de producción en Libellus Studio.
+
+El contraste [49136488740](https://github.com/ArchaiosMagister/ScholaClassica/actions/runs/49136488740) concluyó correctamente en Chromium (151151338130) y WebKit (151151338380). Los cuatro escenarios por motor corresponden a un único elemento, `#selectionAdvanced > summary`, dentro de `#pageSelectionPanel` cerrado. Aunque su caja se sigue calculando, el elemento no está pintado (`checkVisibility=false`), su `innerText` está vacío y no intercepta pulsaciones. Se verificaron 18 controles visibles por motor (36 en total): todos alcanzables por su centro, con apertura y cierre nativos correctos. No quedan defectos de Libellus confirmados por esta auditoría. Conservar su publicación existente.
+
+### Estado de las aplicaciones
+
+| Aplicación | Revisión publicada | Resultado |
+| --- | --- | --- |
+| ScholaClassica | 8286260e7ec802c611c0202b05823ab9b327cc84 | #226 y #227; VIS-01 a VIS-07 corregidos; regresiones y despliegue correctos. |
+| AppNotas | 63cb680da780baf7a604ebcaab38f1ed595cbd38 | #115; cinco ajustes táctiles, caché v262; CI y cotejo público correctos. |
+| Palabra del día | fd3b761e584858d0c881af5b589a75f028732e46 | #38; ambos shells v43; CI y cotejo público correctos. |
+| Valentia Epigraphica | d3453d834fc618339d66695a771d66271df1f789 | #30; tres etiquetas largas corregidas; RC51 pública y cotejada. |
+| Libellus Studio | b4d870817129426b19046119df613635e2e6c6bb | Mantener versión; editores y contraste focalizado satisfactorios. |
+| Syntaxis | 4cc506208589352fdf2f655d62744d04270e0b0e | Mantener versión; ningún defecto táctil reproducido que justifique cambiar la geometría del texto. |
+
+Evidencia de publicación: 49136524634, 32 recursos públicos cotejados, cero discrepancias. Esta comprobación de archivos no equivale a certificar todos los recorridos o dispositivos. Los solapamientos propios de menús abiertos, barras fijas y elementos no pintados se distinguen de los defectos reproducibles. No se han certificado individualmente todos los candidatos de las auditorías exploratorias ni todas las combinaciones de contenido y estado.
+
+Criterio para el cierre: no introducir más funciones, efectos ópticos o cambios especulativos. Reabrir únicamente ante un defecto concreto y reproducible. Queda fuera del alcance de esta ejecución la aceptación física en iPad/iPhone/Android/Mac, incluida la actualización de instalaciones PWA existentes con datos reales y los efectos ópticos en hardware real; debe realizarla el usuario con sus dispositivos. No se accedió a sus cuentas o datos docentes.
+
+Scrinium, GeneradorExamenes y Gymnasium permanecen excluidos. Esta rama es un registro de auditoría, no una revisión que deba fusionarse en producción.
