@@ -1,0 +1,7 @@
+# Portada de ScholaClassica — eco táctil de accesos rápidos
+
+Fase complementaria a los módulos 21–24. La portada ya tenía material de cristal en las tarjetas de Recursos de estudio, pero esas tarjetas no recibían lentes del adaptador óptico. Se adapta el eco CSS de 160 ms de los módulos exclusivamente a los diez enlaces nativos de `.resource-links > a[href]`, incluso cuando otras superficies del portal usan WebGL. Se excluye cualquier lente montada en el enlace o ancestro; no se incorpora otro renderizador.
+
+El detector compartido descarta arrastre de más de 10 px, punteros secundarios, cancelación y salida; el gesto debe finalizar en 500 ms. Solo se añade un contorno inerte recortado al borde de la tarjeta, limitado a 760 × 400 px y 160.000 px². No se modifica la cuadrícula, el color por lengua, el rótulo, el fondo, el destino, el foco ni el área pulsable. No se retrasa ni sintetiza navegación. Cancelación en scroll de Window/Document/elementos, cambio de foco, ocultación, diálogo, menú, contexto, tema, estilo y accesibilidad. No se toca corpus, aplicaciones hijas ni fuentes MIT. Se añade el nuevo módulo al inventario precache y al hash de la portada; cada módulo conserva su caché.
+
+Pruebas numéricas y reales en Chromium sin WebGL y WebKit a 820 × 1180, 1180 × 820 y 390 × 844: duración, opacidad, geometría, rótulo, colores, destino, área pulsable, una decoración inerte y cero clics sintéticos, cancelaciones, óptica presente, estado ocupado, movimiento reducido y navegación por Enter. Pendiente CI completa y revisión visual.

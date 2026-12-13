@@ -3,6 +3,62 @@ import {chromium} from 'playwright';
 import {testThemeSweep} from './portal-sweep-browser.mjs';
 import {testPortableGlass} from './portal-glass-package-browser.mjs';
 
+
+// The actual native link must keep its grid, accent, label, focus and hit
+// area. Synthetic pointer pairs test the otherwise sub-frame CSS echo
+// without asking the app to delay or synthesize the native click.
+async function testResourceEcho(page,{navigate=false}={}){
+ const card=page.locator('.resource-links > a[href="#palabra-del-dia"]');
+ await card.scrollIntoViewIfNeeded();
+ await card.blur();await page.mouse.move(1,1);
+ const result=await card.evaluate(n=>{
+  const r=n.getBoundingClientRect();
+  const state=()=>{const q=n.getBoundingClientRect(),s=getComputedStyle(n),label=n.querySelector('strong').getBoundingClientRect();
+   return {geometry:[q.x,q.y,q.width,q.height],label:[label.x-q.x,label.y-q.y,label.width,label.height],text:n.textContent,href:n.getAttribute('href'),fill:s.backgroundColor,image:s.backgroundImage,ink:s.color,shadow:s.boxShadow,transform:s.transform,focus:document.activeElement===n};};
+  const event=(type,id,dx=0,primary=true,target=n)=>target.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:id,isPrimary:primary,button:0,clientX:r.left+r.width/2+dx,clientY:r.top+r.height/2}));
+  const before=state();let clicks=0;const listener=()=>clicks++;n.addEventListener('click',listener);
+  try{
+   event('pointerdown',101);event('pointerup',101);
+   const clip=n.querySelector(':scope > [data-portal-resource-clip]'),ring=clip?.firstElementChild,a=ring?.getAnimations()[0];
+   if(!a)return {missing:true,before,style:document.documentElement.dataset.portalStyle,optics:document.documentElement.dataset.portalOptics,focus:document.activeElement?.tagName};
+   a.pause();a.currentTime=55;
+   const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+   return {before,after:state(),duration:a.effect.getTiming().duration,opacity:Number(getComputedStyle(ring).opacity),inert:clip.inert,aria:clip.getAttribute('aria-hidden'),pointer:getComputedStyle(clip).pointerEvents,contained:getComputedStyle(clip).contain.includes('paint'),hit:n.contains(hit)&&!hit?.closest('[data-portal-resource-clip]'),clicks,count:document.querySelectorAll('[data-portal-resource-clip]').length};
+  }finally{n.removeEventListener('click',listener);}
+ });
+ assert.ok(!result.missing,JSON.stringify(result));assert.deepEqual(result.after,result.before);
+ assert.equal(result.duration,160);assert.ok(result.opacity>.2);
+ assert.deepEqual([result.inert,result.aria,result.pointer,result.contained,result.hit,result.clicks,result.count],[true,'true','none',true,true,0,1]);
+ await card.evaluate(n=>n.querySelector('[data-portal-resource-ring]')?.getAnimations()[0]?.play());
+ await page.waitForFunction(()=>!document.querySelector('[data-portal-resource-clip],[data-portal-resource-static]'));
+ const negative=await card.evaluate(n=>{
+  const r=n.getBoundingClientRect(),out=[];
+  const event=(type,id,dx=0,primary=true,target=n)=>target.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:id,isPrimary:primary,button:0,clientX:r.left+r.width/2+dx,clientY:r.top+r.height/2}));
+  const check=()=>out.push(document.querySelectorAll('[data-portal-resource-clip]').length);
+  event('pointerdown',102);event('pointermove',102,15);event('pointermove',102);event('pointerup',102);check();
+  event('pointerdown',103);event('pointercancel',103);event('pointerup',103);check();
+  event('pointerdown',104);event('pointerdown',105,0,false);event('pointerup',104);check();
+  event('pointerdown',106);event('pointerup',106,r.width,true,document.body);check();
+  for(const target of [window,document,n]){event('pointerdown',107);target.dispatchEvent(new Event('scroll'));event('pointerup',107);check();}
+  n.setAttribute('aria-busy','true');try{event('pointerdown',108);event('pointerup',108);check();}finally{n.removeAttribute('aria-busy');}
+  n.setAttribute('data-schola-optics-host','test');try{event('pointerdown',109);event('pointerup',109);check();}finally{n.removeAttribute('data-schola-optics-host');}
+  return out;
+ });
+ assert.deepEqual(negative,[0,0,0,0,0,0,0,0,0]);
+ // Live accessibility preference: even before its observer's next frame,
+ // no decorative node may be created.
+ await page.emulateMedia({reducedMotion:'reduce'});
+ const reduced=await card.evaluate(n=>{
+  const r=n.getBoundingClientRect();
+  for(const type of ['pointerdown','pointerup'])n.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:110,isPrimary:true,button:0,clientX:r.left+r.width/2,clientY:r.top+r.height/2}));
+  return {motion:matchMedia('(prefers-reduced-motion: reduce)').matches,count:document.querySelectorAll('[data-portal-resource-clip]').length};
+ });
+ assert.deepEqual(reduced,{motion:true,count:0});
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await page.waitForFunction(()=>document.documentElement.dataset.portalStyle==='glass'&&['fallback','webgl'].includes(document.documentElement.dataset.portalOptics));
+ if(navigate){await card.press('Enter');await page.waitForURL(/#palabra-del-dia$/);}
+}
+
 // Se usa el motor real con rasterizador por software en CI; no se simula el éxito.
 export async function testPortalOptics(base){
  const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
@@ -289,6 +345,7 @@ export async function testPortalOptics(base){
   assert.equal(await nativeHelp.getAttribute('data-help-motion'),null);
   await nativeHelp.locator('summary').click();
   assert.equal(await nativeHelp.evaluate(el=>el.open),false);
+  await testResourceEcho(fallback,{navigate:true});
   await fallback.locator('#study-course').selectOption('gr1');
   assert.equal(await fallback.locator('#study-course').inputValue(),'gr1');
   assert.ok(await fallback.locator('#portal-sweep-option').isHidden());
@@ -382,8 +439,9 @@ export async function testPortalOpticsWebKit(browser,base){
    await page.waitForFunction(()=>{const d=document.querySelector('.portal-help-tile details');return d.open&&(!d.dataset.helpMotion||d.dataset.helpMotion==='ready');});
    await help.locator('summary').tap();
    await page.waitForFunction(()=>!document.querySelector('.portal-help-tile details').open);
+   await testResourceEcho(page,{navigate:true});
    await page.locator('#portal-style').selectOption('classic');
-   await page.waitForFunction(()=>!document.querySelector('[data-schola-optics-canvas]'));
+   await page.waitForFunction(()=>!document.querySelector('[data-schola-optics-canvas],[data-portal-resource-clip],[data-portal-resource-static]'));
    assert.deepEqual(errors,[]);
    console.log('ScholaGlass WebKit '+width+'x'+height+': '+renderer+', controles táctiles y OLED correctos');
   }finally{await context.close();}

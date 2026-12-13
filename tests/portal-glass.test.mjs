@@ -6,6 +6,7 @@ import {runInNewContext} from 'node:vm';
 import {popupLayout} from '../public/portal/glass/course-popup.js';
 import {TILE_SPRING} from '../public/portal/glass/help-accordion.js';
 import {detailLayout} from '../public/portal/glass/detail-popover.js';
+import {RESOURCE_LINKS,RESOURCE_ECHO_MS,MAX_RESOURCE_TAP_MS,allowsResourceEcho,resourceEchoBounds,resourceEchoFrames} from '../public/portal/glass/resource-touch.js';
 const source=readFileSync(new URL('../public/schola-glass.js',import.meta.url),'utf8');
 const read=path=>readFileSync(new URL('../dist/'+path,import.meta.url),'utf8');
 function boot({stored,support=true,prefixed=false,broken=false,preferences={}}={}){
@@ -76,7 +77,7 @@ test('óptica original fijada y local, compilada como JS y fuera de las aplicaci
  assert.equal(lock.license,'MIT');
  assert.match(read('portal/glass/LICENSE.txt'),/Bilal Abdullah/);
  const worker=read('sw.js'),html=read('index.html');
- for(const path of ['adapter.js','surface.js','search-growth.js','course-popup.js','touch-activation.js','help-accordion.js','button-group.js','detail-popover.js','engine.js','dom-snapshot.js','LICENSE.txt','upstream.json']){
+ for(const path of ['adapter.js','resource-touch.js','surface.js','search-growth.js','course-popup.js','touch-activation.js','help-accordion.js','button-group.js','detail-popover.js','engine.js','dom-snapshot.js','LICENSE.txt','upstream.json']){
    assert.ok(read('portal/glass/'+path).length>100,path);
    assert.ok(worker.includes("'./portal/glass/"+path+"'"),path);
  }
@@ -158,4 +159,28 @@ test('GlassSearch abre la lista con el muelle quick, conservando el diálogo nat
  assert.match(read('portal/search.js'),/schola-search-open/);
  assert.match(read('portal/search.js'),/schola-search-rendered/);
  assert.match(read('index.html'),/<dialog id="portal-search-dialog"/);
+});
+
+test('eco táctil de accesos rápidos: alcance, dimensiones, duración y recursos offline',()=>{
+ assert.equal(RESOURCE_LINKS,'.portal .resource-links > a[href]');
+ assert.equal(RESOURCE_ECHO_MS,160);assert.equal(MAX_RESOURCE_TAP_MS,500);
+ const node={matches:s=>s===RESOURCE_LINKS,closest:()=>null,querySelector:()=>null};
+ assert.equal(allowsResourceEcho(node),true);
+ assert.equal(allowsResourceEcho({...node,matches:()=>false}),false);
+ assert.equal(allowsResourceEcho(null),false);
+ for(const selector of ['[hidden]','[inert]','[aria-busy="true"]','[data-schola-optics-host]','[data-schola-optics-ready]','dialog']){
+  assert.equal(allowsResourceEcho({...node,closest:s=>s.includes(selector)?{}:null}),false);
+ }
+ for(const selector of ['button','input','canvas','a[href]']){
+  assert.equal(allowsResourceEcho({...node,querySelector:s=>s.includes(selector)?{}:null}),false);
+ }
+ for(const r of [{width:381,height:321.46875},{width:400,height:400},{width:760,height:200}])assert.equal(resourceEchoBounds(r),true);
+ for(const r of [null,{width:0,height:50},{width:NaN,height:50},{width:761,height:100},{width:200,height:401},{width:401,height:400}])assert.equal(resourceEchoBounds(r),false);
+ const frames=resourceEchoFrames();
+ assert.deepEqual(frames.map(f=>f.offset),[0,.18,.50,1]);
+ assert.ok(frames.every(f=>f.opacity>=0&&f.opacity<=.85));
+ assert.deepEqual(frames.at(-1),{offset:1,opacity:0,transform:'none'});
+ assert.match(read('schola-glass.css'),/\[data-portal-resource-clip\]\{[^}]*contain:paint;pointer-events:none/);
+ assert.match(read('schola-glass.css'),/\[data-portal-resource-ring\]\{[^}]*opacity:0;transform-origin:center;pointer-events:none/);
+ assert.ok(read('sw.js').includes("'./portal/glass/resource-touch.js'"));
 });

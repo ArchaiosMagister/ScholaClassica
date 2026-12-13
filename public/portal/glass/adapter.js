@@ -4,6 +4,7 @@ import {mountButtonGroup} from './button-group.js';
 import {mountDetailPopover} from './detail-popover.js';
 import {mountHelpTile} from './help-accordion.js';
 import {mountCoursePopup} from './course-popup.js';
+import {mountResourceTouch} from './resource-touch.js';
 /* Adaptador DOM de ScholaClassica. El motor y el capturador MIT se conservan
    literalmente en vendor/liquid-glass, sin React ni modificación del shader. */
 const root=document.documentElement;
@@ -77,4 +78,5 @@ async function sync(){
 }
 new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-portal-style']});
 for(const query of [motion,...accessible])query.addEventListener('change',sync);
+mountResourceTouch();
 sync();
