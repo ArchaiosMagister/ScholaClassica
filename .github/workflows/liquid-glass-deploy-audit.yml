@@ -1,0 +1,43 @@
+# One-off, read-only deployment audit. This branch is never merged.
+name: Liquid Glass - public deployment audit
+on:
+  push:
+    branches:
+      - audit/liquid-glass-deploy-20261213
+permissions: {}
+jobs:
+  verify-public-assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Compare public static assets to pinned Git blobs
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, sys, urllib.request, urllib.error
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+          opener = urllib.request.build_opener(NoRedirect())
+          targets = json.loads("[{\"app\":\"AppNotas\",\"commit\":\"9b3be2b6bb0b410b36c6f48ef4f466037775284b\",\"url\":\"https://appnotas-docente.pages.dev/\",\"files\":[[\"sw.js\",\"5a880548df7810e5296afe88c93a4f709658bda0\",\"cuaderno-docente-static-v261-dev\"],[\"src/glass/adapter.js\",\"019e2c470799c7cd62543d54a756bae83ede54f9\"],[\"src/glass/appnotas.css\",\"cff4b08447900d216578a06dd934fc8d37598d4a\"]]},{\"app\":\"Palabra del dia Bachillerato\",\"commit\":\"bcd301db59c09cd8b75d77d0d0e82f6a261dc188\",\"url\":\"https://archaiosmagister.github.io/Palabra-del-dia/\",\"files\":[[\"sw.js\",\"001472dc41ee2054ae0eab78997ed8da48a01684\",\"palabra-shell-bach-v42\"],[\"index.html\",\"3a2e5845dda0ef2b6c7d44e4000ea38c8a166233\",\"glass-713fd8123cb6f826\"],[\"glass-713fd8123cb6f826/adapter.js\",\"9cce65a4882a06b644cab0de4aab4bae5e32c432\"],[\"glass-713fd8123cb6f826/palabra.css\",\"3c1c49f59c883143ffd47cc4ed18882a2427829e\"]]},{\"app\":\"Palabra del dia 4 ESO\",\"commit\":\"bcd301db59c09cd8b75d77d0d0e82f6a261dc188\",\"url\":\"https://archaiosmagister.github.io/Palabra-del-dia/4eso/\",\"files\":[[\"sw.js\",\"c4b4f93c796f6835e18c8feb46a0283016331259\",\"palabra-shell-4eso-v42\"],[\"index.html\",\"f60969cf29464bde4a71a73dcf05186c28a05585\",\"glass-713fd8123cb6f826\"],[\"glass-713fd8123cb6f826/adapter.js\",\"9cce65a4882a06b644cab0de4aab4bae5e32c432\"],[\"glass-713fd8123cb6f826/palabra.css\",\"3c1c49f59c883143ffd47cc4ed18882a2427829e\"]]},{\"app\":\"Valentia Epigraphica (URL GitHub Pages candidata)\",\"commit\":\"6401ad537ab38881f463f2e010f59f550d4f3cfb\",\"url\":\"https://archaiosmagister.github.io/ValentiaEpigraphica/\",\"files\":[[\"sw.js\",\"8e1b80914071f094e4d32e892c026317f464b25e\",\"1.0-rc49-cristal-touch-echo\"],[\"index.html\",\"8ee9c51228d2b90f086c14a932147a0d314bb6a0\"],[\"glass/adapter.js\",\"400b2941074b1f71cd454adb1c4d67db85818162\"],[\"glass/valentia.css\",\"796fa23941c73d759f1430292f8de782d0813928\"]]}]")
+          failures = 0
+          for target in targets:
+              print(f"\n{target['app']} | commit {target['commit']}", flush=True)
+              for row in target['files']:
+                  path, expected, *marker = row
+                  try:
+                      request = urllib.request.Request(target['url'] + path, headers={"Cache-Control": "no-cache", "Accept-Encoding": "identity", "User-Agent": "ScholaClassica-release-audit/1.0"})
+                      with opener.open(request, timeout=8) as response:
+                          body = response.read(2_000_001)
+                          if response.status != 200 or len(body) > 2_000_000:
+                              raise ValueError("unexpected status or response size")
+                          actual = hashlib.sha1(f"blob {len(body)}\0".encode() + body).hexdigest()
+                          exact = actual == expected
+                          marked = not marker or marker[0].encode() in body
+                          print(f"{path}: HTTP {response.status}, blob={actual}, exact={exact}, marker={marked}, bytes={len(body)}", flush=True)
+                          failures += not (exact and marked)
+                  except (urllib.error.URLError, OSError, ValueError) as error:
+                      print(f"{path}: {type(error).__name__} (HTTP {getattr(error, 'code', 'n/a')})", flush=True)
+                      failures += 1
+          print(f"\n{failures} files not verified; no publication or account access performed.", flush=True)
+          sys.exit(bool(failures))
+          PY
