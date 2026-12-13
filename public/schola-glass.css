@@ -482,3 +482,23 @@ html[data-portal-style="glass"] .portal .portal-search-dialog[data-search-growth
   -webkit-backdrop-filter:none;backdrop-filter:none;
  }
 }
+
+/* Native quick links have no optical host. Only this inert clipped light
+   moves on a completed touch; the grid, accent and click stay native. */
+@media screen and (prefers-reduced-motion:no-preference){
+ html[data-portal-style="glass"] .portal .resource-links > a[data-portal-resource-static]{position:relative}
+ html[data-portal-style="glass"] .portal .resource-links > a > [data-portal-resource-clip]{
+   position:absolute;display:block;inset:0;grid-area:auto;margin:0;padding:0;min-width:0;min-height:0;
+   overflow:hidden;overflow:clip;contain:paint;pointer-events:none;z-index:2;border-radius:inherit;
+ }
+ html[data-portal-style="glass"] .portal [data-portal-resource-ring]{
+   position:absolute;display:block;inset:1px;box-sizing:border-box;border-radius:inherit;
+   border:1px solid var(--glass-light,rgba(255,255,255,.92));
+   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent,#b39a43) 38%,transparent);
+   opacity:0;transform-origin:center;pointer-events:none;
+ }
+}
+html:not([data-portal-style="glass"]) [data-portal-resource-clip]{display:none!important}
+@media print,(prefers-reduced-motion:reduce),(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+ [data-portal-resource-clip]{display:none!important}
+}
