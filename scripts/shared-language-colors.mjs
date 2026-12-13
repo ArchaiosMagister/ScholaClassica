@@ -8,6 +8,33 @@ async function append(directory,path,css){
  await writeFile(file,(await readFile(file,'utf8'))+'\n'+css+'\n');
 }
 export async function styleSharedAppendix(destination){
+ await append(destination,'assets/style.css',`
+ /* VIS-03/04/05: preserve the pinned source and repair only the integrated layout. */
+ @media screen {
+   header > :is(.brand,nav,.language-picker,.theme-picker){min-width:0;max-width:100%}
+   header{flex-wrap:wrap}
+   header nav{flex-wrap:wrap;min-width:0}
+   header .brand{white-space:normal;overflow-wrap:anywhere}
+   header .theme-picker select,header .language-picker select{max-width:100%;min-width:0}
+   main .two{grid-template-columns:repeat(2,minmax(0,1fr))}
+   main .two > *{min-width:0}
+   main .two .path{min-width:0;overflow-wrap:anywhere}
+   /* The home page contains two nested two-column grids. At tablet widths
+      show one language section per row, retaining two cards within it. */
+   @media (max-width:1100px){
+     :root:has(#home-language) main .section > .two{grid-template-columns:minmax(0,1fr)}
+   }
+   @media (max-width:800px){
+     header .brand{padding-right:0}
+     header .theme-picker:not(.language-picker){position:static;inset:auto;margin:0}
+     header .theme-picker:not(.language-picker) label{display:inline}
+     header .language-picker{margin-inline:0!important}
+   }
+   @media (max-width:520px){
+     main .two{grid-template-columns:minmax(0,1fr)}
+   }
+ }
+`);
  await append(destination,'assets/language-colors.css',`
 /* Portadas grecolatinas (ES/VAL); no afecta a los capítulos de una lengua. */
 @media screen {
