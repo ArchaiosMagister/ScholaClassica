@@ -6,6 +6,9 @@ on:
       - 'vendor/appendix/**'
       - 'scripts/**'
       - 'tests/responsive-layout-browser.mjs'
+      - 'tests/responsive-controls-browser.mjs'
+      - 'apps/etymologicon/**'
+      - 'public/apps/modificacion-preverbial/**'
       - '.github/workflows/responsive-layout.yml'
   push:
     branches: [main]
@@ -14,6 +17,9 @@ on:
       - 'vendor/appendix/**'
       - 'scripts/**'
       - 'tests/responsive-layout-browser.mjs'
+      - 'tests/responsive-controls-browser.mjs'
+      - 'apps/etymologicon/**'
+      - 'public/apps/modificacion-preverbial/**'
       - '.github/workflows/responsive-layout.yml'
 permissions:
   contents: read
@@ -37,6 +43,7 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps ${{ matrix.engine }}
       - run: node tests/responsive-layout-browser.mjs ${{ matrix.engine }}
+      - run: node tests/responsive-controls-browser.mjs ${{ matrix.engine }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
