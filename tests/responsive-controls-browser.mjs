@@ -84,7 +84,7 @@ async function diagnose(page,name){
 }
 try{
  browser=await ({chromium,webkit}[engine]).launch({headless:true});
- for(const [width,height] of [[320,844],[390,844],[820,1180]]){
+ for(const [width,height] of [[320,844],[390,844],[820,1180],[1180,820],[1280,900]]){
   const context=await browser.newContext({viewport:{width,height},hasTouch:true,locale:'es-ES',reducedMotion:'reduce',serviceWorkers:'block'});
   try{
    // External services disabled; no credentials, writes, or real data.
