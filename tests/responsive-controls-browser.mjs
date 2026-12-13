@@ -80,6 +80,7 @@ async function diagnose(page,name){
   return {width,initial,changes,groups};
  });
  diagnostics.push({name,engine,...sample});console.log('VIS07 '+JSON.stringify({name,...sample}));
+ return sample;
 }
 try{
  browser=await ({chromium,webkit}[engine]).launch({headless:true});
@@ -145,7 +146,17 @@ try{
    await page.locator('#practice').waitFor();
    for(const mode of ['classic','glass']){
     await setStyle(page,mode);
-    await diagnose(page,'preverbial '+width+' '+mode);
+    const sample=await diagnose(page,'preverbial '+width+' '+mode);
+    assert.ok(sample.initial<=sample.width+2,'VIS-07: viewport '+sample.width+', document '+sample.initial);
+    const round=page.locator('#round');
+    const chosen=await round.locator('option:not([disabled]):not([hidden])').evaluateAll(options=>options.reduce((longest,option)=>(option.textContent?.length||0)>(longest?.length||0)?option.textContent:longest,''));
+    assert.ok(chosen,'exercise list is empty');
+    await round.selectOption({label:chosen});
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    const longest=await diagnose(page,'preverbial longest exercise '+width+' '+mode);
+    assert.ok(longest.initial<=longest.width+2,'VIS-07: longest option exceeds viewport');
+    const target=await hit(round);
+    assert.ok(target.hit,'exercise selector obstructed');
    }
   }finally{await context.close();}
  }
