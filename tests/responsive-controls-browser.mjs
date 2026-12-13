@@ -139,7 +139,7 @@ try{
     const themeHit=await hit(page.locator('#theme-select'));assert.ok(themeHit.hit,'theme picker obstructed');
     await prefs.click();
     const etymonHit=await hit(page.locator('#etymon-select'));
-    results.push({name:'Etymologicon closed preferences '+width+' '+mode',...etymonHit});assert.ok(etymonHit.hit,'closed preferences obstruct etymon');
+    results.push({name:'Etymologicon closed preferences '+width+' '+mode,...etymonHit});assert.ok(etymonHit.hit,'closed preferences obstruct etymon');
    }
    await setup(page,'apps/modificacion-preverbial/index.html?subject=lat1');
    await page.locator('#practice').waitFor();
