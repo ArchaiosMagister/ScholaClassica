@@ -1,3 +1,5 @@
+import { compounds as extra, derivatives } from '../public/apps/modificacion-preverbial/ampliacion-lexica.mjs';
+import { correctRound } from '../public/apps/modificacion-preverbial/corrector.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -117,7 +119,8 @@ test('el tercer bloque de Latín II respeta las unidades de Latín I y permite p
     assert.equal(studyFamilies('',base,{latinI:true}).length,0);
     assert.ok(rounds.some(round=>round.prompts.some(prompt=>prompt.base===base)),base);
   }
-  for (const base of ['tango','vivo']) assert.equal(families[base].compounds.length,2);
+  assert.equal(families.tango.compounds.length,2);
+  assert.equal(families.vivo.compounds.length,5);
   assert.ok(studyFamilies('redención').some(([base])=>base==='emo'));
   assert.ok(studyFamilies('conjunción').some(([base])=>base==='iungo'));
   assert.ok(studyFamilies('revolución').some(([base])=>base==='volvo'));
@@ -141,7 +144,8 @@ test('el inventario docente de 882 relaciones se conserva exactamente, con reser
   let ordinary = 0, reserved = 0;
   for (const [base, expected] of Object.entries(teacherInventory)) {
     const family = families[base];
-    const compounds = family.compounds.map(([lemma])=>lemma);
+    const additions = extra[base] ?? [];
+    const compounds = family.compounds.filter(row => !additions.includes(row)).map(([lemma])=>lemma);
     const exceptions = (family.reservedCompounds ?? []).map(([lemma])=>lemma);
     assert.deepEqual([...compounds,...exceptions].sort(),[...expected].sort(),base);
     assert.ok(exceptions.every(lemma=>!compounds.includes(lemma)),base);
@@ -186,4 +190,22 @@ test('el tercer cotejo habilita siete familias más sin introducir homógrafos e
   assert.ok(families.carpo.derivatives.some(([origin,,es])=>origin==='excerpo'&&es==='excerpta'));
   assert.ok(families.sterno.derivatives.some(([origin,,es])=>origin==='sterno'&&es==='estrado'));
   assert.deepEqual(Object.keys(families).filter(k=>families[k].studyOnly).sort(),['carpo','sero-entrelazar','sero-sembrar','sino','sterno','tollo','volo-querer','volo-volar'].sort());
+});
+
+test('la ampliación admite lema, infinitivo y derivado con su origen correcto', () => {
+  for (const [base, rows] of Object.entries(extra)) {
+    const round = { prompts: [{ base }] };
+    for (const [lemma, infinitive] of rows) {
+      const result = correctRound(round, [[infinitive, lemma]], []);
+      assert.deepEqual(result.compounds[0].map(r => r.status), ['correct', 'duplicate'], lemma);
+      assert.equal(result.compounds[0][0].entry[0], lemma);
+    }
+  }
+  for (const [base, origin, category, word] of derivatives) {
+    const round = { prompts: [{ base }] };
+    const [match] = correctRound(round, [[origin]], [word]).words;
+    assert.equal(match.status, 'correct', word);
+    assert.deepEqual(match.entry.slice(0, 3), [origin, category, word]);
+    assert.equal(families[base].derivatives.filter(row => row[2] === word).length, 1, word);
+  }
 });

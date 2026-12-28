@@ -4,7 +4,7 @@ import {queryWords,matchLemlat} from '../scripts/audit-preverbial-lemlat.mjs';
 import {targetsFor} from '../scripts/audit-preverbial-lexicon.mjs';
 test('lote completo sin duplicar grafías de infinitivo',()=>{
   const t=targetsFor(), words=queryWords(t);
-  assert.equal(t.length,987);
+  assert.equal(t.length,1017);
   assert.equal(words.length,new Set(words).size);
   assert.ok(words.includes('clamare'));
   assert.ok(words.includes('habere'));

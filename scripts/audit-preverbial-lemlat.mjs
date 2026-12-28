@@ -54,7 +54,7 @@ async function report(){
   assert.equal(parsed.report.invalidCodes,0,'Códigos morfológicos inesperados');
   const targets=targetsFor();
   const results=matchLemlat(targets,parsed.evidence);
-  assert.equal(results.length,987);
+  assert.equal(results.length,1017);
   const byStatus={};for(const row of results)byStatus[row.status]=(byStatus[row.status]??0)+1;
   const summary={revision:LEMLAT3_REVISION,targets:targets.length,queryWords:manifest.words.length,byStatus,parser:parsed.report,individuallyVerified:false};
   await writeFile(join(dir,'resumen.json'),JSON.stringify(summary,null,2)+'\n');

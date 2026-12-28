@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {targetsFor,makeMatcher,derivativeQueue} from '../scripts/audit-preverbial-lexicon.mjs';
 import {families} from '../public/apps/modificacion-preverbial/banco.mjs';
-test('audita los 120 verbos simples y los 867 compuestos sin mezclar reservas',()=>{
+test('audita los 120 verbos simples y los 897 compuestos sin mezclar reservas',()=>{
   const targets=targetsFor();
-  assert.equal(targets.length,987);
+  assert.equal(targets.length,1017);
   assert.equal(targets.filter(t=>t.kind==='simple').length,120);
-  assert.equal(targets.filter(t=>t.kind==='compuesto').length,867);
+  assert.equal(targets.filter(t=>t.kind==='compuesto').length,897);
   assert.ok(targets.every(t=>t.lemma&&t.infinitive));
   assert.equal(targets.filter(t=>t.lemma==='volo').length,2);
   assert.ok(!targets.some(t=>t.lemma==='possum'));

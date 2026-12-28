@@ -1,3 +1,4 @@
+import { compounds, derivatives } from './ampliacion-lexica.mjs';
 import { additionalCompounds, reservedCompounds } from './cobertura-docente.mjs';
 import { latin2Final, latin2FinalModels } from './ampliacion-lat2-final.mjs';
 import { latin2Block3, latin2Block3Models } from './ampliacion-lat2-bloque3.mjs';
@@ -368,6 +369,11 @@ for (const [base, rows] of Object.entries(additionalCompounds)) {
 }
 for (const [base, rows] of Object.entries(reservedCompounds)) {
   families[base].reservedCompounds = rows;
+}
+
+for (const [base, rows] of Object.entries(compounds)) families[base].compounds.push(...rows);
+for (const [base, origin, category, word] of derivatives) {
+  families[base].derivatives.push([origin, category, word, ""]);
 }
 
 // Cotejo individual DLE de las siguientes relaciones nominales y verbales.

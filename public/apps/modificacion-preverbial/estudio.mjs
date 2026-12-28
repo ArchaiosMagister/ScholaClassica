@@ -40,6 +40,9 @@ function el(tag, text, lang) {
 function originCard(origin, base) {
   const card = el('li');
   card.className = 'study-origin';
+  const query = normalizeStudy(state.q);
+  const matches = text => query && normalizeStudy(text) === query;
+  if (matches(origin.lemma) || matches(origin.infinitive)) card.classList.add('exact-match');
   const heading = el('h3');
   heading.append(el('i', origin.lemma, 'la'));
   if (origin.infinitive) heading.append(' · ', el('i', origin.infinitive, 'la'));
@@ -59,7 +62,9 @@ function originCard(origin, base) {
   const list = el('ul');
   for (const [, wordClass, es, val] of origin.derivatives) {
     const item = el('li');
-    const word = el('strong');
+    const exact = matches(es) || matches(val);
+    if (exact) card.classList.add('exact-match');
+    const word = el(exact ? 'mark' : 'strong');
     word.append(el('i', es, 'es'));
     item.append(word);
     if (val && val !== es) item.append(' / ', el('i', val, 'ca-valencia'));
@@ -196,7 +201,7 @@ function render() {
   byId('study-title').textContent = pau ? 'PAU resueltas' : 'Estudia las familias verbales';
   byId('study-intro').textContent = pau
     ? 'Consulta los ejercicios por año, convocatoria y opción. Las alternativas del enunciado también tienen ejemplos de resolución. Los modelos se identifican por separado. Esta consulta no puntúa.'
-    : 'Consulta los verbos simples, sus compuestos con preverbio y sus derivados en castellano y valenciano. Esta consulta no puntúa.';
+    : 'Consulta los verbos simples, sus compuestos con preverbio y sus derivados en castellano y valenciano. Busca una palabra completa para destacar su ficha. Los derivados pueden proceder de formas intermedias, como sustantivos o participios latinos.';
   if (pau) {
     const matches = pauRounds({ year: state.year, session: state.session, kind: state.kind,
       family: state.family, query: state.q });

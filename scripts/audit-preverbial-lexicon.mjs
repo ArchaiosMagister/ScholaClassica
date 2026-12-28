@@ -63,7 +63,7 @@ export async function runAudit(path=resolve('.sources/unimorph-latin/lat'),out=r
   const latin=matcher.report(),romance=derivativeQueue(families,evidence);
   assert.equal(romance.filter(r=>r.status==='cotejo-dle-documentado').length,evidence.length,'Evidencia sin registro vigente');
   const reserved=Object.entries(families).flatMap(([family,f])=>(f.reservedCompounds??[]).map(([lemma,note])=>({family,lemma,note})));
-  assert.equal(targets.length,987);
+  assert.equal(targets.length,1017);
   assert.equal(reserved.length,15);
   assert.equal(Object.values(teacherInventory).flat().length,882);
   for(const r of rounds)assert.equal(correctRound(r,r.prompts.map(p=>p.model),r.words).points,10,r.label);
