@@ -34,8 +34,8 @@ try{
  assert.equal(result.status(),200);
  await page.locator('[data-action="start"]').waitFor({state:'visible',timeout:20000});
  const data=await page.evaluate(async()=>await fetch('./data/pilot.json').then(r=>r.json()));
- assert.equal(data.words.length,622);
- assert.equal(new Set(data.words.map(x=>x.id)).size,622);
+ assert.equal(data.words.length,650);
+ assert.equal(new Set(data.words.map(x=>x.id)).size,650);
  // Estudio de las formas: consulta libre y significado, sin mezclar valenciano.
  await page.locator('#nav-study').click();
  await page.locator('#study-search').fill('uitam');
@@ -108,7 +108,7 @@ try{
  await mkdir(out,{recursive:true});
  await writeFile(join(out,'evolutio-flujo-funcional.json'),JSON.stringify({
   schema:'schola-castellano-evolutio-functional/v1',
-  words:622,
+  words:650,
   uniqueIds:true,
   studySearch:'uitam → vida',
   completedCard:{latin,changeSelectors:checked,phase1:'correct',phase2:'correct'},

@@ -656,6 +656,71 @@ export function assertFinalDirectResults(words){
   if(!w.answers.some(answer=>normalize(answer)===normalize(letters.join(''))))throw Error('Evolutio: resultado directo incoherente '+w.latin);
  }
 }
+const EXCEL_SOURCE={file:'ev fon.xlsx',sheet:'Banco',lot:22,
+ sha256:'4906009efe81c7422c5992a8fae7fdf86879b1eca2e724e26589be4f2553d1c3'};
+const EXCEL_ROWS=`27|audīte|oíd|M0-2=o,S4=d,C5=∅
+28|audītum|oído|M0-2=o,I2=∅,S4=d,A5=o
+73|coturnicem|codorniz|S2=d,A3=o,P7=z,C8=∅
+93|directum|derecho|A1=e,P4-6=ch,A6=o
+101|duplicare|doblegar|A1=o,S2=b,S5=g,C8=∅
+104|exitum|ejido|P1=j,S3=d,A4=o
+116|fervĕntem|hirviente|H0=h,D4=ie
+158|iŏvis|jueves|N0=j,D1=ue,A3=e
+159|iudicem|juez|N0=j,I3=∅,P4=z,C5=∅
+171|laicum|lego|M1-3=e,S3=g,A4=o
+176|legem|ley|P2=y,C3=∅
+193|mancipum|mancebo|P3=c,A4=e,S5=b,A6=o
+293|sŏcrum|suegro|D1=ue,S2=g,A4=o
+429|recuperare|recobrar|I5=∅,S4=b,A3=o,C9=∅
+454|umbilicum|ombligo|A0=o,I3=∅,S6=g,A7=o
+574|leporem|liebre|D1=ie,S2=b,I3=∅
+717|animalia|alimaña|T1-6=l…n,P5-7=ñ
+745|æstuarium|estero|M0=e,I3=∅,I6=∅,A7=o
+770|lautiam|loza|M1-3=o,P3-5=z
+784|pauperem|pobre|M1-3=o,S3=b,I4=∅
+860|rixosum|rijoso|P2=j,A5=o
+951|carricare|cargar|L2-4=r,I4=∅,S5=g,C8=∅
+964|follicare|holgar|H0=h,I4=∅,S5=g,C8=∅
+977|litteratum|letrado|A1=e,L2-4=t,I4=∅,S7=d,A8=o
+983|nubilum|nublo|I3=∅,A5=o
+999|sæcularem|seglar|M1=e,S2=g,I3=∅,C7=∅
+1007|venabulum|venablo|I5=∅,A7=o
+1009|acetum|acedo|S3=d,A4=o`;
+const EXCEL_NOTES={
+ "27": "audīte > oíd: au > o, -t- intervocálica > -d- y pérdida de -e final. Es una forma verbal cuyo resultado también pertenece al paradigma morfológico.",
+ "28": "audītum > oído: au > o, desaparición de -d- intervocálica y sonorización de -t- > -d-. La síncopa es aquí consonántica.",
+ "73": "coturnicem > codorniz: -t- intervocálica > -d-, ŭ de sílaba átona > o; -c- ante e evoluciona a africada/sibilante escrita z y se pierde la -e final. La forma exige distinguir esa palatalización de un cambio puramente gráfico.",
+ "93": "directum > derecho: el grupo -ct- > -ch- por evolución con yod. El primer vocalismo se explica mejor a partir de una variante vulgar dērectum, pues el étimo clásico dīrectum contiene ī larga; no marcar N01 como si fuera ĭ breve > e.",
+ "101": "duplicare > doblegar: ŭ inicial > o; -p- ante l > -b- y -c- intervocálica > -g-; el vocalismo de la sílaba medial se reajusta en -ble-. «Doblar» procede de duplare y no debe atribuirse a duplicare.",
+ "104": "exĭtum > ejido: x > antigua /ʃ/ > j moderna y -t- intervocálica > -d-. «Éxito» es un doblete culto; la forma ejido sigue otra vía fonética.",
+ "116": "fervĕntem > hirviente: f- > h-; ĕ tónica en -vent- > ie. La e pretónica inicial pasa a i por ajuste del vocalismo átono, no por N01 (que describe i > e); la forma se relaciona con el paradigma de hervir.",
+ "158": "iŏvis (dies) > jueves: resultado del nombre latino del día de Júpiter con i- consonántica > j- y vocalismo ue; explicar el sintagma «dies Iovis», no una palabra aislada equivalente a un día.",
+ "159": "iudicem > juez: la secuencia palatal del étimo y la reducción de consonantes y vocales interiores dan el medieval «juez»; el ue de «juez» no debe etiquetarse automáticamente como ŏ > ue.",
+ "171": "laicum > lego: el encuentro vocálico lai- se reduce en la tradición romance (atestiguado «leygo») y la -c- intervocálica se sonoriza en -g-. «Laico» es la forma culta.",
+ "176": "legem > ley: g ante vocal palatal se debilita y reduce en la secuencia romance que desemboca en -y; la terminación latina se simplifica. Evitar una identificación mecánica de -g- > y sin fases intermedias.",
+ "193": "mancipum (vulgar) > mancebo: ĭ > e, c ante vocal anterior pasa a articulación palatal/sibilante y -p- intervocálica > -b-. La etimología requiere la forma vulgar hispánica *mancipum.",
+ "293": "La ŏ tónica pasa a ue; el grupo -cr- se reestructura como -gr- (sin atribuirlo a la sonorización estrictamente intervocálica).",
+ "429": "Recuperare > recobrar: ŭ > o, -p- > -b-, síncopa de vocal interior en el grupo -br-.",
+ "454": "Umbilicum > ombligo: ŭ > o, síncopa de vocal interior (umblicum) y -c- intervocálica > -g-.",
+ "574": "Lepŏrem > liebre: pérdida de vocal postónica, -p- > -b- y diptongación de e tras el reajuste acentual. La cadena incluye cambios de acento.",
+ "717": "Animalia > alimaña: intercambio de posición de n y l (animália > *alimania) y palatalización de -ni- ante vocal > ñ; se simplifica la cadena para fines didácticos.",
+ "745": "Aestuarium > estero: ae > e y contracción del grupo vocálico medial -uario- > -ero; doblete culto: estuario. La reducción no obedece solo a monoptongación.",
+ "770": "Lautiam > loza: au > o y -ti- ante vocal > sibilante castellana z; la propuesta etimológica tradicional es objeto de discusión.",
+ "784": "Pauperem > pobre: au > o, -p- intervocálica > b y pérdida de la vocal interior pretónica.",
+ "860": "Rixosum > rijoso: x (/ks/) > j en voz tradicional; significa 'propenso a riñas' o 'lascivo'.",
+ "951": "Carricare > cargar: síncopa de i, simplificación de -rr- intervocálica y sonorización de -c- > g.",
+ "964": "Follicare > folgar > holgar: f- > h-, síncopa de i y sonorización -c- > g. La ll latina no produjo ll palatal en este grupo.",
+ "977": "Litteratum > letrado: abertura de ĭ > e, síncopa de e, simplificación de -tt- y sonorización de la dental del sufijo -atum.",
+ "983": "Nubilum > nublo: síncopa de la vocal postónica. Convivencia con el cultismo nublado de formación derivada diferente.",
+ "999": "Sæcularem > seglar: ae > e, -c- intervocálica > g y síncopa de u. Doblete culto: secular.",
+ "1007": "Venabulum > venablo: síncopa de u postónica.",
+ "1009": "Acetum > acedo: -t- intervocálica > d. El resultado «aceto» es voz culta o préstamo, no el patrimonial."
+};
+export const EXCEL_ADDITIONS=Object.freeze(EXCEL_ROWS.split('\n').map(line=>{
+ const word=rowToWord(line);
+ return clarifyConsonantization({...word,source:{...word.source,...EXCEL_SOURCE},
+  explanation:EXCEL_NOTES[word.source.row]});
+}));
 export const CASTILIAN_ADDITIONS=Object.freeze(RAW.split('\n').map(rowToWord).map(word=>{
  const note=ADDITION_NOTES[word.source.row];
  return clarifyLiquidChanges(clarifyConsonantization(clarifySonorization(note?{...word,explanation:word.explanation+' '+note}:word)));
@@ -1466,7 +1531,7 @@ export function integrateCastilianAdditions(base){
  const forms=new Set(base.words.map(w=>comparable(w.latin)));
  const answers=new Set(base.words.flatMap(w=>w.answers.map(comparable)));
  const additions=[];
- for(const word of CASTILIAN_ADDITIONS){
+ for(const word of [...CASTILIAN_ADDITIONS,...EXCEL_ADDITIONS]){
   if(ids.has(word.id)||forms.has(comparable(word.latin)))
    throw Error('Lote 100: el étimo ya existe: '+word.id+' / '+word.latin);
   // Dos étimos distintos pueden compartir resultado; el identificador es latino.
