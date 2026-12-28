@@ -118,13 +118,14 @@ try{
  await page.waitForFunction(()=>document.querySelector('#study-entries').children.length===4);
  assert.equal(await page.locator('#study-unit').inputValue(),'2');
  assert.equal(new URL(page.url()).searchParams.get('round'),rememberedRound);
- assert.equal(await page.locator('#study-entries details').count(),4);
+ assert.equal(await page.locator('#study-entries > details.study-family').count(),4);
+ assert.ok(await page.locator('#study-entries .study-origin a[href^="https://dle.rae.es/"]').count() > 0);
  await page.locator('#study-search').fill('recepción');
  assert.equal(await page.locator('#study-empty').isVisible(),true);
  await page.locator('#study-unit').selectOption('3');
- assert.equal(await page.locator('#study-entries details').count(),1);
- assert.match(await page.locator('#study-entries details').textContent(),/capio/);
- assert.equal(await page.locator('#study-entries details').first().getAttribute('open'),'');
+ assert.equal(await page.locator('#study-entries > details.study-family').count(),1);
+ assert.match(await page.locator('#study-entries > details.study-family').textContent(),/capio/);
+ assert.equal(await page.locator('#study-entries > details.study-family').first().getAttribute('open'),'');
  for(const width of [320,390,768]){
    await page.setViewportSize({width,height:900});
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),
