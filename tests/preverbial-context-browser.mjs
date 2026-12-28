@@ -130,7 +130,8 @@ try {
   assert.equal(await page.locator('#study-count').textContent(), '76 familias');
   await page.fill('#study-search', '');
   await page.selectOption('#study-prefix', 're');
-  assert.equal(await page.locator('#study-count').textContent(), '79 familias');
+  assert.equal(await page.locator('#study-count').textContent(), '80 familias');
+  assert.equal(await page.locator('.study-origin h3').filter({ hasText: 'resequor' }).count(), 1);
   await noOverflow();
 
   await page.goto(base + 'estudio.html?subject=lat1&unit=4&family=capio');
