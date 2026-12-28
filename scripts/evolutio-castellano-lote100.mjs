@@ -9,6 +9,8 @@
 // FIX_M se añade automáticamente exclusivamente al acabar en -m.
 // -um→-o requiere A en la u final, separado de FIX_M.
 // La fuente Excel NO constituye verificación etimológica externa individual.
+import {readFileSync} from 'node:fs';
+export const APPROVED_ADDITIONS=Object.freeze(JSON.parse(readFileSync(new URL('./evolutio-aprobadas.json',import.meta.url),'utf8')));
 import {ruleName} from '../vendor/evolutio/src/rules.mjs';
 
 const RAW=`
@@ -1531,7 +1533,7 @@ export function integrateCastilianAdditions(base){
  const forms=new Set(base.words.map(w=>comparable(w.latin)));
  const answers=new Set(base.words.flatMap(w=>w.answers.map(comparable)));
  const additions=[];
- for(const word of [...CASTILIAN_ADDITIONS,...EXCEL_ADDITIONS]){
+ for(const word of [...CASTILIAN_ADDITIONS,...EXCEL_ADDITIONS,...APPROVED_ADDITIONS]){
   if(ids.has(word.id)||forms.has(comparable(word.latin)))
    throw Error('Lote 100: el étimo ya existe: '+word.id+' / '+word.latin);
   // Dos étimos distintos pueden compartir resultado; el identificador es latino.

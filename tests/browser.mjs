@@ -951,8 +951,8 @@ try{
     return {count:data.words.length,newId:data.words.some(w=>w.id==='xl-230'&&w.answers.includes('padre')),
       distinct:new Set(data.words.map(w=>w.id)).size};
   });
-  assert.deepEqual(publishedWords,{count:650,newId:true,distinct:650},
-    'Evolutio debe servir 522 fichas originales y 128 nuevas sin duplicados');
+  assert.deepEqual(publishedWords,{count:670,newId:true,distinct:670},
+    'Evolutio debe servir 522 fichas originales y 148 nuevas sin duplicados');
   await page.context().setOffline(true);
   await page.reload({waitUntil:'load'});
   await page.waitForFunction(()=>!document.querySelector('#app .loading'),null,{timeout:10000});
@@ -961,7 +961,7 @@ try{
     const paths=['./src/difficulty.mjs','./src/result-difficulty.mjs','./src/practice-eligibility.mjs','./src/latin.mjs','./src/update.mjs','./data/difficulty.json','./data/pilot.json'];
     const results=await Promise.all(paths.map(p=>fetch(p).then(r=>r.ok).catch(()=>false)));
     const wordBank=await fetch('./data/pilot.json').then(r=>r.json());
-    return results.every(Boolean)&&wordBank.words.length===650&&
+    return results.every(Boolean)&&wordBank.words.length===670&&
       wordBank.words.some(w=>w.id==='xl-230'&&w.answers.includes('padre'));
   });
   assert.equal(newOfflineResources,true,'Faltan los nuevos recursos de Evolutio sin conexión');
