@@ -89,3 +89,6 @@
 
 .preverbial .study-origin.exact-match { box-shadow: inset 0 0 0 2px var(--accent-strong); }
 .preverbial .study-origin mark { background: #ffe294; color: #302207; font-weight: bold; }
+.preverbial .study-origin details { font-size: .87rem; margin-block: .2rem .55rem; }
+.preverbial .study-origin details summary { cursor: pointer; color: var(--accent-strong); }
+.preverbial .study-origin details a { overflow-wrap: anywhere; }

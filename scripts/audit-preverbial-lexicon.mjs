@@ -7,6 +7,7 @@ import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
 import assert from 'node:assert/strict';
 import {families,rounds} from '../public/apps/modificacion-preverbial/banco.mjs';
+import {dleEvidence} from '../public/apps/modificacion-preverbial/ampliacion-lexica.mjs';
 import {teacherInventory} from '../public/apps/modificacion-preverbial/cobertura-docente.mjs';
 import {correctRound} from '../public/apps/modificacion-preverbial/corrector.mjs';
 import {parseUniMorphRow} from './lexicografia-latin2.mjs';
@@ -59,7 +60,8 @@ export async function runAudit(path=resolve('.sources/unimorph-latin/lat'),out=r
   const lines=createInterface({input,crlfDelay:Infinity});
   for await(const line of lines){const row=parseUniMorphRow(line);if(row){rows++;matcher.ingest(row);}}
   assert.ok(rows>=900000,'Corpus UniMorph incompleto');
-  const {entries:evidence}=JSON.parse(await readFile(new URL('../shared/academic/preverbial/dle-evidence-20261126.json',import.meta.url),'utf8'));
+  const {entries:previous}=JSON.parse(await readFile(new URL('../shared/academic/preverbial/dle-evidence-20261126.json',import.meta.url),'utf8'));
+  const evidence = [...previous, ...dleEvidence];
   const latin=matcher.report(),romance=derivativeQueue(families,evidence);
   assert.equal(romance.filter(r=>r.status==='cotejo-dle-documentado').length,evidence.length,'Evidencia sin registro vigente');
   const reserved=Object.entries(families).flatMap(([family,f])=>(f.reservedCompounds??[]).map(([lemma,note])=>({family,lemma,note})));

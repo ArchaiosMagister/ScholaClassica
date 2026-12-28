@@ -132,6 +132,10 @@ try {
   await page.selectOption('#study-prefix', 're');
   assert.equal(await page.locator('#study-count').textContent(), '80 familias');
   assert.equal(await page.locator('.study-origin h3').filter({ hasText: 'resequor' }).count(), 1);
+  await page.selectOption('#study-prefix', 'all');
+  await page.fill('#study-search', 'atañer');
+  assert.match(await page.locator('.exact-match h3').textContent(), /attingo/);
+  assert.match(await page.locator('.exact-match mark ~ details').first().innerText(), /attangere/);
   await noOverflow();
 
   await page.goto(base + 'estudio.html?subject=lat1&unit=4&family=capio');
