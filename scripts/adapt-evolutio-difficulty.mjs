@@ -22,7 +22,7 @@ export async function adaptEvolutioDifficulty({root,target}){
  for(const id of curatedDifficultyIds())if(!ids.has(id))
   throw new Error('Curaduría de dificultad: ID ajeno al banco: '+id);
  const practiceBank=eligiblePracticeWords(bank.words);
- if(bank.words.length!==622||practiceBank.length!==587)
+ if(bank.words.length!==650||practiceBank.length!==615)
   throw new Error('Evolutio: lote 100 o identificación de nombres propios alterados');
  if(eligiblePracticeWords(sourceBank.words).length!==487)
   throw new Error('Evolutio: se alteró el filtro original de nombres propios');

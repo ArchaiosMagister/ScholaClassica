@@ -38,7 +38,7 @@ test('Evolutio: 522 fichas originales y 100 nuevas, actualización y SW aislado'
  const lock=JSON.parse(readFileSync(join(root,'config/sources.lock.json'),'utf8'));
  assert.equal(lock.sources.evolutio.sha,'901dacb125ee7894ea9d11faf7b0d0afa7e713b5');
  const data=JSON.parse(read('apps/evolucion-fonetica/data/pilot.json'));
- assert.equal(data.words.length,622);
+ assert.equal(data.words.length,650);
  const original=JSON.parse(readFileSync(join(root,'vendor/evolutio/data/pilot.json'),'utf8'));
  assert.deepEqual(data.words.slice(0,522),correctCastilianSourceWords(original.words));
  assert.ok(data.words.some(w=>w.latin==='uitam'));
@@ -50,7 +50,7 @@ test('Evolutio: 522 fichas originales y 100 nuevas, actualización y SW aislado'
  assert.match(sw,/key\.startsWith\(CACHE_PREFIX\)&&key!==VERSION/);
  assert.match(sw,/src\/difficulty\.mjs/);
  assert.match(sw,/src\/result-difficulty\.mjs/);
- assert.match(sw,/lote100-v7/);
+ assert.match(sw,/lote128-v8/);
  assert.match(sw,/data\/difficulty\.json/);
  assert.match(sw,/url\.pathname\.startsWith\(scope\.pathname\)/);
  assert.ok(!sw.includes('keys.filter(key=>key!==VERSION)'));

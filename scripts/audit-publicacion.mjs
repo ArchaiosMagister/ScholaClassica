@@ -41,21 +41,21 @@ const pilotPublic=JSON.parse(read('apps/evolucion-fonetica/data/pilot.json'));
 const pilotOrigin=JSON.parse(readFileSync(
   join(root,'vendor/evolutio/data/pilot.json'),'utf8'));
 assert.equal(pilotOrigin.words.length,522);
-assert.equal(pilotPublic.words.length,622);
+assert.equal(pilotPublic.words.length,650);
 assert.deepEqual(pilotPublic,integrateCastilianAdditions(pilotOrigin),
   'Solo se admiten las correcciones editoriales castellanas y el lote reproducible; no propuestas valencianas');
 assert.deepEqual({version:pilotPublic.version,source:pilotPublic.source},
   {version:pilotOrigin.version,source:pilotOrigin.source},
   'Conservar la identidad y procedencia del banco inmovilizado');
 const added=pilotPublic.words.slice(522);
-assert.equal(added.length,100);
-assert.equal(new Set(pilotPublic.words.map(w=>w.id)).size,622);
-assert.ok(added.every(w=>w.source.lot===21 && w.source.classification==='PATRIMONIAL'),
+assert.equal(added.length,128);
+assert.equal(new Set(pilotPublic.words.map(w=>w.id)).size,650);
+assert.ok(added.every(w=>[21,22].includes(w.source.lot) && w.source.classification==='PATRIMONIAL'),
   'No admitir nuevas fichas fuera del lote editorial revisado');
 assert.ok(added.every(w=>w.answers.every(a=>a===a.toLocaleLowerCase('es'))),
   'No introducir nombres propios nuevos en prácticas');
 const difficultyPublic=JSON.parse(read('apps/evolucion-fonetica/data/difficulty.json'));
-assert.equal(Object.keys(difficultyPublic.assignments).length,622);
+assert.equal(Object.keys(difficultyPublic.assignments).length,650);
 assert.ok(pilotPublic.words.every(w=>difficultyPublic.assignments[w.id]),
   'Toda nueva palabra requiere nivel de dificultad');
 for(const file of ['shared/academic/evolutio-valenciano',

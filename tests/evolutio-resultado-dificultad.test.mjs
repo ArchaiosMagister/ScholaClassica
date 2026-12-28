@@ -23,18 +23,18 @@ const word=latin=>bank.words.find(w=>w.latin===latin);
 const added=bank.words.slice(unchanged.words.length);
 
 
-test('Se conservan 522 fichas fuente y se añaden 100 castellanas sin romper IDs ni decisiones docentes',()=>{
+test('Se conservan 522 fichas fuente y se añaden 128 castellanas sin romper IDs ni decisiones docentes',()=>{
  assert.equal(unchanged.words.length,522);
- assert.equal(bank.words.length,622);
+ assert.equal(bank.words.length,650);
  assert.deepEqual(bank.words.slice(0,522),correctCastilianSourceWords(unchanged.words));
- assert.equal(added.length,100);
+ assert.equal(added.length,128);
  assert.deepEqual(Object.keys(updated.assignments).slice(0,522),Object.keys(original.assignments));
- assert.ok(added.every(w=>w.id.startsWith('xl-')&&w.source.lot===21));
+ assert.ok(added.every(w=>w.id.startsWith('xl-')&&[21,22].includes(w.source.lot)));
  assert.equal(original.method,'criterio-didactico-v1');
  assert.equal(updated.method,RESULT_DIFFICULTY_METHOD);
  assert.equal(updated.status,'clasificacion-provisional');
  const counts=[1,2,3,4].map(level=>bank.words.filter(w=>updated.assignments[w.id].level===level).length);
- assert.equal(counts.reduce((a,b)=>a+b,0),622);
+ assert.equal(counts.reduce((a,b)=>a+b,0),650);
  assert.ok(counts.every(n=>n>0),'Hay niveles vacíos después de la revisión');
  assert.ok(unchanged.words.filter(w=>updated.assignments[w.id].level!==original.assignments[w.id].level).length>=80);
  assert.ok(curatedDifficultyIds().length>=100);
@@ -45,19 +45,19 @@ test('Se conservan 522 fichas fuente y se añaden 100 castellanas sin romper IDs
  }
 });
 
-test('El lote contiene exactamente 100 patrimoniales inéditas del Excel, con fragmentos y trazabilidad',async()=>{
- const {CASTILIAN_ADDITIONS,integrateCastilianAdditions,ADDITION_SOURCE}=
+test('El lote contiene exactamente 128 patrimoniales inéditas del Excel, con fragmentos y trazabilidad',async()=>{
+ const {EXCEL_ADDITIONS,CASTILIAN_ADDITIONS,integrateCastilianAdditions,ADDITION_SOURCE}=
   await import('../scripts/evolutio-castellano-lote100.mjs');
  const {validationErrors,availableWords,availableFocusedWords}=
   await import('../dist/apps/evolucion-fonetica/src/engine.mjs');
  assert.equal(ADDITION_SOURCE.sheet,'Banco');
  assert.equal(CASTILIAN_ADDITIONS.length,100);
- assert.deepEqual(added,CASTILIAN_ADDITIONS);
+ assert.deepEqual(added,[...CASTILIAN_ADDITIONS,...EXCEL_ADDITIONS]);
  assert.deepEqual(bank,integrateCastilianAdditions(unchanged));
  assert.deepEqual(validationErrors(bank),[]);
  const existing=new Set(unchanged.words.map(w=>w.id));
  assert.ok(added.every(w=>!existing.has(w.id)&&w.source.classification==='PATRIMONIAL'));
- assert.equal(new Set(added.map(w=>w.id)).size,100);
+ assert.equal(new Set(added.map(w=>w.id)).size,128);
  assert.ok(added.every(w=>w.changes.some(c=>c.rule!=='FIX_M')));
  assert.ok(added.every(w=>w.answers.every(a=>a===a.toLocaleLowerCase('es'))));
  assert.ok(added.every(w=>updated.assignments[w.id]?.level>=1&&updated.assignments[w.id]?.level<=4));
@@ -120,7 +120,7 @@ test('Los nombres propios quedan fuera de toda práctica y permanecen en el banc
  const proper=bank.words.filter(isProperName);
  const practice=eligiblePracticeWords(bank.words);
  assert.equal(proper.length,35);
- assert.equal(practice.length,587);
+ assert.equal(practice.length,615);
  assert.ok(proper.some(w=>w.latin==='Christum'));
  assert.ok(proper.some(w=>w.latin==='Cæsarem'));
  assert.ok(proper.some(w=>w.latin==='ægyptum'));
@@ -170,7 +170,7 @@ test('La web integrada precarga los nuevos módulos y el banco para uso offline'
  const js=readFileSync(join(moduleDir,'src/app.mjs'),'utf8');
  assert.match(sw,/src\/result-difficulty\.mjs/);
  assert.match(sw,/src\/practice-eligibility\.mjs/);
- assert.match(sw,/lote100-v7/);
+ assert.match(sw,/lote128-v8/);
  assert.match(sw,/CACHE_PREFIX='schola-evolutio-'/);
  assert.match(js,/dificultad valora si es sencillo deducir el resultado castellano/);
  assert.match(js,/Los nombres propios no aparecen en las prácticas/);
@@ -286,7 +286,7 @@ test('Las fichas revisadas nombran expresamente las normas del catálogo PAU',as
  const {ruleName}=await import('../dist/apps/evolucion-fonetica/src/rules.mjs');
  const reviewed=bank.words.filter((w,i)=>i>=unchanged.words.length||
   JSON.stringify(w)!==JSON.stringify(unchanged.words[i]));
- assert.equal(reviewed.length,622);
+ assert.equal(reviewed.length,650);
  for(const w of reviewed)for(const c of w.changes){
   if(c.rule==='FIX_M')continue;
   assert.ok(c.note.startsWith(ruleName(c.rule)+':'),w.latin+' '+c.rule+' '+c.note);
@@ -467,7 +467,7 @@ test('Sonorización: oclusiva simple, líquidas y grupos secundarios',async()=>{
 
 test('Consonantización de i latina en j/y: obligatoria también cuando i ya era consonántica',async()=>{
  const {gradeChange}=await import('../dist/apps/evolucion-fonetica/src/engine.mjs');
- const expected=[['xl-161',0,'j'],['xl-190',2,'y'],['xl-191',2,'y'],['xl-533',0,'j'],['xl-539',0,'j'],['xl-527',0,'y'],['xl-164',0,'j'],['xl-529',0,'y']];
+ const expected=[['xl-158',0,'j'],['xl-159',0,'j'],['xl-161',0,'j'],['xl-190',2,'y'],['xl-191',2,'y'],['xl-533',0,'j'],['xl-539',0,'j'],['xl-527',0,'y'],['xl-164',0,'j'],['xl-529',0,'y']];
  assert.deepEqual(bank.words.filter(w=>w.changes.some(c=>c.rule==='CONS')).map(w=>w.id).sort(),expected.map(e=>e[0]).sort());
  for(const [id,a,output] of expected){
   const w=bank.words.find(w=>w.id===id),cs=w.changes.filter(c=>c.rule==='CONS');
