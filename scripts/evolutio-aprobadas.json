@@ -1,0 +1,1205 @@
+[
+  {
+    "id": "xl-8",
+    "latin": "aduocatum",
+    "answers": [
+      "abogado"
+    ],
+    "source": {
+      "row": 8,
+      "lot": 23,
+      "file": "ev fon.xlsx",
+      "sheet": "Banco",
+      "originalLatin": "advocatum",
+      "classification": "PATRIMONIAL",
+      "legacyRules": [
+        "SIMPL",
+        "SONOR",
+        "ABER"
+      ],
+      "references": [
+        "https://bibliamedieval.es/bibliateca.es/corominas/DATA/HTML/abogado.html",
+        "https://iedra.es/palabras/abogado",
+        "https://kaikki.org/dictionary/Spanish/meaning/a/ab/abogado.html"
+      ],
+      "sha256": "4906009efe81c7422c5992a8fae7fdf86879b1eca2e724e26589be4f2553d1c3"
+    },
+    "status": "reviewed-pilot",
+    "changes": [
+      {
+        "rule": "SIMPL",
+        "spans": [
+          [
+            1,
+            3
+          ]
+        ],
+        "output": "b",
+        "note": "Simplificación: El grupo adu- (adv-) se reduce. La labial resultante se escribe b.",
+        "id": "t1"
+      },
+      {
+        "rule": "SONOR",
+        "spans": [
+          [
+            4,
+            5
+          ]
+        ],
+        "output": "g",
+        "note": "Sonorización: «c» → «g».",
+        "id": "t2"
+      },
+      {
+        "rule": "SONOR",
+        "spans": [
+          [
+            6,
+            7
+          ]
+        ],
+        "output": "d",
+        "note": "Sonorización: «t» → «d».",
+        "id": "t3"
+      },
+      {
+        "rule": "ABER",
+        "spans": [
+          [
+            7,
+            8
+          ]
+        ],
+        "output": "o",
+        "note": "Abertura: «u» → «o».",
+        "id": "t4"
+      },
+      {
+        "rule": "FIX_M",
+        "spans": [
+          [
+            8,
+            9
+          ]
+        ],
+        "output": "∅",
+        "note": "Pérdida fija de -m final.",
+        "id": "t5"
+      }
+    ],
+    "explanation": "Advocātu(m) > abogado. Se simplifica el grupo inicial adv-, la grafía b representa la evolución de la antigua consonante labial y c y t intervocálicas dan g y d. Marcar también u final > o."
+  },
+  {
+    "id": "xl-16",
+    "latin": "ampullam",
+    "answers": [
+      "ampolla"
+    ],
+    "source": {
+      "row": 16,
+      "lot": 23,
+      "file": "ev fon.xlsx",
+      "sheet": "Banco",
+      "originalLatin": "ampullam",
+      "classification": "PATRIMONIAL",
+      "legacyRules": [
+        "ABER",
+        "PALAT"
+      ],
+      "references": [
+        "https://bibliamedieval.es/bibliateca.es/corominas/DATA/HTML/ampolla.html",
+        "https://iedra.es/palabras/ampolla"
+      ],
+      "sha256": "4906009efe81c7422c5992a8fae7fdf86879b1eca2e724e26589be4f2553d1c3"
+    },
+    "status": "reviewed-pilot",
+    "changes": [
+      {
+        "rule": "ABER",
+        "spans": [
+          [
+            3,
+            4
+          ]
+        ],
+        "output": "o",
+        "note": "Abertura: «u» → «o».",
+        "id": "t1"
+      },
+      {
+        "rule": "PALAT",
+        "spans": [
+          [
+            4,
+            6
+          ]
+        ],
+        "output": "ll",
+        "note": "Palatalización: La geminada latina se palataliza. La escritura ll no cambia.",
+        "id": "t2"
+      },
+      {
+        "rule": "FIX_M",
+        "spans": [
+          [
+            7,
+            8
+          ]
+        ],
+        "output": "∅",
+        "note": "Pérdida fija de -m final.",
+        "id": "t3"
+      }
+    ],
+    "explanation": "Ampŭlla(m) > ampolla. La ŭ tónica se abre en o y la geminada -ll- se palataliza históricamente. En el Excel falta N01."
+  },
+  {
+    "id": "xl-21",
+    "latin": "apricare",
+    "answers": [
+      "abrigar"
+    ],
+    "source": {
+      "row": 21,
+      "lot": 23,
+      "file": "ev fon.xlsx",
+      "sheet": "Banco",
+      "originalLatin": "apricare",
+      "classification": "PATRIMONIAL",
+      "legacyRules": [
+        "SONOR",
+        "APOC"
+      ],
+      "references": [
+        "https://bibliamedieval.es/bibliateca.es/corominas/DATA/HTML/abrigar.html",
+        "https://iedra.es/palabras/abrigar"
+      ],
+      "sha256": "4906009efe81c7422c5992a8fae7fdf86879b1eca2e724e26589be4f2553d1c3"
+    },
+    "status": "reviewed-pilot",
+    "changes": [
+      {
+        "rule": "SONOR",
+        "spans": [
+          [
+            1,
+            2
+          ]
+        ],
+        "output": "b",
+        "note": "Sonorización: «p» → «b».",
+        "id": "t1"
+      },
+      {
+        "rule": "SONOR",
+        "spans": [
+          [
+            4,
+            5
+          ]
+        ],
+        "output": "g",
+        "note": "Sonorización: «c» → «g».",
+        "id": "t2"
+      },
+      {
+        "rule": "APOC",
+        "spans": [
+          [
+            7,
+            8
+          ]
+        ],
+        "output": "∅",
+        "note": "Apócope: «e» → «∅».",
+        "id": "t3"
+      }
+    ],
+    "explanation": "Aprīcāre > abrigar. La p del grupo pr se sonoriza ante líquida y la c intervocálica da g. Del sentido de calentar al sol se pasa al de proteger. En Evolutio se evalúa además la pérdida de -e del infinitivo."
+  },
+  {
+    "id": "xl-22",
+    "latin": "aprilem",
+    "answers": [
+      "abril"
+    ],
+    "source": {
+      "row": 22,
+      "lot": 23,
+      "file": "ev fon.xlsx",
+      "sheet": "Banco",
+      "originalLatin": "aprilem",
+      "classification": "PATRIMONIAL",
+      "legacyRules": [
+        "SONOR",
+        "APOC"
+      ],
+      "references": [
+        "https://bibliamedieval.es/bibliateca.es/corominas/DATA/HTML/abril.html",
+        "https://iedra.es/palabras/abril"
+      ],
+      "sha256": "4906009efe81c7422c5992a8fae7fdf86879b1eca2e724e26589be4f2553d1c3"
+    },
+    "status": "reviewed-pilot",
+    "changes": [
+      {
+        "rule": "SONOR",
+        "spans": [
+          [
+            1,
+            2
+          ]
+        ],
+        "output": "b",
+        "note": "Sonorización: «p» → «b».",
+        "id": "t1"
+      },
+      {
+        "rule": "APOC",
+        "spans": [
+          [
+            5,
+            6
+          ]
+        ],
+        "output": "∅",
+        "note": "Apócope: «e» → «∅».",
+        "id": "t2"
+      },
+      {
+        "rule": "FIX_M",
+        "spans": [
+          [
+            6,
+            7
+          ]
+        ],
+        "output": "∅",
+        "note": "Pérdida fija de -m final.",
+        "id": "t3"
+      }
+    ],
+    "explanation": "Aprīle(m) > abril. La p de pr entre vocal y líquida da b y cae la e tras l. La pérdida de m es independiente. La ī larga se conserva."
+  },
+  {
+    "id": "xl-23",
+    "latin": "aquam",
+    "answers": [
+      "agua"
+    ],
+    "source": {
+      "row": 23,
+      "lot": 23,
+      "file": "ev fon.xlsx",
+      "sheet": "Banco",
+      "originalLatin": "aquam",
+      "classification": "PATRIMONIAL",
+      "legacyRules": [
+        "SONOR"
+      ],
+      "references": [
+        "https://bibliamedieval.es/bibliateca.es/corominas/DATA/HTML/agua.html",
+        "https://iedra.es/palabras/agua"
+      ],
+      "sha256": "4906009efe81c7422c5992a8fae7fdf86879b1eca2e724e26589be4f2553d1c3"
+    },
+    "status": "reviewed-pilot",
+    "changes": [
+      {
+        "rule": "SONOR",
+        "spans": [
+          [
+            1,
+            3
+          ]
+        ],
+        "output": "gu",
+        "note": "Sonorización: «qu» → «gu».",
+        "id": "t1"
+      },
+      {
+        "rule": "FIX_M",
+        "spans": [
+          [
+            4,
+            5
+          ]
+        ],
+        "output": "∅",
+        "note": "Pérdida fija de -m final.",
+        "id": "t2"
+      }
+    ],
+    "explanation": "Aqua(m) > agua. La labiovelar sorda /kʷ/ se sonoriza en /gʷ/ entre vocales. Seleccionar qu como unidad y conservar la semiconsonante."
+  },
+  {
+    "id": "xl-208",
+    "latin": "mouere",
+    "answers": [
+      "mover"
+    ],
+    "source": {
+      "row": 208,
+      "lot": 23,
+      "file": "ev fon.xlsx",
+      "sheet": "Banco",
+      "originalLatin": "movere",
+      "classification": "PATRIMONIAL",
+      "legacyRules": [
+        "APOC"
+      ],
+      "references": [
+        "https://bibliamedieval.es/bibliateca.es/corominas/DATA/HTML/mover.html",
+        "https://kaikki.org/dictionary/Spanish/meaning/m/mo/mover.html"
+      ],
+      "sha256": "4906009efe81c7422c5992a8fae7fdf86879b1eca2e724e26589be4f2553d1c3"
+    },
+    "status": "reviewed-pilot",
+    "changes": [
+      {
+        "rule": "APOC",
+        "spans": [
+          [
+            5,
+            6
+          ]
+        ],
+        "output": "∅",
+        "note": "Apócope: «e» → «∅».",
+        "id": "t1"
+      }
+    ],
+    "explanation": "Movēre > mover. Se pierde -e tras r. La o es átona en el infinitivo, a diferencia de muevo."
+  },
+  {
+    "id": "xl-294",
+    "latin": "solēre",
+    "answers": [
+      "soler"
+    ],
+    "source": {
+      "row": 294,
+      "lot": 23,
+      "file": "ev fon.xlsx",
+      "sheet": "Banco",
+      "originalLatin": "solēre",
+      "classification": "PATRIMONIAL",
+      "legacyRules": [
+        "APOC"
+      ],
+      "references": [
+        "https://bibliamedieval.es/bibliateca.es/corominas/DATA/HTML/soler.html",
+        "https://kaikki.org/dictionary/Spanish/meaning/s/so/soler.html"
+      ],
+      "sha256": "4906009efe81c7422c5992a8fae7fdf86879b1eca2e724e26589be4f2553d1c3"
+    },
+    "status": "reviewed-pilot",
+    "changes": [
+      {
+        "rule": "APOC",
+        "spans": [
+          [
+            5,
+            6
+          ]
+        ],
+        "output": "∅",
+        "note": "Apócope: «e» → «∅».",
+        "id": "t1"
+      }
+    ],
+    "explanation": "Solēre > soler. Se pierde -e tras r. No marcar diptongación en el infinitivo por analogía con suele."
+  },
+  {
+    "id": "xl-482",
+    "latin": "resonare",
+    "answers": [
+      "resonar"
+    ],
+    "source": {
+      "row": 482,
+      "lot": 23,
+      "file": "ev fon.xlsx",
+      "sheet": "Banco",
+      "originalLatin": "resonare",
+      "classification": "PATRIMONIAL",
+      "legacyRules": [
+        "APOC"
+      ],
+      "references": [
+        "https://bibliamedieval.es/bibliateca.es/corominas/DATA/HTML/sonar.html",
+        "https://kaikki.org/dictionary/Spanish/meaning/r/re/resonar.html"
+      ],
+      "sha256": "4906009efe81c7422c5992a8fae7fdf86879b1eca2e724e26589be4f2553d1c3"
+    },
+    "status": "reviewed-pilot",
+    "changes": [
+      {
+        "rule": "APOC",
+        "spans": [
+          [
+            7,
+            8
+          ]
+        ],
+        "output": "∅",
+        "note": "Apócope: «e» → «∅».",
+        "id": "t1"
+      }
+    ],
+    "explanation": "Resonāre > resonar. Apócope de la e final. La alternancia con resuena afecta a la vocal tónica."
+  },
+  {
+    "id": "xl-601",
+    "latin": "arborēta",
+    "answers": [
+      "arboleda"
+    ],
+    "source": {
+      "row": 601,
+      "lot": 23,
+      "file": "ev fon.xlsx",
+      "sheet": "Banco",
+      "originalLatin": "arboretam",
+      "classification": "PATRIMONIAL",
+      "legacyRules": [
+        "DISIMIL",
+        "SONOR"
+      ],
+      "references": [
+        "https://iedra.es/palabras/arboleda",
+        "https://kaikki.org/dictionary/Spanish/meaning/a/ar/arboleda.html"
+      ],
+      "sha256": "4906009efe81c7422c5992a8fae7fdf86879b1eca2e724e26589be4f2553d1c3"
+    },
+    "status": "reviewed-pilot",
+    "changes": [
+      {
+        "rule": "DISIMIL",
+        "spans": [
+          [
+            4,
+            5
+          ]
+        ],
+        "output": "l",
+        "note": "Disimilación: «r» → «l».",
+        "id": "t1"
+      },
+      {
+        "rule": "SONOR",
+        "spans": [
+          [
+            6,
+            7
+          ]
+        ],
+        "output": "d",
+        "note": "Sonorización: «t» → «d».",
+        "id": "t2"
+      }
+    ],
+    "explanation": "Arborēta > arboleda. La segunda r se disimila en l y la t intervocálica da d. Se parte del plural neutro en -a, reinterpretado como colectivo femenino. No añadir m."
+  },
+  {
+    "id": "xl-734",
+    "latin": "spatŭlam",
+    "answers": [
+      "espalda"
+    ],
+    "source": {
+      "row": 734,
+      "lot": 23,
+      "file": "ev fon.xlsx",
+      "sheet": "Banco",
+      "originalLatin": "spatulam",
+      "classification": "PATRIMONIAL",
+      "legacyRules": [
+        "PROT",
+        "SONOR",
+        "SINC",
+        "METAT"
+      ],
+      "references": [
+        "https://bibliamedieval.es/bibliateca.es/corominas/DATA/HTML/espalda.html"
+      ],
+      "sha256": "4906009efe81c7422c5992a8fae7fdf86879b1eca2e724e26589be4f2553d1c3"
+    },
+    "status": "reviewed-pilot",
+    "changes": [
+      {
+        "rule": "PROT",
+        "spans": [],
+        "anchor": 0,
+        "output": "e",
+        "note": "Prótesis: Prótesis de e ante s seguida de consonante.",
+        "id": "t1"
+      },
+      {
+        "rule": "SONOR",
+        "spans": [
+          [
+            3,
+            4
+          ]
+        ],
+        "output": "d",
+        "note": "Sonorización: «t» → «d».",
+        "id": "t2"
+      },
+      {
+        "rule": "SINC",
+        "spans": [
+          [
+            4,
+            5
+          ]
+        ],
+        "output": "∅",
+        "note": "Síncopa: «ŭ» → «∅».",
+        "id": "t3"
+      },
+      {
+        "rule": "METAT",
+        "spans": [
+          [
+            3,
+            4
+          ],
+          [
+            5,
+            6
+          ]
+        ],
+        "output": "ld",
+        "note": "Metátesis: La t ya sonorizada y la l quedan juntas tras la síncopa. El grupo dl se reordena en ld.",
+        "id": "t4"
+      },
+      {
+        "rule": "FIX_M",
+        "spans": [
+          [
+            7,
+            8
+          ]
+        ],
+        "output": "∅",
+        "note": "Pérdida fija de -m final.",
+        "id": "t5"
+      }
+    ],
+    "explanation": "Spatŭla(m) > *espadla > espalda. E protética ante sp-, t intervocálica > d antes de la síncopa de ŭ y metátesis dl > ld. Partir del sentido omóplato."
+  },
+  {
+    "id": "xl-956",
+    "latin": "crudelem",
+    "answers": [
+      "cruel"
+    ],
+    "source": {
+      "row": 956,
+      "lot": 23,
+      "file": "ev fon.xlsx",
+      "sheet": "Banco",
+      "originalLatin": "crudelem",
+      "classification": "PATRIMONIAL",
+      "legacyRules": [
+        "SINC",
+        "APOC"
+      ],
+      "references": [
+        "https://iedra.es/palabras/cruel",
+        "https://kaikki.org/dictionary/Spanish/meaning/c/cr/cruel.html"
+      ],
+      "sha256": "4906009efe81c7422c5992a8fae7fdf86879b1eca2e724e26589be4f2553d1c3"
+    },
+    "status": "reviewed-pilot",
+    "changes": [
+      {
+        "rule": "SINC",
+        "spans": [
+          [
+            3,
+            4
+          ]
+        ],
+        "output": "∅",
+        "note": "Síncopa: «d» → «∅».",
+        "id": "t1"
+      },
+      {
+        "rule": "APOC",
+        "spans": [
+          [
+            6,
+            7
+          ]
+        ],
+        "output": "∅",
+        "note": "Apócope: «e» → «∅».",
+        "id": "t2"
+      },
+      {
+        "rule": "FIX_M",
+        "spans": [
+          [
+            7,
+            8
+          ]
+        ],
+        "output": "∅",
+        "note": "Pérdida fija de -m final.",
+        "id": "t3"
+      }
+    ],
+    "explanation": "Crudēle(m) > cruel. Caen d intervocálica y e final tras l. La consonante se pierde por debilitamiento intervocálico. N16 se aplica a la consonante interior en sentido amplio."
+  },
+  {
+    "id": "xl-963",
+    "latin": "fidelem",
+    "answers": [
+      "fiel"
+    ],
+    "source": {
+      "row": 963,
+      "lot": 23,
+      "file": "ev fon.xlsx",
+      "sheet": "Banco",
+      "originalLatin": "fidelem",
+      "classification": "PATRIMONIAL",
+      "legacyRules": [
+        "SINC",
+        "APOC"
+      ],
+      "references": [
+        "https://bibliamedieval.es/bibliateca.es/corominas/DATA/HTML/fe.html",
+        "https://kaikki.org/dictionary/Spanish/meaning/f/fi/fiel.html"
+      ],
+      "sha256": "4906009efe81c7422c5992a8fae7fdf86879b1eca2e724e26589be4f2553d1c3"
+    },
+    "status": "reviewed-pilot",
+    "changes": [
+      {
+        "rule": "SINC",
+        "spans": [
+          [
+            2,
+            3
+          ]
+        ],
+        "output": "∅",
+        "note": "Síncopa: «d» → «∅».",
+        "id": "t1"
+      },
+      {
+        "rule": "APOC",
+        "spans": [
+          [
+            5,
+            6
+          ]
+        ],
+        "output": "∅",
+        "note": "Apócope: «e» → «∅».",
+        "id": "t2"
+      },
+      {
+        "rule": "FIX_M",
+        "spans": [
+          [
+            6,
+            7
+          ]
+        ],
+        "output": "∅",
+        "note": "Pérdida fija de -m final.",
+        "id": "t3"
+      }
+    ],
+    "explanation": "Fidēle(m) > fidel > fiel. La variante antigua fidel documenta la etapa anterior a la caída de d. No marcar diptongación de ĕ ni síncopa de vocal. N16 se aplica a la consonante interior en sentido amplio."
+  },
+  {
+    "id": "xl-974",
+    "latin": "legalem",
+    "answers": [
+      "leal"
+    ],
+    "source": {
+      "row": 974,
+      "lot": 23,
+      "file": "ev fon.xlsx",
+      "sheet": "Banco",
+      "originalLatin": "legalem",
+      "classification": "PATRIMONIAL",
+      "legacyRules": [
+        "SINC",
+        "APOC"
+      ],
+      "references": [
+        "https://bibliamedieval.es/bibliateca.es/corominas/DATA/HTML/ley.html",
+        "https://kaikki.org/dictionary/Spanish/meaning/l/le/leal.html"
+      ],
+      "sha256": "4906009efe81c7422c5992a8fae7fdf86879b1eca2e724e26589be4f2553d1c3"
+    },
+    "status": "reviewed-pilot",
+    "changes": [
+      {
+        "rule": "SINC",
+        "spans": [
+          [
+            2,
+            3
+          ]
+        ],
+        "output": "∅",
+        "note": "Síncopa: «g» → «∅».",
+        "id": "t1"
+      },
+      {
+        "rule": "APOC",
+        "spans": [
+          [
+            5,
+            6
+          ]
+        ],
+        "output": "∅",
+        "note": "Apócope: «e» → «∅».",
+        "id": "t2"
+      },
+      {
+        "rule": "FIX_M",
+        "spans": [
+          [
+            6,
+            7
+          ]
+        ],
+        "output": "∅",
+        "note": "Pérdida fija de -m final.",
+        "id": "t3"
+      }
+    ],
+    "explanation": "Legāle(m) > leal. Caen g intervocálica y e final. Contrastar con el doblete culto legal. N16 se aplica a la consonante interior en sentido amplio."
+  },
+  {
+    "id": "xl-975",
+    "latin": "limpidum",
+    "answers": [
+      "limpio"
+    ],
+    "source": {
+      "row": 975,
+      "lot": 23,
+      "file": "ev fon.xlsx",
+      "sheet": "Banco",
+      "originalLatin": "limpidum",
+      "classification": "PATRIMONIAL",
+      "legacyRules": [
+        "SINC",
+        "ABER"
+      ],
+      "references": [
+        "https://bibliamedieval.es/bibliateca.es/corominas/DATA/HTML/limpio.html"
+      ],
+      "sha256": "4906009efe81c7422c5992a8fae7fdf86879b1eca2e724e26589be4f2553d1c3"
+    },
+    "status": "reviewed-pilot",
+    "changes": [
+      {
+        "rule": "SINC",
+        "spans": [
+          [
+            5,
+            6
+          ]
+        ],
+        "output": "∅",
+        "note": "Síncopa: «d» → «∅».",
+        "id": "t1"
+      },
+      {
+        "rule": "ABER",
+        "spans": [
+          [
+            6,
+            7
+          ]
+        ],
+        "output": "o",
+        "note": "Abertura: «u» → «o».",
+        "id": "t2"
+      },
+      {
+        "rule": "FIX_M",
+        "spans": [
+          [
+            7,
+            8
+          ]
+        ],
+        "output": "∅",
+        "note": "Pérdida fija de -m final.",
+        "id": "t3"
+      }
+    ],
+    "explanation": "Limpĭdu(m) > limpio, frente a límpido. Se pierde d, no i. La u final se abre en o. N16 se aplica a la consonante interior en sentido amplio."
+  },
+  {
+    "id": "xl-978",
+    "latin": "lucidum",
+    "answers": [
+      "lucio"
+    ],
+    "source": {
+      "row": 978,
+      "lot": 23,
+      "file": "ev fon.xlsx",
+      "sheet": "Banco",
+      "originalLatin": "lucidum",
+      "classification": "PATRIMONIAL",
+      "legacyRules": [
+        "SINC",
+        "ABER"
+      ],
+      "references": [
+        "https://bibliamedieval.es/bibliateca.es/corominas/DATA/HTML/luz.html"
+      ],
+      "sha256": "4906009efe81c7422c5992a8fae7fdf86879b1eca2e724e26589be4f2553d1c3"
+    },
+    "status": "reviewed-pilot",
+    "changes": [
+      {
+        "rule": "SINC",
+        "spans": [
+          [
+            4,
+            5
+          ]
+        ],
+        "output": "∅",
+        "note": "Síncopa: «d» → «∅».",
+        "id": "t1"
+      },
+      {
+        "rule": "ABER",
+        "spans": [
+          [
+            5,
+            6
+          ]
+        ],
+        "output": "o",
+        "note": "Abertura: «u» → «o».",
+        "id": "t2"
+      },
+      {
+        "rule": "FIX_M",
+        "spans": [
+          [
+            6,
+            7
+          ]
+        ],
+        "output": "∅",
+        "note": "Pérdida fija de -m final.",
+        "id": "t3"
+      }
+    ],
+    "explanation": "Lucĭdu(m) > lucio, adjetivo que significa terso o brillante. Se pierde d y la u final se abre en o. El pez tiene otro étimo. N16 se aplica a la consonante interior en sentido amplio."
+  },
+  {
+    "id": "xl-987",
+    "latin": "pedonem",
+    "answers": [
+      "peón"
+    ],
+    "source": {
+      "row": 987,
+      "lot": 23,
+      "file": "ev fon.xlsx",
+      "sheet": "Banco",
+      "originalLatin": "pedonem",
+      "classification": "PATRIMONIAL",
+      "legacyRules": [
+        "SINC",
+        "APOC"
+      ],
+      "references": [
+        "https://bibliamedieval.es/bibliateca.es/corominas/DATA/HTML/pie.html",
+        "https://kaikki.org/dictionary/Spanish/meaning/p/pe/pe%C3%B3n.html"
+      ],
+      "sha256": "4906009efe81c7422c5992a8fae7fdf86879b1eca2e724e26589be4f2553d1c3"
+    },
+    "status": "reviewed-pilot",
+    "changes": [
+      {
+        "rule": "SINC",
+        "spans": [
+          [
+            2,
+            3
+          ]
+        ],
+        "output": "∅",
+        "note": "Síncopa: «d» → «∅».",
+        "id": "t1"
+      },
+      {
+        "rule": "APOC",
+        "spans": [
+          [
+            5,
+            6
+          ]
+        ],
+        "output": "∅",
+        "note": "Apócope: «e» → «∅».",
+        "id": "t2"
+      },
+      {
+        "rule": "FIX_M",
+        "spans": [
+          [
+            6,
+            7
+          ]
+        ],
+        "output": "∅",
+        "note": "Pérdida fija de -m final.",
+        "id": "t3"
+      }
+    ],
+    "explanation": "Pedōne(m) > peón. El plural antiguo pedones documenta la dental. La d se pierde entre vocales y cae e tras n. No reducirlo a síncopa vocálica. N16 se aplica a la consonante interior en sentido amplio."
+  },
+  {
+    "id": "xl-992",
+    "latin": "radere",
+    "answers": [
+      "raer"
+    ],
+    "source": {
+      "row": 992,
+      "lot": 23,
+      "file": "ev fon.xlsx",
+      "sheet": "Banco",
+      "originalLatin": "radere",
+      "classification": "PATRIMONIAL",
+      "legacyRules": [
+        "SINC",
+        "APOC"
+      ],
+      "references": [
+        "https://bibliamedieval.es/bibliateca.es/corominas/DATA/HTML/raer.html"
+      ],
+      "sha256": "4906009efe81c7422c5992a8fae7fdf86879b1eca2e724e26589be4f2553d1c3"
+    },
+    "status": "reviewed-pilot",
+    "changes": [
+      {
+        "rule": "SINC",
+        "spans": [
+          [
+            2,
+            3
+          ]
+        ],
+        "output": "∅",
+        "note": "Síncopa: «d» → «∅».",
+        "id": "t1"
+      },
+      {
+        "rule": "APOC",
+        "spans": [
+          [
+            5,
+            6
+          ]
+        ],
+        "output": "∅",
+        "note": "Apócope: «e» → «∅».",
+        "id": "t2"
+      }
+    ],
+    "explanation": "Radĕre > raer. La pérdida intervocálica de d da el hiato. Mantenerla separada de la caída de e final y del reajuste acentual. N16 se aplica a la consonante interior en sentido amplio."
+  },
+  {
+    "id": "xl-993",
+    "latin": "regalem",
+    "answers": [
+      "real"
+    ],
+    "source": {
+      "row": 993,
+      "lot": 23,
+      "file": "ev fon.xlsx",
+      "sheet": "Banco",
+      "originalLatin": "regalem",
+      "classification": "PATRIMONIAL",
+      "legacyRules": [
+        "SINC",
+        "APOC"
+      ],
+      "references": [
+        "https://bibliamedieval.es/bibliateca.es/corominas/DATA/HTML/rey.html"
+      ],
+      "sha256": "4906009efe81c7422c5992a8fae7fdf86879b1eca2e724e26589be4f2553d1c3"
+    },
+    "status": "reviewed-pilot",
+    "changes": [
+      {
+        "rule": "SINC",
+        "spans": [
+          [
+            2,
+            3
+          ]
+        ],
+        "output": "∅",
+        "note": "Síncopa: «g» → «∅».",
+        "id": "t1"
+      },
+      {
+        "rule": "APOC",
+        "spans": [
+          [
+            5,
+            6
+          ]
+        ],
+        "output": "∅",
+        "note": "Apócope: «e» → «∅».",
+        "id": "t2"
+      },
+      {
+        "rule": "FIX_M",
+        "spans": [
+          [
+            6,
+            7
+          ]
+        ],
+        "output": "∅",
+        "note": "Pérdida fija de -m final.",
+        "id": "t3"
+      }
+    ],
+    "explanation": "Regāle(m) > real en el sentido de relativo al rey. Caen g y e final, con posible influencia de rey. No corresponde a real como opuesto a imaginario. N16 se aplica a la consonante interior en sentido amplio."
+  },
+  {
+    "id": "xl-998",
+    "latin": "rumigare",
+    "answers": [
+      "rumiar"
+    ],
+    "source": {
+      "row": 998,
+      "lot": 23,
+      "file": "ev fon.xlsx",
+      "sheet": "Banco",
+      "originalLatin": "rumigare",
+      "classification": "PATRIMONIAL",
+      "legacyRules": [
+        "SINC",
+        "APOC"
+      ],
+      "references": [
+        "https://bibliamedieval.es/bibliateca.es/corominas/DATA/HTML/rumiar.html"
+      ],
+      "sha256": "4906009efe81c7422c5992a8fae7fdf86879b1eca2e724e26589be4f2553d1c3"
+    },
+    "status": "reviewed-pilot",
+    "changes": [
+      {
+        "rule": "SINC",
+        "spans": [
+          [
+            4,
+            5
+          ]
+        ],
+        "output": "∅",
+        "note": "Síncopa: «g» → «∅».",
+        "id": "t1"
+      },
+      {
+        "rule": "APOC",
+        "spans": [
+          [
+            7,
+            8
+          ]
+        ],
+        "output": "∅",
+        "note": "Apócope: «e» → «∅».",
+        "id": "t2"
+      }
+    ],
+    "explanation": "Rūmigāre > rumiar. Se pierde g intervocálica y cae la e del infinitivo. N16 se aplica a la consonante interior en sentido amplio."
+  },
+  {
+    "id": "xl-1016",
+    "latin": "commātrem",
+    "answers": [
+      "comadre"
+    ],
+    "source": {
+      "row": 1016,
+      "lot": 23,
+      "file": "ev fon.xlsx",
+      "sheet": "Banco",
+      "originalLatin": "comatrem",
+      "classification": "PATRIMONIAL",
+      "legacyRules": [
+        "SIMPL",
+        "SONOR"
+      ],
+      "references": [
+        "https://bibliamedieval.es/bibliateca.es/corominas/DATA/HTML/madre.html",
+        "https://iedra.es/palabras/comadre",
+        "https://kaikki.org/dictionary/Spanish/meaning/c/co/comadre.html"
+      ],
+      "sha256": "4906009efe81c7422c5992a8fae7fdf86879b1eca2e724e26589be4f2553d1c3"
+    },
+    "status": "reviewed-pilot",
+    "changes": [
+      {
+        "rule": "SIMPL",
+        "spans": [
+          [
+            2,
+            4
+          ]
+        ],
+        "output": "m",
+        "note": "Simplificación: «mm» → «m».",
+        "id": "t1"
+      },
+      {
+        "rule": "SONOR",
+        "spans": [
+          [
+            5,
+            6
+          ]
+        ],
+        "output": "d",
+        "note": "Sonorización: «t» → «d».",
+        "id": "t2"
+      },
+      {
+        "rule": "FIX_M",
+        "spans": [
+          [
+            8,
+            9
+          ]
+        ],
+        "output": "∅",
+        "note": "Pérdida fija de -m final.",
+        "id": "t3"
+      }
+    ],
+    "explanation": "Commātre(m) > comadre. Se reduce mm, la t del grupo tr se sonoriza tras vocal y la e final se conserva tras dr. El étimo tardío tiene doble m."
+  }
+]

@@ -95,20 +95,20 @@ test('Evolutio conserva el banco y el motor; ajusta dificultad solo en copia y m
   const originalBank=JSON.parse(readFileSync(join(source,'data/pilot.json'),'utf8'));
   const integratedBank=JSON.parse(readFileSync(join(target,'data/pilot.json'),'utf8'));
   assert.equal(originalBank.words.length,522);
-  assert.equal(integratedBank.words.length,650);
+  assert.equal(integratedBank.words.length,670);
   assert.deepEqual(integratedBank.words.slice(0,522),correctCastilianSourceWords(originalBank.words),'Cambios no autorizados en las fichas integradas');
-  assert.equal(new Set(integratedBank.words.map(w=>w.id)).size,650);
+  assert.equal(new Set(integratedBank.words.map(w=>w.id)).size,670);
   const sw=readFileSync(join(target,'sw.js'),'utf8');
   assert.match(sw,/const CACHE_PREFIX='schola-evolutio-';/);
   assert.match(sw,/keys\.filter\(key=>key\.startsWith\(CACHE_PREFIX\)&&key!==VERSION\)/);
   assert.match(sw,/src\/result-difficulty\.mjs/);
-  assert.match(sw,/lote128-v8/);
+  assert.match(sw,/lote148-v9/);
   const original=JSON.parse(readFileSync(join(source,'data/difficulty.json'),'utf8'));
   const reclassified=JSON.parse(readFileSync(join(target,'data/difficulty.json'),'utf8'));
   assert.equal(original.method,'criterio-didactico-v1');
   assert.equal(reclassified.method,'criterio-deducibilidad-v3');
   assert.deepEqual(Object.keys(reclassified.assignments).slice(0,522),Object.keys(original.assignments));
-  assert.equal(Object.keys(reclassified.assignments).length,650);
+  assert.equal(Object.keys(reclassified.assignments).length,670);
   assert.ok(Object.keys(reclassified.assignments).some(id=>original.assignments[id].level!==reclassified.assignments[id].level));
 });
 test('Etymologicon se construye con su pantalla, corrector y banco ampliado y cerrado, sin publicar material docente interno',()=>{
