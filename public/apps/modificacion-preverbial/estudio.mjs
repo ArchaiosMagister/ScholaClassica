@@ -1,3 +1,4 @@
+import { dleEvidence } from './ampliacion-lexica.mjs';
 import { formationNotesFor } from './formation-notes.mjs';
 import { renderAlternativeModels } from './pau-alternatives.mjs';
 import { latin1Units } from './banco.mjs';
@@ -37,6 +38,8 @@ function el(tag, text, lang) {
   return node;
 }
 
+const dleByWord = new Map(dleEvidence.map(record => [record.word, record]));
+
 function originCard(origin, base) {
   const card = el('li');
   card.className = 'study-origin';
@@ -69,6 +72,18 @@ function originCard(origin, base) {
     item.append(word);
     if (val && val !== es) item.append(' / ', el('i', val, 'ca-valencia'));
     item.append(' · ' + wordClass);
+    const record = dleByWord.get(es);
+    if (record?.family === base && record.origin === origin.lemma) {
+      const details = el('details');
+      const summary = el('summary', 'Origen y uso');
+      details.open = Boolean(exact);
+      const link = el('a', 'Consultar «' + es + '» en el DLE');
+      link.href = record.url;
+      const explanation = record.etymon ? 'Origen según el DLE · ' + record.etymon + '.' :
+        'El DLE no indica el étimo de esta acepción.';
+      details.append(summary, el('p', [explanation, record.note].filter(Boolean).join(' ')), link);
+      item.append(details);
+    }
     list.append(item);
   }
   card.append(list);
